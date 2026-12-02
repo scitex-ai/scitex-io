@@ -1,9 +1,3 @@
-<!-- ---
-!-- Timestamp: 2026-05-11 17:27:04
-!-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-io/README.md
-!-- --- -->
-
 # SciTeX IO (<code>scitex-io</code>)
 
 <p align="center">
@@ -15,20 +9,18 @@
 <p align="center"><b>Universal scientific data I/O with plugin registry</b></p>
 
 <p align="center">
-  <a href="https://scitex-io.readthedocs.io/">Full Documentation</a> · <code>uv pip install scitex-io[all]</code>
+  <a href="https://scitex-io.readthedocs.io/">Full Documentation</a> · <code>uv pip install "scitex-io[all]"</code>
 </p>
 
 <!-- scitex-badges:start -->
 <p align="center">
   <a href="https://pypi.org/project/scitex-io/"><img src="https://img.shields.io/pypi/v/scitex-io?label=pypi" alt="pypi"></a>
   <a href="https://pypi.org/project/scitex-io/"><img src="https://img.shields.io/pypi/pyversions/scitex-io?label=python" alt="python"></a>
-  <a href="https://github.com/ywatanabe1989/scitex-io/actions/workflows/rtd-sphinx-build-on-ubuntu-latest.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-io/rtd-sphinx-build-on-ubuntu-latest.yml?branch=develop&label=docs" alt="docs"></a>
+  <a href="https://scitex-io.readthedocs.io/"><img src="https://img.shields.io/readthedocs/scitex-io?label=docs" alt="docs"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/ywatanabe1989/scitex-io/actions/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-io/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml?branch=develop&label=tests" alt="tests"></a>
-  <a href="https://github.com/ywatanabe1989/scitex-io/actions/workflows/import-smoke-on-ubuntu-py3-12.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-io/import-smoke-on-ubuntu-py3-12.yml?branch=develop&label=install-check" alt="install-check"></a>
-  <a href="https://codecov.io/gh/ywatanabe1989/scitex-io"><img src="https://img.shields.io/codecov/c/github/ywatanabe1989/scitex-io/develop?label=cov" alt="cov"></a>
-  <a href='https://scitex-io.readthedocs.io/en/latest/'><img src='https://img.shields.io/readthedocs/scitex-io?label=docs' alt='Read the Docs'></a>
+  <a href="https://github.com/scitex-ai/scitex-io/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/scitex-ai/scitex-io/ci.yml?branch=develop&label=tests" alt="tests"></a>
+  <a href="https://codecov.io/gh/scitex-ai/scitex-io"><img src="https://img.shields.io/codecov/c/github/scitex-ai/scitex-io/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
 
@@ -123,44 +115,15 @@ assert sio.load("data.custom") == "hello"
 
 </details>
 
-`import scitex_io` keeps metadata and observer providers lazy. Automatic
-provenance observers activate before the first IO access/event; manual hook
-registration preserves actual callback registration order. See
-[the native release contract](docs/native-release.md) for qualification details.
-
-Provenance loss is loud: if an observer hook raises, the failure is counted in
-`scitex_io.observer_failures()` and logged as a WARNING (once per kind, with
-the traceback). Set `SCITEX_IO_STRICT_PROVENANCE=1` to raise
-`scitex_io.ProvenanceError` instead. Hooks fire for every file a save writes,
-sidecars included, and for each file of a glob load. See
-[17_provenance-hooks](src/scitex_io/_skills/scitex-io/17_provenance-hooks.md).
-
 ## Installation
 
 ```bash
 uv pip install "scitex-io[all]"
 ```
 
-<details>
-<summary><b>Per-module extras</b></summary>
-
-<br>
-
-| Extra | Pulls in |
-|---|---|
-| `scientific` | scipy, h5py, zarr, numcodecs, matplotlib (HDF5 / zarr / scientific I/O) |
-| `mcp` | fastmcp (MCP server for agents) |
-| `all` | `scientific` + `mcp` (recommended) |
-| `dev` | pytest, pytest-cov, plotly, Pillow, + every optional dep so the test suite runs |
-| `docs` | Sphinx + RTD theme + myst-parser (docs build only) |
-
-```bash
-uv pip install "scitex-io[scientific]"   # HDF5 / zarr / parquet stack
-uv pip install "scitex-io[mcp]"          # MCP server only
-uv pip install -e ".[dev]"               # editable install for contributors
-```
-
-</details>
+Requires Python >= 3.11. A plain `uv pip install scitex-io` covers the
+common formats; `[all]` adds the optional readers and writers (HDF5, zarr,
+EEG, figure and database bundles) and the MCP server.
 
 ## How it works
 
@@ -308,45 +271,19 @@ values.
 
 ### 4. Linter for Migration and Hooks
 
-`scitex-io` ships 14 IO-specific (`STX-IO001..014`) and 5 path-handling
-(`STX-PA001..005`) lint rules. They are detected automatically by
-[`scitex-dev`](https://github.com/ywatanabe1989/scitex-dev)'s linter,
-which is already a hard dependency of `scitex-io` — no extra install
-needed.
+`scitex-io` contributes the IO rules (`STX-IO*`: raw `np.save`,
+`pd.read_csv`, `pickle`, `json`, `torch.save`, ... → `sio.save()` /
+`sio.load()`) and the path rules (`STX-PA*`) to
+[`scitex-dev`](https://github.com/scitex-ai/scitex-dev)'s linter through a
+linter plugin. scitex-dev is already a dependency of `scitex-io`.
 
 ```bash
-scitex-dev linter check-files src/           # lint a tree
-scitex-dev linter list-rules --category io   # show live rule definitions
+scitex-dev linter validate-files src/ --category io   # lint a tree
+scitex-dev linter list-rules-all --category io        # live rule definitions
 ```
 
-<details>
-<summary><b>Rule reference (STX-IO001..014 + STX-PA001..005)</b></summary>
-
-<br>
-
-| Rule | Severity | Trigger |
-|------|----------|---------|
-| `STX-IO001` | warning | `np.save / savez / savez_compressed / savetxt` → use `sio.save()` |
-| `STX-IO002` | warning | `np.load / loadtxt / genfromtxt` → use `sio.load()` |
-| `STX-IO003` | warning | `pd.read_csv / parquet / excel / hdf / pickle / json / feather / orc / table` → use `sio.load()` |
-| `STX-IO004` | warning | `df.to_csv / parquet / excel / hdf / pickle / json / feather / html / orc` → use `sio.save()` |
-| `STX-IO005` | warning | `pickle.dump / dumps / load / loads` (incl. `cPickle`) → use `sio.save()/load()` |
-| `STX-IO006` | warning | `json.dump / dumps / load / loads` → use `sio.save()/load()` |
-| `STX-IO007` | warning | `.savefig(...)` → use `sio.save(fig, path)` for metadata embedding |
-| `STX-IO008` | warning | `torch.save / load` → use `sio.save()/load()` |
-| `STX-IO009` | warning | `joblib.dump / load` → use `sio.save()/load()` |
-| `STX-IO010` | warning | `yaml.dump / safe_dump / dump_all / load / safe_load / full_load` → use `sio.save()/load()` |
-| `STX-IO011` | warning | `scipy.io.savemat / loadmat` → use `sio.save()/load()` |
-| `STX-IO012` | warning | `cv2.imread / imwrite`, `PIL.Image.open`, `plt.imsave / imread`, `imageio.*` → use `sio.save()/load()` |
-| `STX-IO013` | warning | `h5py.File(...)` → use `sio.save()/load()` for HDF5 |
-| `STX-IO014` | warning | `sio.save / load` called with an extension that has no registered handler — register one with `register_saver/register_loader` |
-| `STX-PA001` | warning | Absolute path passed to `sio.*` — prefer relative for reproducibility |
-| `STX-PA002` | warning | `open(...)` → use `sio.save()/load()` for auto-logging |
-| `STX-PA003` | info | `os.makedirs / mkdir` — `sio.save()` auto-creates directories |
-| `STX-PA004` | warning | `os.chdir(...)` — scripts should run from project root |
-| `STX-PA005` | info | Relative path missing `./` prefix — use `./file.ext` for explicit intent |
-
-</details>
+The full rule list is in the
+[linting-rules skill](src/scitex_io/_skills/scitex-io/21_linting-rules.md).
 
 <details>
 <summary><b>Claude Code Integration as a Hook</b></summary>
@@ -389,15 +326,31 @@ chmod +x ~/.claude/hooks/post-tool-use/scitex_io_lint.sh
 }
 ```
 
-After that, every time Claude Code edits a `.py` file, an
-`STX-IO001..014` / `STX-PA001..005` `error` blocks the turn and Claude
+After that, every time Claude Code edits a `.py` file, an IO-category
+`error` blocks the turn and Claude
 sees the rule message inline — agents converge on the canonical
 `sio.save() / sio.load()` patterns instead of `np.save / pd.read_csv /
 pickle.dump / …`.
 
 </details>
 
-### 5. Etc.
+### 5. Provenance hooks
+
+`save()` and `load()` call registered post-save / post-load hooks
+(`register_post_save_hook`, `register_post_load_hook`) for every file they
+write or read, sidecars included, and for each file of a glob load. Other
+packages subscribe through the `scitex_io.observers` entry point, so
+`import scitex_io` alone activates them; scitex-io never imports its
+observers.
+
+Provenance loss is loud: if an observer hook raises, the failure is counted in
+`scitex_io.observer_failures()` and logged as a WARNING (once per kind, with
+the traceback). Set `SCITEX_IO_STRICT_PROVENANCE=1` to raise
+`scitex_io.ProvenanceError` instead. See
+[17_provenance-hooks](src/scitex_io/_skills/scitex-io/17_provenance-hooks.md)
+and [the native release contract](docs/native-release.md).
+
+### 6. Etc.
 
 <details>
 <summary><b>Glob, parse, cache</b></summary>
@@ -463,19 +416,12 @@ embed_metadata("fig.png", d) # Embed provenance into figure
 <br>
 
 ```bash
-scitex-io --help-recursive          # Show all commands
-scitex-io info                      # Show registered formats
-scitex-io configs                   # Load and display project configs
-scitex-io configs -d ./my_configs   # Custom config directory
-scitex-io configs --json            # Output as JSON
-scitex-io list-python-apis -vv      # List Python APIs with signatures
-scitex-io --version                 # Show version
-scitex-io mcp start                 # Start MCP server
-scitex-io mcp doctor                # Check MCP health
-scitex-io mcp list-tools -vv        # List MCP tools with parameters
+scitex-io show-info                     # registered formats and registry status
+scitex-io load-configs                  # load and display ./config/*.yaml
+scitex-io load-configs -d ./my-config --json
+scitex-io list-python-apis -vv          # Python APIs with signatures
+scitex-io --help-recursive              # every command
 ```
-
-> **[Full CLI reference](https://scitex-io.readthedocs.io/en/latest/cli.html)**
 
 </details>
 
@@ -484,28 +430,14 @@ scitex-io mcp list-tools -vv        # List MCP tools with parameters
 
 <br>
 
-AI agents can save, load, and discover formats autonomously.
-
-| Tool | Description |
-|------|-------------|
-| `io_list_formats` | List all registered save/load formats |
-| `io_load` / `io_save` | Load / save data in any supported format |
-| `io_load_configs` | Load YAML project configurations |
-| `io_register_info` | Show how to register custom formats |
-| `io_glob` / `io_parse_glob` | Natsorted globbing with `{placeholder}` parsing |
-| `io_get_loader` / `io_get_saver` | Look up the registered handler for an extension |
-| `io_read_metadata` / `io_has_metadata` / `io_embed_metadata` | Image provenance metadata |
-| `io_get_cache_info` / `io_clear_load_cache` / `io_configure_cache` | Load-cache management |
-| `io_explore_h5` / `io_explore_zarr` | Print group/dataset trees |
-| `io_has_h5_key` / `io_has_zarr_key` | Cheap existence checks |
-| `io_json2md` | Render JSON as Markdown |
-| `io_skills_list` / `io_skills_get` | Discover and fetch skill pages |
+AI agents save, load, glob and inspect files with the same operations as the
+Python API.
 
 ```bash
-scitex-io mcp start
+scitex-io mcp start                     # start the server
+scitex-io mcp list-tools -vv            # every tool with its arguments
+scitex-io mcp doctor                    # check server health
 ```
-
-> **[Full MCP specification](https://scitex-io.readthedocs.io/en/latest/mcp.html)**
 
 </details>
 
@@ -514,48 +446,53 @@ scitex-io mcp start
 
 <br>
 
-Skills provide structured documentation that AI agents can query to discover package capabilities, API signatures, and usage patterns.
+Workflow pages for agents: save and load, centralized config, metadata
+embedding, cache, glob, supported formats, path resolution, provenance hooks
+and lint rules.
 
 ```bash
-scitex-io skills list              # List available skill pages
-scitex-io skills get save-and-load # Get detailed save/load documentation
-scitex-io skills get glob          # Get glob/parse_glob patterns
-scitex-io skills get supported-formats  # Get all format tables
+scitex-io skills list                   # available pages
+scitex-io skills get 10_save-and-load   # one page
 ```
 
-| Skill | Content |
-|-------|---------|
-| `save-and-load` | Core API, path routing, symlinks, `use_caller_path` |
-| `centralized-config` | `load_configs()`, DotDict, DEBUG_ override |
-| `metadata-embedding` | Provenance in PNG/JPEG/SVG/PDF |
-| `cache` | Load caching, reload, flush |
-| `glob` | Pattern matching with natural sort and parsing |
-| `linting-rules` | STX-IO001–007 lint rules |
-| `supported-formats` | All 30+ format tables |
-| `path-resolution` | Auto save-path routing, `scitex.path` utilities |
-
-Also available via MCP: `io_skills_list()` / `io_skills_get(name)`.
+Also available via MCP: `io_skills_list` / `io_skills_get`.
 
 </details>
 
-## Part of SciTeX
+## SciTeX Ecosystem
 
-`scitex-io` is part of [**SciTeX**](https://scitex.ai). Install via
-the umbrella with `pip install scitex[io]` to use as
-`scitex.io` (Python) or `scitex io ...` (CLI).
+```mermaid
+flowchart LR
+    session["scitex-session"] -->|load_configs, save,<br/>provenance_scope| io["<b>scitex-io</b>"]
+    io -->|post-load/save hooks<br/>entry point, no import| clew["scitex-clew"]
+    io -->|.fig.zip / .plt.zip<br/>optional provider| fr["figrecipe"]
+    io -->|.stats.zip<br/>optional provider| stats["scitex-stats"]
+    io -->|STX-IO / STX-PA rules<br/>linter plugin| dev["scitex-dev"]
+```
+
+<p align="center"><sub><b>Figure 2.</b> scitex-io and the packages it is most often used with.</sub></p>
+
+- **scitex-session** owns the run lifecycle. It calls `load_configs` for `./config/*.yaml`, `save` for the config snapshot, and opens one `provenance_scope` per run.
+- **scitex-clew** records provenance. It registers on the `scitex_io.observers` entry point and subscribes to the post-load and post-save hooks; scitex-io never imports clew.
+- **figrecipe** owns figure bundles. When it is installed, scitex-io registers `.fig.zip` / `.plt.zip` and dispatches to it.
+- **scitex-stats** owns statistics results. When it is installed, scitex-io registers `.stats.zip` and dispatches to it.
+- **scitex-dev** runs the linter; scitex-io contributes the IO and path rules as a plugin.
+
+With the umbrella, one decorator and two calls give a recorded run:
 
 ```python
-import scitex
+import scitex as stx
 
-@scitex.session
-def main(CONFIG=scitex.session.INJECTED):
-    data = scitex.io.load("input.csv")     # auto-tracked by clew
-    result = process(data)
-    scitex.io.save(result, "output.csv")   # auto-tracked by clew
+@stx.session
+def main(CONFIG=stx.session.INJECTED):
+    data = stx.io.load("input.csv")             # recorded as input
+    stx.io.save(data.describe(), "summary.csv") # recorded as output
     return 0
 ```
 
-`scitex.io` delegates to `scitex_io` — they share the same API and registry.
+## Part of SciTeX
+
+`scitex-io` is part of [**SciTeX**](https://scitex.ai).
 
 The SciTeX system follows the Four Freedoms for Research below, inspired by [the Free Software Definition](https://www.gnu.org/philosophy/free-sw.en.html):
 
@@ -573,5 +510,3 @@ The SciTeX system follows the Four Freedoms for Research below, inspired by [the
 <p align="center">
   <a href="https://scitex.ai" target="_blank"><img src="docs/scitex-icon-navy-inverted.png" alt="SciTeX" width="40"/></a>
 </p>
-
-<!-- EOF -->
