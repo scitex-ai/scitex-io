@@ -47,11 +47,12 @@ scitex-io skills list --json
 scitex-io skills get 02_quick-start       # print one skill page
 scitex-io skills get 10_save-and-load --json
 
-# Install (symlink _skills/scitex-io/ → ~/.scitex/dev/skills/scitex-io/)
+# Install into ~/.scitex/skills/io/public/scitex-io/ (via scitex-dev),
+# linked into ~/.claude/skills/ and ~/.codex/skills/
 scitex-io skills install
-scitex-io skills install --claude-symlink # also expose to ~/.claude/skills/scitex/
-scitex-io skills install --no-link        # copy instead of symlink
 scitex-io skills install --dry-run        # preview without writing
+scitex-io skills install --dest DIR       # flat symlink into DIR/scitex-io/
+scitex-io skills install --dest DIR --no-link  # flat copy instead of symlink
 ```
 
 ## Utility
