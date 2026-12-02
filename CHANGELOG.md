@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-03
+
+### Fixed
+- BibTeX loader: a braced field value nested more than one level deep (e.g.
+  `title={{XScientist}: with {\em nested {RNA} groups}}`) was silently dropped,
+  because the field regex matched only one level of nesting. Values are now
+  read by brace-depth scanning to any depth, honouring `\{`/`\}` escapes.
+- BibTeX loader: `\{` and `\}` are no longer unescaped to bare `{` / `}`. A bare
+  brace is a BibTeX grouping brace, so the old rewrite turned a literal brace
+  into case protection. Braces now stay as BibTeX source, as `{DNA}` already did.
+
 ## [0.7.0] — 2026-11-19
 
 ### Added
