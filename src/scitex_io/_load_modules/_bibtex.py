@@ -17,10 +17,9 @@ returning structured data that can be used by other SciTeX modules.
 """
 
 import re
+from typing import Any, Dict, List
 
 import scitex_logging as slogging
-
-from typing import List, Dict, Any
 
 logger = slogging.getLogger(__name__)
 
@@ -136,26 +135,80 @@ def _parse_bibtex_fields(body: str) -> Dict[str, str]:
         Dictionary of field names to values
     """
     fields = {}
+    pos = 0
+    while True:
+        match = _FIELD_START.search(body, pos)
+        if match is None:
+            return fields
+        start = match.end()
+        opener = body[start] if start < len(body) else ""
+        if opener == "{":
+            end = _match_closing_brace(body, start + 1)
+            if end is None:
+                # Unbalanced value: stop rather than guess where it ends.
+                return fields
+            field_value = body[start + 1 : end]
+            pos = end + 1
+        elif opener == '"':
+            end = _match_closing_quote(body, start + 1)
+            if end is None:
+                return fields
+            field_value = body[start + 1 : end]
+            pos = end + 1
+        else:
+            bare = _BARE_VALUE.match(body, start)
+            if bare is None:
+                pos = start
+                continue
+            field_value = bare.group()
+            pos = bare.end()
 
-    # Pattern to match field = value pairs
-    # Handles {braced}, "quoted" and bare (year = 2020) values
-    field_pattern = (
-        r'(\w+)\s*=\s*(?:\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}|"([^"]*)"|([\w.:/-]+))'
-    )
+        # Clean up the value and handle special characters
+        fields[match.group(1).lower()] = _unescape_bibtex(field_value.strip())
 
-    for match in re.finditer(field_pattern, body):
-        field_name = match.group(1).lower()
-        field_value = next(g for g in match.groups()[1:] if g is not None)
 
-        # Clean up the value
-        field_value = field_value.strip()
+_FIELD_START = re.compile(r"(\w+)\s*=\s*")
+_BARE_VALUE = re.compile(r"[\w.:/-]+")
 
-        # Handle special characters
-        field_value = _unescape_bibtex(field_value)
 
-        fields[field_name] = field_value
+def _match_closing_brace(text: str, i: int):
+    """Return the index of the brace closing the group opened before ``i``.
 
-    return fields
+    Counts nesting to any depth; a backslash escapes the next character, so
+    ``\\{`` and ``\\}`` are literal braces that do not change the depth.
+    """
+    depth = 1
+    while i < len(text):
+        char = text[i]
+        if char == "\\":
+            i += 2
+            continue
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return None
+
+
+def _match_closing_quote(text: str, i: int):
+    """Return the index of the ``"`` closing a quoted value (braces may hide one)."""
+    depth = 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\":
+            i += 2
+            continue
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        elif char == '"' and depth == 0:
+            return i
+        i += 1
+    return None
 
 
 def _parse_bibtex_fields_basic(body: str) -> Dict[str, str]:
@@ -201,15 +254,15 @@ def _unescape_bibtex(text: str) -> str:
     Returns:
         Unescaped text
     """
-    # Common BibTeX escapes
+    # Common BibTeX escapes. \{ and \} are deliberately NOT unescaped: a bare
+    # brace is a BibTeX grouping brace, so turning a literal \{ into { would
+    # change its meaning. Braces stay as BibTeX source, like {DNA} does.
     replacements = {
         r"\&": "&",
         r"\%": "%",
         r"\$": "$",
         r"\#": "#",
         r"\_": "_",
-        r"\{": "{",
-        r"\}": "}",
         r"~": " ",  # Non-breaking space
         r"--": "–",  # En dash
         r"---": "—",  # Em dash

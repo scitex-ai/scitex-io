@@ -19,6 +19,100 @@ def test_single_line_and_multi_line_entries_both_parse(tmp_path):
         ("two", {"title": "The {DNA} of Y", "year": "2021"}),
     ]
 
+
+# Shaped like arXiv "Export BibTeX citation" output, with title markup that
+# real entries carry: protected acronyms, TeX commands, nested groups,
+# accented author names and genuinely literal braces.
+ARXIV_BIB = r"""@misc{lu2024aiscientist,
+      title={The {AI} {Scientist}: Towards Fully Automated Open-Ended Scientific Discovery},
+      author={Chris Lu and Cong Lu and Robert Tjarko Lange and Jakob Foerster and Jeff Clune and David Ha},
+      year={2024},
+      eprint={2408.06292},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2408.06292},
+}
+
+@misc{doe2025xscientist,
+      title={{XScientist}: Agentic {DNA} Design with {\em nested {RNA} groups} and literal \{set\} notation},
+      author={Jane Doe and Ren{\'e} M{\"u}ller},
+      year={2025},
+      eprint={2501.01234},
+      archivePrefix={arXiv},
+      primaryClass={q-bio.BM},
+}
+"""
+
+
+def _fields(tmp_path, key):
+    bib = tmp_path / "arxiv.bib"
+    bib.write_text(ARXIV_BIB, encoding="utf-8")
+    return {e["key"]: e["fields"] for e in _load_bibtex(str(bib))}[key]
+
+
+def test_title_with_two_levels_of_nesting_is_kept_verbatim(tmp_path):
+    # Arrange
+    expected = (
+        r"{XScientist}: Agentic {DNA} Design with {\em nested {RNA} groups}"
+        r" and literal \{set\} notation"
+    )
+    # Act
+    fields = _fields(tmp_path, "doe2025xscientist")
+    # Assert
+    assert fields["title"] == expected
+
+
+def test_literal_braces_stay_escaped(tmp_path):
+    # Arrange
+    literal = r"\{set\}"
+    # Act
+    fields = _fields(tmp_path, "doe2025xscientist")
+    # Assert
+    assert literal in fields["title"]
+
+
+def test_accented_author_groups_are_kept(tmp_path):
+    # Arrange
+    expected = r"Jane Doe and Ren{\'e} M{\"u}ller"
+    # Act
+    fields = _fields(tmp_path, "doe2025xscientist")
+    # Assert
+    assert fields["author"] == expected
+
+
+def test_fields_after_a_deeply_nested_title_still_parse(tmp_path):
+    # Arrange
+    expected = "q-bio.BM"
+    # Act
+    fields = _fields(tmp_path, "doe2025xscientist")
+    # Assert
+    assert fields["primaryclass"] == expected
+
+
+def test_protected_acronyms_round_trip(tmp_path):
+    # Arrange
+    expected = (
+        "The {AI} {Scientist}: Towards Fully Automated Open-Ended Scientific Discovery"
+    )
+    # Act
+    fields = _fields(tmp_path, "lu2024aiscientist")
+    # Assert
+    assert fields["title"] == expected
+
+
+def test_quoted_value_with_inner_braces_parses(tmp_path):
+    # Arrange
+    bib = tmp_path / "quoted.bib"
+    bib.write_text('@article{q, title = "A {"}quoted{"} {DNA} title", year = 2020}\n')
+    # Act
+    entries = _load_bibtex(str(bib))
+    # Assert
+    assert entries[0]["fields"] == {
+        "title": 'A {"}quoted{"} {DNA} title',
+        "year": "2020",
+    }
+
+
 if __name__ == "__main__":
     import os
 
