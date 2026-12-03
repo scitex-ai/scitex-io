@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.2] — 2026-12-03
+
+### Fixed
+- BibTeX load -> save is now byte-identical for field values. The loader
+  returns each value as BibTeX source, verbatim: it no longer rewrites `--` to
+  an en dash (which corrupted page ranges such as `pages = {1--10}`, and was
+  applied before `---` so an em dash was unreachable), `~` to a space, or
+  `\&` `\%` `\$` `\#` `\_` to bare characters. **Behaviour change:** callers
+  that relied on the partial unescape now receive the TeX source.
+- BibTeX saver: only a bare `&`, `%` or `#` in a text field is escaped, and an
+  already escaped one is left alone, so saving loaded source does not double
+  escape it (`\&` stayed `\&`, not `\\&`). Inline math (`$x_i$`) and `_` are no
+  longer escaped. Identifier fields (`url`, `doi`, `eprint`, `file`, `pdf`)
+  are written as given, so `%20` and `_` in a URL survive.
+
 ## [0.7.1] — 2026-12-03
 
 ### Fixed
