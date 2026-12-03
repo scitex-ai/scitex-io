@@ -69,7 +69,6 @@ def make_raw_io_rules(Rule, scope, register_hint):
             category=category,
             message=msg,
             suggestion=sug + _ALLOW_HINT.format(rid=id_) + register_hint,
-            requires="scitex",
             scope=scope,
         )
 

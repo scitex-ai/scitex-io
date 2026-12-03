@@ -7,6 +7,12 @@ here from the scitex-dev engine; see ``_linter/import_checker.py`` and
 Registered via entry point 'scitex_dev.linter.plugins' so scitex-linter
 discovers these rules automatically when scitex-io is installed.
 
+No rule here sets ``requires=``: the rules fire whenever scitex-io is
+installed. They used to carry ``requires="scitex"``, which made the engine
+drop every finding unless the ``scitex`` umbrella was importable, so a
+standalone ``pip install scitex-io`` (the advice the suggestions give,
+``scitex_io.save`` / ``stx.io.save``) got no IO lint at all.
+
 Coverage tracks the formats supported by scitex_io._save_modules /
 _load_modules: csv, tsv, parquet, excel (xls/xlsx/xlsm/xlsb), hdf5,
 feather, pickle, json, yaml, numpy (npy/npz/txt), torch, joblib,
@@ -24,12 +30,12 @@ them to research scripts. The payload declares the ``raw-io`` capability,
 which scitex-dev requires for ``project-type: research`` projects.
 """
 
+from .config_naming import S007_SPEC, bind_config_naming_checker
 from .ext_checker import (  # noqa: F401 (re-exported for callers/tests)
     _REGISTER_HINT,
     _builtin_extensions,
     _UnknownExtChecker,
 )
-from .config_naming import S007_SPEC, bind_config_naming_checker
 from .import_checker import I003_SPEC, bind_pickle_import_checker
 from .raw_io import bind_raw_io_checker, make_raw_io_rules
 
@@ -52,7 +58,6 @@ def get_plugin():
             category="io",
             message=msg,
             suggestion=sug + _REGISTER_HINT,
-            requires="scitex",
         )
 
     IO001 = _io(
@@ -153,7 +158,6 @@ def get_plugin():
             "Register a handler with `register_saver('.ext')` / "
             "`register_loader('.ext')`, or use a built-in extension."
         ),
-        requires="scitex",
     )
 
     # ------------------------------------------------------------------
@@ -165,7 +169,6 @@ def get_plugin():
         category="path",
         message="Absolute path in `stx.io` call — use relative paths for reproducibility",
         suggestion="Use `stx.io.save(obj, './relative/path.ext')` — paths resolve to script_out/.",
-        requires="scitex",
     )
 
     # PA002 (bare open()) + IO016-IO019 (pathlib / shutil / os.rename):
@@ -182,7 +185,6 @@ def get_plugin():
             "Remove manual directory creation.\n"
             "  `stx.io.save(obj, './subdir/file.ext')` auto-creates `subdir/` inside script_out/."
         ),
-        requires="scitex",
     )
 
     PA004 = Rule(
@@ -199,7 +201,6 @@ def get_plugin():
         category="path",
         message="Path without `./` prefix in `stx.io` call — use `./` for explicit relative intent",
         suggestion="Use `./filename.ext` instead of `filename.ext` to clarify relative path intent.",
-        requires="scitex",
     )
 
     call_rules = {
