@@ -18,23 +18,35 @@ Commands
      - Command
      - Description
    * - **Core I/O**
-     - ``scitex-io info``
+     - ``scitex-io show-info``
      - Show all registered save/load formats
    * - **Core I/O**
-     - ``scitex-io configs``
+     - ``scitex-io load-configs``
      - Load and display project YAML configurations
    * - **Integration**
      - ``scitex-io mcp``
-     - MCP server management (start, doctor, list-tools)
+     - MCP server management (start, doctor, install, list-tools)
    * - **Integration**
      - ``scitex-io list-python-apis``
      - List all Python API functions with signatures
+   * - **Other**
+     - ``scitex-io docs``
+     - View package documentation (list, get)
+   * - **Other**
+     - ``scitex-io skills``
+     - Agent-facing skills bundled with scitex-io (list, get, install)
+   * - **Other**
+     - ``scitex-io print-shell-completion``
+     - Print the shell completion script to stdout
+   * - **Other**
+     - ``scitex-io install-shell-completion``
+     - Write TAB-completion drop-in files (never edits shell rc files)
    * - **Utility**
      - ``scitex-io --version``
      - Show version information (top-level flag)
-   * - **Utility**
-     - ``scitex-io shell-completion``
-     - Generate shell completion scripts
+
+The old names ``scitex-io info`` and ``scitex-io configs`` are deprecated:
+they exit with an error that names the new command.
 
 Format Inspection
 -----------------
@@ -42,7 +54,8 @@ Format Inspection
 .. code-block:: bash
 
    # Show all registered formats
-   scitex-io info
+   scitex-io show-info
+   scitex-io show-info --json   # machine-readable
 
    # Example output:
    #   Save formats (24 built-in):
@@ -56,16 +69,16 @@ Configuration Inspection
 .. code-block:: bash
 
    # Load and display configs from default ./config/ directory
-   scitex-io configs
+   scitex-io load-configs
 
    # Custom config directory
-   scitex-io configs -d /path/to/project/config
+   scitex-io load-configs -d /path/to/project/config
 
    # Output as JSON (machine-readable)
-   scitex-io configs --json
+   scitex-io load-configs --json
 
    # Force debug mode (promotes DEBUG_* keys)
-   scitex-io configs --debug
+   scitex-io load-configs --debug
 
 API Introspection
 -----------------
@@ -80,17 +93,24 @@ API Introspection
 Shell Completion
 ----------------
 
-Generate tab-completion scripts for your shell:
+Activate tab completion in the current shell:
 
 .. code-block:: bash
 
    # Bash
-   eval "$(scitex-io shell-completion bash)"
+   eval "$(scitex-io print-shell-completion --shell bash)"
 
    # Zsh
-   eval "$(scitex-io shell-completion zsh)"
+   eval "$(scitex-io print-shell-completion --shell zsh)"
 
    # Fish
-   scitex-io shell-completion fish | source
+   scitex-io print-shell-completion --shell fish | source
 
-To make it permanent, add to your shell profile (e.g., ``~/.bashrc``).
+To make it permanent, install a drop-in file that your shell's completion
+framework loads (shell rc files are never edited):
+
+.. code-block:: bash
+
+   scitex-io install-shell-completion               # bash (default)
+   scitex-io install-shell-completion --shell zsh
+   scitex-io install-shell-completion --dry-run     # preview the target path
