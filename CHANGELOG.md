@@ -7,6 +7,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Linter: the scitex-io rules (STX-IO001-IO019, STX-PA001/002/003/005,
+  STX-I003) no longer carry `requires="scitex"`, so they fire whenever
+  scitex-io is installed. Before, the scitex-dev engine dropped every one of
+  these findings unless the `scitex` umbrella was importable, so a standalone
+  `pip install scitex-io` got no IO lint at all. **Behaviour change:**
+  environments without the umbrella now see these findings. The test
+  conftest that faked the umbrella as available is removed; a new test lints
+  a real file in a `python -I` child where `import scitex` is impossible.
+
 ## [0.7.2] — 2026-12-03
 
 ### Fixed

@@ -5,10 +5,13 @@ STX-I003 moved here from the scitex-dev engine with no behaviour change, so
 these tests pin the engine's exact behaviour: one finding per ``pickle``
 alias of a bare ``import``, none for ``from pickle import ...``, the engine's
 ``# stx-allow`` / disable / severity gates, and metadata identical to the
-engine's compatibility copy.
+engine's compatibility copy except ``requires``: scitex-io's rules carry no
+``requires="scitex"`` umbrella gate (they fire whenever scitex-io is
+installed).
 """
 
 import ast
+from dataclasses import replace
 
 from scitex_dev.linter import spi
 from scitex_dev.linter.config import LinterConfig
@@ -19,10 +22,7 @@ from scitex_io._linter.plugin import get_plugin
 _RULE = spi.Rule(**I003_SPEC)
 
 
-class _Checker(bind_pickle_import_checker(_RULE, spi)):
-    # The umbrella `scitex` (the rule's `requires`) may be absent in this
-    # env; pin availability so the checker's own logic is what is tested.
-    available = {"scitex": True}
+_Checker = bind_pickle_import_checker(_RULE, spi)
 
 
 def _findings(source, config=None):
@@ -37,9 +37,10 @@ def test_plugin_declares_i003_with_engine_metadata():
 
     # Act
     declared = {r.id: r for r in get_plugin()["rules"]}["STX-I003"]
-    # Assert — identical to the engine's compatibility copy (delete this
-    # test together with that copy once the handover completes).
-    assert declared == ALL_RULES["STX-I003"]
+    # Assert — identical to the engine's compatibility copy minus its
+    # umbrella gate (delete this test together with that copy once the
+    # handover completes).
+    assert declared == replace(ALL_RULES["STX-I003"], requires="")
 
 
 def test_import_pickle_is_flagged_once_per_alias():
