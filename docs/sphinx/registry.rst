@@ -29,8 +29,8 @@ Architecture
    ├─────────────────────────────────────────────────┤
    │  Interfaces                                      │
    │    CLI (Click)     │  MCP (FastMCP)              │
-   │    scitex-io info  │  scitex-io mcp start        │
-   │    6 commands      │  4 tools                    │
+   │    show-info, ...  │  scitex-io mcp start        │
+   │    8 commands      │  22 tools                   │
    └─────────────────────────────────────────────────┘
 
 How Dispatch Works

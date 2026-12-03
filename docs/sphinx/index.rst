@@ -36,7 +36,7 @@ registry lets you register custom formats that work seamlessly with the same API
      - ``from scitex_io import save, load``
      - Scripts, notebooks, pipelines
    * - **CLI**
-     - ``scitex-io info``
+     - ``scitex-io show-info``
      - Terminal, shell scripts
    * - **MCP Server**
      - ``scitex-io mcp start``

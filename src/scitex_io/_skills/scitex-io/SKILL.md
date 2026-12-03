@@ -101,10 +101,10 @@ rule and the empirical verification table.
 ## CLI
 
 ```bash
-scitex-io info data.csv           # Format, shape, dtypes
-scitex-io configs show ./config/  # Display merged configs
-scitex-io mcp start               # Start MCP server
-scitex-io skills list              # List skill pages
+scitex-io show-info                 # Registered formats + registry status
+scitex-io load-configs -d ./config  # Load and display merged configs
+scitex-io mcp start                 # Start MCP server
+scitex-io skills list               # List skill pages
 ```
 
 
