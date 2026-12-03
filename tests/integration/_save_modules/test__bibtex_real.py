@@ -1,13 +1,12 @@
 """Real round-trip tests for scitex_io bibtex save+load."""
 
-
 from __future__ import annotations
+
 from scitex_io._load_modules._bibtex import (
     _load_bibtex,
     _parse_bibtex_content,
     _parse_bibtex_fields,
     _parse_bibtex_fields_basic,
-    _unescape_bibtex,
     load_bibtex,
 )
 from scitex_io._save_modules._bibtex import (
@@ -40,37 +39,31 @@ def test_escape_bibtex_special_chars_escape_bibtex_50_50():
     assert _escape_bibtex("50%") == r"50\%"
 
 
-def test_escape_bibtex_special_chars_escape_bibtex_x_x():
+def test_escape_bibtex_keeps_inline_math():
     # Arrange
+    math = r"Bounds for $x_i^2$ in $O(n \log n)$"
     # Act
+    out = _escape_bibtex(math)
     # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert _escape_bibtex("$x$") == r"\$x\$"
+    assert out == math
 
 
-def test_escape_bibtex_special_chars_escape_bibtex_a_b_c_a_b_c():
+def test_escape_bibtex_escapes_bare_hash_but_keeps_underscore():
     # Arrange
+    text = "a#b_c"
     # Act
+    out = _escape_bibtex(text)
     # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert _escape_bibtex("a#b_c") == r"a\#b\_c"
+    assert out == r"a\#b_c"
 
 
-
-
-def test_unescape_bibtex_round_trip_for_simple_chars():
+def test_escape_bibtex_is_idempotent_on_escaped_specials():
     # Arrange
+    source = r"Lions \& Tigers, 50\% of \#1"
     # Act
-    # Arrange
-    # Act
-    out = _unescape_bibtex(r"a \& b \% c \$ \# \_")
+    out = _escape_bibtex(source)
     # Assert
-    # Assert
-    assert "&" in out and "%" in out and "$" in out and "#" in out and "_" in out
+    assert out == source
 
 
 # -----------------------------
@@ -124,8 +117,6 @@ def test_entry_to_bibtex_basic_out_rstrip_endswith():
     assert out.rstrip().endswith("}")
 
 
-
-
 def test_entry_to_bibtex_default_type_and_key():
     # Arrange
     # Act
@@ -143,14 +134,12 @@ def test_entry_to_bibtex_escapes_special_chars():
     e = {
         "entry_type": "misc",
         "key": "k",
-        "fields": {"title": "Lions & Tigers $50%"},
+        "fields": {"title": "Lions & Tigers, 50% off"},
     }
-    # Act
     # Act
     out = _entry_to_bibtex(e)
     # Assert
-    # Assert
-    assert r"\&" in out and r"\%" in out and r"\$" in out
+    assert r"title = {Lions \& Tigers, 50\% off}" in out
 
 
 # -----------------------------
@@ -246,8 +235,6 @@ def test_save_bibtex_single_entry_round_trip_entries_0_fields_year_2021(tmp_path
     assert entries[0]["fields"]["year"] == "2021"
 
 
-
-
 def test_save_bibtex_list_of_entries_len_entries_out_is_2(tmp_path):
     # Arrange
     # Arrange
@@ -278,8 +265,6 @@ def test_save_bibtex_list_of_entries_preserves_keys(tmp_path):
     keys = [e["key"] for e in entries_out]
     # Assert
     assert "a1" in keys and "b1" in keys
-
-
 
 
 def test_save_bibtex_no_header(tmp_path):
@@ -361,8 +346,6 @@ def test_load_bibtex_basic_mode_entries_0_fields_year_2020(tmp_path):
     assert entries[0]["fields"]["year"] == "2020"
 
 
-
-
 def test_load_bibtex_quoted_value():
     # Arrange
     # Arrange
@@ -436,18 +419,13 @@ def test_parse_fields_basic_handles_quoted_and_braced_fields_year_2020():
     assert fields["year"] == "2020"
 
 
-
-
-def test_parse_fields_full_unescapes_special_chars():
+def test_parse_fields_full_keeps_tex_source_verbatim():
     # Arrange
-    # Arrange
-    body = "  title = {a \\& b}\n"
-    # Act
+    body = "  title = {a \\& b~c, pp.~1--10}\n"
     # Act
     fields = _parse_bibtex_fields(body)
     # Assert
-    # Assert
-    assert "&" in fields["title"]
+    assert fields["title"] == r"a \& b~c, pp.~1--10"
 
 
 # -----------------------------
@@ -500,9 +478,9 @@ def test_save_bibtex_paper_passthrough_bibtex_entry_in_text(tmp_path):
     assert "BibTeX entry" in text
 
 
-
-
-def test_save_bibtex_paper_collection_passthrough_article_a_in_text_and_article_b_in_text(tmp_path):
+def test_save_bibtex_paper_collection_passthrough_article_a_in_text_and_article_b_in_text(
+    tmp_path,
+):
     # Arrange
     # Arrange
     coll = _FakePaperCollection()
@@ -530,5 +508,3 @@ def test_save_bibtex_paper_collection_passthrough_bibtex_bibliography_in_text(tm
     # Assert
     # Assert
     assert "BibTeX bibliography" in text
-
-

@@ -163,8 +163,11 @@ def _parse_bibtex_fields(body: str) -> Dict[str, str]:
             field_value = bare.group()
             pos = bare.end()
 
-        # Clean up the value and handle special characters
-        fields[match.group(1).lower()] = _unescape_bibtex(field_value.strip())
+        # The value is returned as BibTeX source, verbatim: `1--10`, `~`,
+        # `\&`, `{\'e}` and `$x_i$` all mean something to BibTeX/LaTeX, and
+        # rewriting any of them (the old en-dash / tie / unescape table) made
+        # load -> save lossy.
+        fields[match.group(1).lower()] = field_value.strip()
 
 
 _FIELD_START = re.compile(r"(\w+)\s*=\s*")
@@ -242,36 +245,6 @@ def _parse_bibtex_fields_basic(body: str) -> Dict[str, str]:
                 fields[field_name] = field_value.strip()
 
     return fields
-
-
-def _unescape_bibtex(text: str) -> str:
-    """
-    Unescape BibTeX special characters.
-
-    Args:
-        text: BibTeX text with escaped characters
-
-    Returns:
-        Unescaped text
-    """
-    # Common BibTeX escapes. \{ and \} are deliberately NOT unescaped: a bare
-    # brace is a BibTeX grouping brace, so turning a literal \{ into { would
-    # change its meaning. Braces stay as BibTeX source, like {DNA} does.
-    replacements = {
-        r"\&": "&",
-        r"\%": "%",
-        r"\$": "$",
-        r"\#": "#",
-        r"\_": "_",
-        r"~": " ",  # Non-breaking space
-        r"--": "–",  # En dash
-        r"---": "—",  # Em dash
-    }
-
-    for escaped, unescaped in replacements.items():
-        text = text.replace(escaped, unescaped)
-
-    return text
 
 
 # Convenience function for loading BibTeX
