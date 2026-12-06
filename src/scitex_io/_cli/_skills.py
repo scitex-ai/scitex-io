@@ -1,7 +1,8 @@
 """`scitex-io skills` — list / get / install agent-facing skills.
 
-Self-contained. No scitex-dev runtime dep — walks the package's own
-`_skills/scitex-io/` directory directly.
+`list` and `get` walk the package's own `_skills/scitex-io/` directory
+directly. `install` delegates to scitex-dev's one-root layout
+(`~/.scitex/skills/<pkg>/public/`) when the installed scitex-dev provides it.
 """
 
 from __future__ import annotations
@@ -17,36 +18,41 @@ PKG = "scitex-io"
 # ---------------------------------------------------------------------------
 # Plugin port: SCITEX_IO_SKILLS_DEST
 #
-# The default destination for `skills install` is the canonical skills
-# directory managed by scitex-dev (~/.scitex/dev/skills/).  Per the
-# local-state-directories rule (§9.5), scitex-io must not hardcode
-# another package's namespace, so consumers set this env var from their
-# own tree:
+# Without --dest or this env var, `skills install` delegates to
+# scitex-dev's layout install (`~/.scitex/skills/io/public/scitex-io/`), so
+# scitex-io never hardcodes scitex-dev's namespace (§9.5). This env var
+# selects a flat destination instead:
 #
-#     export SCITEX_IO_SKILLS_DEST=~/.scitex/dev/skills
+#     export SCITEX_IO_SKILLS_DEST=/path/to/skills
 #
-# The hardcoded fallback is retained for one minor version (backward
-# compat, §8) and will be removed in the next release.
+# The hardcoded ~/.scitex/dev/skills/ fallback only runs when the installed
+# scitex-dev predates the layout (backward compat, §8).
 # ---------------------------------------------------------------------------
 _ENV_SKILLS_DEST = "SCITEX_IO_SKILLS_DEST"
 
 
-def _default_skills_dest() -> Path:
-    """Return the skills installation target directory.
-
-    Precedence (highest first):
-      1. ``SCITEX_IO_SKILLS_DEST`` env var
-      2. ``~/.scitex/dev/skills/`` (legacy — deprecated, one-version back-compat)
-    """
+def _env_skills_dest() -> Path | None:
+    """``SCITEX_IO_SKILLS_DEST`` as a path, or None when unset."""
     env = _os.environ.get(_ENV_SKILLS_DEST)
-    if env:
-        return Path(env).expanduser()
+    return Path(env).expanduser() if env else None
 
+
+def _layout_installer():
+    """scitex-dev's layout installer, or None when scitex-dev predates it."""
+    try:
+        from scitex_dev.cli import install_package_skills
+    except ImportError:
+        return None
+    return install_package_skills
+
+
+def _legacy_skills_dest() -> Path:
+    """Pre-layout store, used only when scitex-dev has no layout installer."""
     # Deprecation: hardcoded fallback to dev's namespace (§9.5, §8).
     _sys.stderr.write(
         "scitex-io: WARNING ~/.scitex/dev/skills/ fallback is deprecated.\n"
-        f"  Set {_ENV_SKILLS_DEST}=<dest> to suppress this warning.\n"
-        "  This fallback will be removed in the next release.\n"
+        "  Upgrade scitex-dev to install into ~/.scitex/skills/io/public/,\n"
+        f"  or set {_ENV_SKILLS_DEST}=<dest>.\n"
     )
     return Path.home() / ".scitex" / "dev" / "skills"
 
@@ -75,7 +81,7 @@ def skills_group(ctx) -> None:
     Examples:
       $ scitex-io skills list
       $ scitex-io skills get 01_installation
-      $ scitex-io skills install                  # → ~/.scitex/dev/skills/scitex-io/
+      $ scitex-io skills install                  # → ~/.scitex/skills/io/public/scitex-io/
       $ scitex-io skills install --claude-symlink # also expose to ~/.claude/skills/scitex/
     """
     if ctx.invoked_subcommand is None:
@@ -153,7 +159,8 @@ def skills_get(name: str, as_json: bool) -> None:
     "--dest",
     type=click.Path(),
     default=None,
-    help="Destination dir (default: $SCITEX_IO_SKILLS_DEST or ~/.scitex/dev/skills/scitex-io/).",
+    help="Flat destination dir (default: $SCITEX_IO_SKILLS_DEST, else the "
+    "~/.scitex/skills/io/public/ layout).",
 )
 @click.option(
     "--no-link",
@@ -164,7 +171,8 @@ def skills_get(name: str, as_json: bool) -> None:
 @click.option(
     "--claude-symlink",
     is_flag=True,
-    help="Also expose at ~/.claude/skills/scitex/ for Claude Code consumers.",
+    help="With a flat destination: also expose it at ~/.claude/skills/scitex/. "
+    "The default layout install links each skill into ~/.claude/skills/.",
 )
 @click.option("--dry-run", is_flag=True, help="Preview without copying/linking.")
 @click.option("--yes", "-y", is_flag=True, help="Skip confirmation prompt.")
@@ -175,21 +183,24 @@ def skills_install(
     dry_run: bool,
     yes: bool,
 ) -> None:
-    """Install this package's skills into a target directory.
+    """Install this package's skills.
 
     \b
-    Default destination (precedence order):
+    Destination (precedence order):
       1. --dest <path>
       2. $SCITEX_IO_SKILLS_DEST env var
-      3. ~/.scitex/dev/skills/  (deprecated, one-version back-compat)
+      3. scitex-dev's layout: ~/.scitex/skills/io/public/scitex-io/, each
+         skill linked into ~/.claude/skills/ and ~/.codex/skills/
+      4. ~/.scitex/dev/skills/  (deprecated; only with a scitex-dev that
+         predates the layout)
 
-    Default action: symlink the entire `_skills/scitex-io/` dir so
-    add/rename/delete in source propagates immediately.
+    A flat destination (1, 2, 4) gets a symlink to the entire
+    `_skills/scitex-io/` dir so add/rename/delete in source propagates.
 
     \b
     Example:
       $ scitex-io skills install
-      $ scitex-io skills install --claude-symlink
+      $ scitex-io skills install --dry-run
       $ scitex-io skills install --no-link --dest /tmp/scitex-io-skills
     """
     del yes  # accepted for §2 compliance; install is non-interactive
@@ -198,7 +209,11 @@ def skills_install(
         click.echo(f"no skills directory at {src}", err=True)
         raise SystemExit(1)
 
-    base = Path(dest).expanduser() if dest else _default_skills_dest()
+    base = Path(dest).expanduser() if dest else _env_skills_dest()
+    install_layout = None if base else _layout_installer()
+    if install_layout is not None:
+        raise SystemExit(install_layout(PKG, no_link=no_link, dry_run=dry_run))
+    base = base or _legacy_skills_dest()
     target = base / PKG
 
     if dry_run:
