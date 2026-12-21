@@ -100,6 +100,8 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
               cross-check engine when the CPU reading fails its checks.
             - ocr_dpi: render resolution for table OCR (default 300).
             - ocr_engine: 'auto' (default), 'rapid' or 'vlm' for table OCR.
+            - numeric: mode='tables' only. Cells that are exactly one printed
+              number become float (full-width digits, commas, △/▲ negatives).
             - extract_images: Extract images to files (default: False for
               'full' mode, True for 'scientific')
             - output_dir: Directory for extracted images/tables (temp dir)
@@ -166,6 +168,7 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
             vlm=kwargs.get("vlm"),
             ocr_dpi=kwargs.get("ocr_dpi", 300),
             ocr_engine=kwargs.get("ocr_engine", "auto"),
+            numeric=kwargs.get("numeric", False),
         )
     elif mode == "images":
         save_as_jpg = kwargs.get("save_as_jpg", True)

@@ -17,6 +17,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Every table DataFrame carries `attrs["page"]`, `attrs["bbox"]` (PDF
   points) and `attrs["method"]`; OCR tables add `bbox_px`, `dpi`, `ok`,
   `warnings`, `notes` and `html`.
+- `mode="tables"` takes `numeric=True` to turn cells that are exactly one
+  printed number into floats (via `scitex_cv.parse_number`: full-width
+  digits, thousands commas, `△`/`▲` negatives). Default: strings as printed.
 
 ### Fixed
 - Linter: the scitex-io rules (STX-IO001-IO019, STX-PA001/002/003/005,

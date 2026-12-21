@@ -179,3 +179,15 @@ def test_vlm_callable_is_forwarded(image_only_pdf):
     assert (len(calls) > 0, tables[0][0].attrs["method"], tables[0][0].iloc[0].tolist()) == (
         True, "vlm", ["全国", "1.19"]
     )
+
+
+@pytest.mark.skipif(bool(_SKIP), reason=_SKIP or "ready")
+def test_numeric_option_parses_values_and_keeps_labels(image_only_pdf):
+    # Arrange
+    path = image_only_pdf
+    # Act
+    df = _load_pdf(path, mode="tables", ocr=True, ocr_engine="rapid", numeric=True)[0][0]
+    # Assert
+    assert (df.iloc[0, 0], df.iloc[0, 1], df.attrs["numeric"], df.attrs["page"]) == (
+        "全国", 1.16, True, 0
+    )

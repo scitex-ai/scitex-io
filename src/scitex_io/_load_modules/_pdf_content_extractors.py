@@ -48,6 +48,7 @@ def _extract_tables(
     vlm=None,
     ocr_dpi: int = 300,
     ocr_engine: str = "auto",
+    numeric: bool = False,
 ) -> Dict[int, List["pd.DataFrame"]]:
     """
     Extract tables from PDF as pandas DataFrames.
@@ -78,6 +79,11 @@ def _extract_tables(
             ``scitex_cv.read_tables`` as the fallback / cross-check engine.
         ocr_dpi: Render resolution for image-only pages.
         ocr_engine: ``"auto"`` / ``"rapid"`` / ``"vlm"`` (scitex_cv engines).
+        numeric: Convert every cell that is exactly one printed number to
+            float (``scitex_cv.parse_number``: full-width digits, thousands
+            commas, ``-``/``−``/``△``/``▲`` negatives, ``%`` dropped
+            unscaled). Other cells stay strings. Default False: values as
+            printed.
 
     Returns:
         Dict mapping 0-based page numbers to lists of DataFrames.
@@ -100,6 +106,7 @@ def _extract_tables(
     tables_dict = {}
     table_settings = table_settings or {}
     reader = _table_ocr_reader() if ocr else None
+    to_number = _number_parser() if numeric else None
 
     try:
         with pdfplumber.open(lpath) as pdf:
@@ -110,6 +117,8 @@ def _extract_tables(
                         dfs = _ocr_page_tables(
                             lpath, page_num, reader, vlm, ocr_dpi, ocr_engine
                         )
+                        if to_number is not None:
+                            dfs = [_to_numeric(df, to_number) for df in dfs]
                         if dfs:
                             tables_dict[page_num] = dfs
                         continue
@@ -148,6 +157,8 @@ def _extract_tables(
                                     "method": "pdfplumber",
                                 }
                             )
+                            if to_number is not None:
+                                df = _to_numeric(df, to_number)
                             dfs.append(df)
 
                 if dfs:
@@ -159,6 +170,29 @@ def _extract_tables(
     except Exception as e:
         logger.error(f"Error extracting tables: {e}")
         raise
+
+
+def _number_parser():
+    """``scitex_cv.parse_number``, or ImportError naming the install."""
+    scitex_cv = try_import_optional("scitex_cv")
+    parse = getattr(scitex_cv, "parse_number", None) if scitex_cv else None
+    if parse is None:
+        raise ImportError(
+            "numeric=True needs scitex_cv.parse_number. Install with: "
+            "pip install 'scitex-cv[tables]'"
+        )
+    return parse
+
+
+def _to_numeric(df, parse):
+    """Cells that are exactly one printed number become float; attrs kept."""
+    attrs = dict(df.attrs)
+    out = df.astype(object).map(
+        lambda v: (parse(v) if parse(v) is not None else v) if isinstance(v, str) else v
+    )
+    out.attrs.update(attrs)
+    out.attrs["numeric"] = True
+    return out
 
 
 def _table_ocr_reader():

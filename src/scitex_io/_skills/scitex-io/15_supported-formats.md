@@ -82,7 +82,11 @@ With `ocr=True`, a page whose text layer is empty is rendered at `ocr_dpi`
 download at read time). Pass `vlm=` (a `png_bytes -> html` callable) to let
 it fall back to a vision model when the CPU reading fails its checks;
 cells the two read differently come back missing, listed in
-`df.attrs["warnings"]`. Values stay strings.
+`df.attrs["warnings"]`. Values stay strings unless you pass `numeric=True`
+(cells that are exactly one printed number become floats; full-width digits,
+commas and `△`/`▲` negatives are understood). Mapping rows and columns to
+meaning (which column is which month, which row is which indicator) is the
+caller's job.
 
 ## Text / Code
 
