@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `load(pdf, mode="tables", ocr=True)` reads tables on image-only pages.
+  A page whose text layer is empty is rendered at `ocr_dpi` (default 300)
+  and read by `scitex_cv.read_tables` (CPU ONNX; optional `vlm=` fallback,
+  `ocr_engine=` to choose). Before, `mode="tables"` returned only the
+  picture frame of a scanned page as a "table". The return shape is
+  unchanged: `Dict[page, List[DataFrame]]`.
+- Every table DataFrame carries `attrs["page"]`, `attrs["bbox"]` (PDF
+  points) and `attrs["method"]`; OCR tables add `bbox_px`, `dpi`, `ok`,
+  `warnings`, `notes` and `html`.
+
 ### Fixed
 - Linter: the scitex-io rules (STX-IO001-IO019, STX-PA001/002/003/005,
   STX-I003) no longer carry `requires="scitex"`, so they fire whenever

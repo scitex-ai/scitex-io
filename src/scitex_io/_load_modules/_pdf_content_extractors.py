@@ -23,7 +23,7 @@ from typing import Any, Dict, List
 # Module-level handle so tests can `mock.patch(<module>.fitz)`.
 from scitex_dev import try_import_optional
 
-from ._pdf_text_extractors import _extract_text
+from ._pdf_text_extractors import _OCR_MIN_TEXT_CHARS, _extract_text
 from ._pdf_utils import (
     FITZ_AVAILABLE,
     PANDAS_AVAILABLE,
@@ -42,13 +42,45 @@ logger = slogging.getLogger(__name__)
 # Table extraction
 # ---------------------------------------------------------------------------
 def _extract_tables(
-    lpath: str, table_settings: Dict = None
+    lpath: str,
+    table_settings: Dict = None,
+    ocr: bool = False,
+    vlm=None,
+    ocr_dpi: int = 300,
+    ocr_engine: str = "auto",
 ) -> Dict[int, List["pd.DataFrame"]]:
     """
     Extract tables from PDF as pandas DataFrames.
 
+    Pages with a text layer are read by pdfplumber. With ``ocr=True``, a page
+    whose text layer is empty (a scanned / image-only page, fewer than
+    ``_OCR_MIN_TEXT_CHARS`` non-whitespace characters) is rendered at
+    ``ocr_dpi`` and read by ``scitex_cv.read_tables`` instead: on such a page
+    pdfplumber can only return the picture frame.
+
+    Every DataFrame carries its provenance in ``df.attrs``:
+
+    - ``page``: 0-based page index (same as the dict key)
+    - ``bbox``: ``[x0, top, x1, bottom]`` in PDF points, top-left origin
+      (pdfplumber's convention), for both methods
+    - ``method``: ``"pdfplumber"``, or scitex_cv's ``"rapid"`` / ``"vlm"`` /
+      ``"rapid+vlm"``
+    - OCR tables also carry ``bbox_px``, ``dpi``, ``ok``, ``warnings``,
+      ``notes`` and ``html``. ``ok`` is False when a consistency check
+      failed or two engines disagreed: read ``warnings`` before trusting a
+      value.
+
+    Args:
+        lpath: Path to the PDF.
+        table_settings: pdfplumber table settings.
+        ocr: Read image-only pages with scitex_cv.read_tables.
+        vlm: Optional ``png_bytes -> html`` callable, passed to
+            ``scitex_cv.read_tables`` as the fallback / cross-check engine.
+        ocr_dpi: Render resolution for image-only pages.
+        ocr_engine: ``"auto"`` / ``"rapid"`` / ``"vlm"`` (scitex_cv engines).
+
     Returns:
-        Dict mapping page numbers to list of DataFrames
+        Dict mapping 0-based page numbers to lists of DataFrames.
     """
     if not PDFPLUMBER_AVAILABLE:
         raise ImportError(
@@ -67,42 +99,59 @@ def _extract_tables(
 
     tables_dict = {}
     table_settings = table_settings or {}
+    reader = _table_ocr_reader() if ocr else None
 
     try:
         with pdfplumber.open(lpath) as pdf:
             for page_num, page in enumerate(pdf.pages):
-                # pdfplumber's Page.extract_tables() takes a single
-                # `table_settings` dict — NOT **kwargs. The previous
-                # `**table_settings` unpack raised TypeError for any
-                # non-empty settings dict.
-                tables = (
-                    page.extract_tables(table_settings=table_settings)
+                if reader is not None:
+                    layer = page.extract_text() or ""
+                    if len("".join(layer.split())) < _OCR_MIN_TEXT_CHARS:
+                        dfs = _ocr_page_tables(
+                            lpath, page_num, reader, vlm, ocr_dpi, ocr_engine
+                        )
+                        if dfs:
+                            tables_dict[page_num] = dfs
+                        continue
+
+                # pdfplumber's find_tables() takes a single `table_settings`
+                # dict — NOT **kwargs. find_tables() + extract() is what
+                # extract_tables() does internally; it also gives the bbox.
+                found = (
+                    page.find_tables(table_settings=table_settings)
                     if table_settings
-                    else page.extract_tables()
+                    else page.find_tables()
                 )
 
-                if tables:
-                    dfs = []
-                    for table in tables:
-                        if table and len(table) > 0:
-                            if len(table) > 1 and all(
-                                isinstance(cell, str) for cell in table[0] if cell
-                            ):
-                                df = pd.DataFrame(table[1:], columns=table[0])
-                            else:
-                                df = pd.DataFrame(table)
+                dfs = []
+                for tbl in found:
+                    table = tbl.extract()
+                    if table and len(table) > 0:
+                        if len(table) > 1 and all(
+                            isinstance(cell, str) for cell in table[0] if cell
+                        ):
+                            df = pd.DataFrame(table[1:], columns=table[0])
+                        else:
+                            df = pd.DataFrame(table)
 
-                            df = (
-                                df.replace("", None)
-                                .dropna(how="all", axis=1)
-                                .dropna(how="all", axis=0)
+                        df = (
+                            df.replace("", None)
+                            .dropna(how="all", axis=1)
+                            .dropna(how="all", axis=0)
+                        )
+
+                        if not df.empty:
+                            df.attrs.update(
+                                {
+                                    "page": page_num,
+                                    "bbox": [float(v) for v in tbl.bbox],
+                                    "method": "pdfplumber",
+                                }
                             )
+                            dfs.append(df)
 
-                            if not df.empty:
-                                dfs.append(df)
-
-                    if dfs:
-                        tables_dict[page_num] = dfs
+                if dfs:
+                    tables_dict[page_num] = dfs
 
         logger.info(f"Extracted tables from {len(tables_dict)} pages")
         return tables_dict
@@ -110,6 +159,64 @@ def _extract_tables(
     except Exception as e:
         logger.error(f"Error extracting tables: {e}")
         raise
+
+
+def _table_ocr_reader():
+    """``scitex_cv.read_tables``, or ImportError naming the install."""
+    if not FITZ_AVAILABLE or fitz is None:
+        raise ImportError(
+            "PyMuPDF (fitz) is required to render PDF pages for table OCR. "
+            "Install with: pip install PyMuPDF"
+        )
+    scitex_cv = try_import_optional("scitex_cv")
+    reader = getattr(scitex_cv, "read_tables", None) if scitex_cv else None
+    if reader is None:
+        raise ImportError(
+            "Table OCR was requested (mode='tables', ocr=True) but "
+            "scitex_cv.read_tables is not available. Install with: "
+            "pip install 'scitex-cv[tables]', then fetch its models once with "
+            "`scitex-cv models fetch`"
+        )
+    return reader
+
+
+def _ocr_page_tables(lpath, page_num, reader, vlm, dpi, engine) -> List:
+    """Render one page and read its tables with scitex_cv.read_tables."""
+    import numpy as np
+
+    doc = fitz.open(lpath)
+    try:
+        pix = doc[page_num].get_pixmap(dpi=dpi, colorspace=fitz.csRGB, alpha=False)
+        img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(
+            pix.height, pix.width, 3
+        )
+    finally:
+        doc.close()
+    scale = 72.0 / dpi
+    dfs = []
+    for table in reader(img, engine=engine, vlm=vlm):
+        df = table.df
+        bbox_px = [float(v) for v in table.bbox] if table.bbox is not None else None
+        df.attrs.update(
+            {
+                "page": page_num,
+                "bbox": [v * scale for v in bbox_px] if bbox_px else None,
+                "bbox_px": bbox_px,
+                "dpi": dpi,
+                "method": table.method,
+                "ok": table.ok,
+                "warnings": list(table.warnings),
+                "notes": list(table.notes),
+                "html": table.html,
+            }
+        )
+        if table.warnings:
+            logger.warning(
+                f"page {page_num}: table read by {table.method} failed checks: "
+                + "; ".join(table.warnings)
+            )
+        dfs.append(df)
+    return dfs
 
 
 # ---------------------------------------------------------------------------

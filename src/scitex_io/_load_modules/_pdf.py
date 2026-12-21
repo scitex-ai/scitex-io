@@ -90,6 +90,16 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
               True and the text layer is empty, each page is rendered with
               fitz and recognised via scitex_cv.ocr (requires the optional
               scitex-cv[ocr] extra). Applies to mode='text' and 'full'.
+              With mode='tables', image-only pages are rendered at
+              ``ocr_dpi`` (default 300) and read by scitex_cv.read_tables
+              (requires scitex-cv[tables] and `scitex-cv models fetch`);
+              each DataFrame's ``attrs`` holds page / bbox / method /
+              warnings.
+            - vlm: mode='tables' with ocr=True only. A ``png_bytes -> html``
+              callable that scitex_cv.read_tables uses as its fallback and
+              cross-check engine when the CPU reading fails its checks.
+            - ocr_dpi: render resolution for table OCR (default 300).
+            - ocr_engine: 'auto' (default), 'rapid' or 'vlm' for table OCR.
             - extract_images: Extract images to files (default: False for
               'full' mode, True for 'scientific')
             - output_dir: Directory for extracted images/tables (temp dir)
@@ -149,7 +159,14 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
     elif mode == "sections":
         return _extract_sections(lpath, backend, clean_text)
     elif mode == "tables":
-        return _extract_tables(lpath, table_settings)
+        return _extract_tables(
+            lpath,
+            table_settings,
+            ocr=ocr,
+            vlm=kwargs.get("vlm"),
+            ocr_dpi=kwargs.get("ocr_dpi", 300),
+            ocr_engine=kwargs.get("ocr_engine", "auto"),
+        )
     elif mode == "images":
         save_as_jpg = kwargs.get("save_as_jpg", True)
         return _extract_images(lpath, output_dir, save_as_jpg)
