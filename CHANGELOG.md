@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] — 2026-12-22
+
+### Fixed
+- `save(obj, "x.csv")` always writes. It used to skip the write when the new table and the
+  existing file PRINTED alike, and pandas prints about six significant digits: a value that
+  changed beyond that (0.12345678 to 0.12345699), or a second save with another `sep=`, was
+  dropped without a message and the old file stayed. **If a CSV was saved again over an
+  existing one with an earlier version, delete it and re-run the script that writes it.**
+
 ## [0.8.0] — 2026-12-22
 
 ### Added
