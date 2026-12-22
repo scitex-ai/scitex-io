@@ -7,19 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-22
+
 ### Added
 - `load(pdf, mode="tables", ocr=True)` reads tables on image-only pages.
   A page whose text layer is empty is rendered at `ocr_dpi` (default 300)
   and read by `scitex_cv.read_tables` (CPU ONNX; optional `vlm=` fallback,
   `ocr_engine=` to choose). Before, `mode="tables"` returned only the
   picture frame of a scanned page as a "table". The return shape is
-  unchanged: `Dict[page, List[DataFrame]]`.
+  unchanged: `Dict[page, List[DataFrame]]` (#220).
 - Every table DataFrame carries `attrs["page"]`, `attrs["bbox"]` (PDF
   points) and `attrs["method"]`; OCR tables add `bbox_px`, `dpi`, `ok`,
   `warnings`, `notes` and `html`.
 - `mode="tables"` takes `numeric=True` to turn cells that are exactly one
   printed number into floats (via `scitex_cv.parse_number`: full-width
   digits, thousands commas, `△`/`▲` negatives). Default: strings as printed.
+- `ocr=True` and `numeric=True` need `pip install 'scitex-cv[tables]>=0.5.0'`;
+  `ocr=True` also needs `scitex-cv models fetch` once. Without them, everything
+  else works as before.
 
 ### Fixed
 - Linter: the scitex-io rules (STX-IO001-IO019, STX-PA001/002/003/005,
@@ -30,6 +35,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   environments without the umbrella now see these findings. The test
   conftest that faked the umbrella as available is removed; a new test lints
   a real file in a `python -I` child where `import scitex` is impossible.
+  To silence a finding, add `# stx-allow: STX-IO002  (reason: ...)` to its
+  line, or put `disable = ["STX-IO002"]` under `[tool.scitex-dev.linter]` in
+  `pyproject.toml` (#213).
+
+### Changed
+- README follows the SciTeX template and has an ecosystem section (#209); it
+  uses the round SciTeX icon (#215) and names the Four Freedoms for
+  Scientific Research (#217).
+- The docs use the current CLI command names, such as `show-info` and
+  `load-configs` (#214).
+- The `dev` extra accepts newer scitex-clew versions, from 0.21.0 (#216).
 
 ## [0.7.2] — 2026-12-03
 
