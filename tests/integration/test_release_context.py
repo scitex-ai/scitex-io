@@ -2,9 +2,11 @@
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
@@ -13,51 +15,64 @@ CONTEXT = ROOT / ".github/ci/release-context.sh"
 EXECUTOR = ROOT / ".github/ci/exec-in-sif.sh"
 
 
-def shell(body):
+@pytest.fixture
+def release_scratch_parent():
+    # The runner worktree has space for large real directory fixtures.
+    with TemporaryDirectory(prefix="io-control-fixture-", dir=ROOT) as scratch:
+        yield Path(scratch).resolve()
+
+
+def shell(body, scratch_parent):
+    parent = shlex.quote(str(scratch_parent))
+    prefix = shlex.quote(str(Path(scratch_parent) / "io-control-test-"))
     return (
-        'set -euo pipefail\nSCRATCH_PREFIX="/tmp/io-control-test-"\n'
+        f"set -euo pipefail\nIO_CONTEXT_PARENT={parent}\nSCRATCH_PREFIX={prefix}\n"
         f'source "{CONTEXT}"\n'
         'printf "OWNED=%s\\n" "$OWNED_TMPDIR"\n'
         "driver_body() {\n" + body + "\n}\nrun_owned_body\n"
     )
 
 
-def run_body(body, timeout=15):
+def run_body(body, scratch_parent, timeout=15):
     return subprocess.run(
-        ["bash", "-c", shell(body)], capture_output=True, text=True, timeout=timeout
+        ["bash", "-c", shell(body, scratch_parent)],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
     )
 
 
-def owned_path(stdout):
-    match = re.search(r"^OWNED=(/tmp/io-control-test-[A-Za-z0-9]{6})$", stdout, re.M)
+def owned_path(stdout, scratch_parent):
+    prefix = re.escape(str(scratch_parent / "io-control-test-"))
+    match = re.search(rf"^OWNED=({prefix}[A-Za-z0-9]{{6}})$", stdout, re.M)
     assert match is not None
     return Path(match.group(1))
 
 
-def test_normal_body_cleans_only_its_exclusive_context():
+def test_normal_body_cleans_only_its_exclusive_context(release_scratch_parent):
     # Arrange
     body = 'printf fixture > "$TMPDIR/owned.txt"'
     # Act
-    result = run_body(body)
+    result = run_body(body, release_scratch_parent)
     # Assert
-    assert result.returncode == 0 and not owned_path(result.stdout).exists()
+    assert result.returncode == 0 and not owned_path(result.stdout, release_scratch_parent).exists()
 
 
-def test_body_failure_preserves_exit_status_after_cleanup():
+def test_body_failure_preserves_exit_status_after_cleanup(release_scratch_parent):
     # Arrange
     body = "exit 23"
     # Act
-    result = run_body(body)
+    result = run_body(body, release_scratch_parent)
     # Assert
-    assert result.returncode == 23 and not owned_path(result.stdout).exists()
+    assert result.returncode == 23 and not owned_path(result.stdout, release_scratch_parent).exists()
 
 
-def test_replaced_context_is_not_deleted_by_cleanup():
+def test_replaced_context_is_not_deleted_by_cleanup(release_scratch_parent):
     # Arrange
     body = 'mv "$TMPDIR" "$TMPDIR.moved"; mkdir "$TMPDIR"; printf keep > "$TMPDIR/sentinel"'
     # Act
-    result = run_body(body)
-    original = owned_path(result.stdout)
+    result = run_body(body, release_scratch_parent)
+    original = owned_path(result.stdout, release_scratch_parent)
     try:
         # Assert
         assert result.returncode != 0 and (original / "sentinel").read_text() == "keep"
@@ -108,30 +123,31 @@ def test_native_wrapper_requires_verified_image_and_runtime_context():
         (200000, 34359738368, "60"),
     ],
 )
-def test_reviewed_cleanup_budget_bounds(entries, allocated, expected):
+def test_reviewed_cleanup_budget_bounds(entries, allocated, expected, release_scratch_parent):
     # Arrange
     body = f'printf "BUDGET=%s\\n" "$(owned_cleanup_budget {entries} {allocated})"'
     # Act
-    result = run_body(body)
+    result = run_body(body, release_scratch_parent)
     # Assert
     assert f"BUDGET={expected}" in result.stdout and result.returncode == 0
 
 
 @pytest.mark.parametrize(("entries", "allocated"), [(200001, 0), (1, 34359738369)])
-def test_cleanup_budget_refuses_unreviewed_size(entries, allocated):
+def test_cleanup_budget_refuses_unreviewed_size(entries, allocated, release_scratch_parent):
     # Arrange
     body = f"owned_cleanup_budget {entries} {allocated}"
     # Act
-    result = run_body(body)
+    result = run_body(body, release_scratch_parent)
     # Assert
     assert result.returncode != 0
 
 
-def test_cleanup_survey_counts_directory_entries():
+def test_cleanup_survey_counts_directory_entries(release_scratch_parent):
     # Arrange
     body = """python3 -I -S - <<'PYTHON'
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 root = Path(os.environ["TMPDIR"])
 for index in range(10001):
     (root / str(index)).mkdir()
@@ -139,6 +155,6 @@ PYTHON"""
     # Act
     # The new filesystem fixture has its reviewed 60s removal budget,
     # plus 15s for arranging real directories. Product deadlines are separate.
-    result = run_body(body, timeout=75)
+    result = run_body(body, release_scratch_parent, timeout=75)
     # Assert
     assert result.returncode == 0 and "budget_seconds=60" in result.stderr
