@@ -65,6 +65,29 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 | `.svg` | — | Figure | Vector |
 | `.pdf` | str (text) | Figure | Text extract on load, figure on save |
 
+### PDF tables, including scanned pages
+
+```python
+tables = stx.io.load("report.pdf", mode="tables")            # text-layer pages (pdfplumber)
+tables = stx.io.load("report.pdf", mode="tables", ocr=True)  # + image-only pages
+df = tables[0][0]                    # Dict[0-based page, List[DataFrame]]
+df.attrs["method"]                   # "pdfplumber" | "rapid" | "vlm" | "rapid+vlm"
+df.attrs["bbox"]                     # [x0, top, x1, bottom] in PDF points
+df.attrs["ok"], df.attrs["warnings"] # OCR tables: failed checks, read before trusting
+```
+
+With `ocr=True`, a page whose text layer is empty is rendered at `ocr_dpi`
+(default 300) and read by `scitex_cv.read_tables` (needs
+`pip install 'scitex-cv[tables]>=0.5.0'` and `scitex-cv models fetch` once; no
+download at read time). Pass `vlm=` (a `png_bytes -> html` callable) to let
+it fall back to a vision model when the CPU reading fails its checks;
+cells the two read differently come back missing, listed in
+`df.attrs["warnings"]`. Values stay strings unless you pass `numeric=True`
+(cells that are exactly one printed number become floats; full-width digits,
+commas and `△`/`▲` negatives are understood). Mapping rows and columns to
+meaning (which column is which month, which row is which indicator) is the
+caller's job.
+
 ## Text / Code
 
 | Extension | Load | Save | Notes |
