@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] scitex-io CLI reference
-  [DETAILS] Every subcommand with concrete examples — show-info, load-configs, list-python-apis, mcp, skills, version, shell-completion. Plus --help-recursive for the full tree.
+  [DETAILS] Every subcommand with concrete examples — show-info, load-configs, list-python-apis, mcp, skills, docs, --version, print-/install-shell-completion. Plus --help-recursive for the full tree.
 tags: [scitex-io-cli-reference]
 ---
 
@@ -57,10 +57,11 @@ scitex-io skills install --dry-run        # preview without writing
 ## Utility
 
 ```bash
-scitex-io version                         # version with build metadata
-scitex-io shell-completion bash           # emit a completion script
-scitex-io shell-completion zsh >> ~/.zshrc
-scitex-io shell-completion fish > ~/.config/fish/completions/scitex-io.fish
+scitex-io --version                       # print the version
+scitex-io print-shell-completion --shell bash    # print a completion script
+eval "$(scitex-io print-shell-completion --shell zsh)"   # activate in this shell
+scitex-io install-shell-completion --shell fish  # write a drop-in file (rc files untouched)
+scitex-io install-shell-completion --dry-run     # preview the target path
 ```
 
 ## See also

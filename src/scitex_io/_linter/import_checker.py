@@ -1,9 +1,10 @@
 """STX-I003 — ``import pickle`` (use ``stx.io``).
 
 Moved here from the scitex-dev engine, whose handover table names scitex-io
-as the owner: same id, severity, category, message, suggestion and
-``requires`` gate, emitted through the engine's own gate
-(``spi.add_issue``), so findings are unchanged. With this plugin installed
+as the owner: same id, severity, category, message and suggestion, emitted
+through the engine's own gate (``spi.add_issue``). Unlike the engine's copy
+it carries no ``requires="scitex"`` gate: every scitex-io rule fires
+whenever scitex-io is installed (see ``plugin.py``). With this plugin installed
 the engine stops emitting STX-I003; with an older scitex-io the engine's
 compatibility copy still does.
 
@@ -25,7 +26,6 @@ I003_SPEC = dict(
     category="import",
     message="Use `stx.io` instead of pickle for file I/O",
     suggestion="Replace with `stx.io.save(obj, 'file.pkl')` / `stx.io.load('file.pkl')`.",
-    requires="scitex",
 )
 
 

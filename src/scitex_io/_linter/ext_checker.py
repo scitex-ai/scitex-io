@@ -146,7 +146,6 @@ class _UnknownExtChecker(ast.NodeVisitor):
                     "  Or use a built-in extension (.csv, .npy, .pkl, .json, "
                     ".yaml, .h5, .parquet, .pt, .png, ...)."
                 ),
-                requires="scitex",
             )
         # Rebuild message per-issue so each path's bad ext appears verbatim.
         rule = self._rule
