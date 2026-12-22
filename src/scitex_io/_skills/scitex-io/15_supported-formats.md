@@ -78,7 +78,7 @@ df.attrs["ok"], df.attrs["warnings"] # OCR tables: failed checks, read before tr
 
 With `ocr=True`, a page whose text layer is empty is rendered at `ocr_dpi`
 (default 300) and read by `scitex_cv.read_tables` (needs
-`pip install 'scitex-cv[tables]'` and `scitex-cv models fetch` once; no
+`pip install 'scitex-cv[tables]>=0.5.0'` and `scitex-cv models fetch` once; no
 download at read time). Pass `vlm=` (a `png_bytes -> html` callable) to let
 it fall back to a vision model when the CPU reading fails its checks;
 cells the two read differently come back missing, listed in

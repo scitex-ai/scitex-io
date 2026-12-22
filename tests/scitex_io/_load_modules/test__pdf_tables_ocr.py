@@ -29,7 +29,7 @@ def _ocr_ready() -> str:
     """Empty string when the table OCR path can run, else the skip reason."""
     for mod in ("scitex_cv", "rapid_table", "rapidocr", "img2table"):
         if importlib.util.find_spec(mod) is None:
-            return f"{mod} not importable: pip install 'scitex-cv[tables]'"
+            return f"{mod} not importable: pip install 'scitex-cv[tables]>=0.5.0'"
     import scitex_cv
 
     if not hasattr(scitex_cv, "read_tables"):

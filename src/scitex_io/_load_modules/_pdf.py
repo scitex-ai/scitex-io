@@ -92,7 +92,7 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
               scitex-cv[ocr] extra). Applies to mode='text' and 'full'.
               With mode='tables', image-only pages are rendered at
               ``ocr_dpi`` (default 300) and read by scitex_cv.read_tables
-              (requires scitex-cv[tables] and `scitex-cv models fetch`);
+              (requires scitex-cv[tables]>=0.5.0 and `scitex-cv models fetch`);
               each DataFrame's ``attrs`` holds page / bbox / method /
               warnings.
             - vlm: mode='tables' with ocr=True only. A ``png_bytes -> html``

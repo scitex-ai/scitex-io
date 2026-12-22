@@ -179,7 +179,7 @@ def _number_parser():
     if parse is None:
         raise ImportError(
             "numeric=True needs scitex_cv.parse_number. Install with: "
-            "pip install 'scitex-cv[tables]'"
+            "pip install 'scitex-cv[tables]>=0.5.0'"
         )
     return parse
 
@@ -208,7 +208,7 @@ def _table_ocr_reader():
         raise ImportError(
             "Table OCR was requested (mode='tables', ocr=True) but "
             "scitex_cv.read_tables is not available. Install with: "
-            "pip install 'scitex-cv[tables]', then fetch its models once with "
+            "pip install 'scitex-cv[tables]>=0.5.0', then fetch its models once with "
             "`scitex-cv models fetch`"
         )
     return reader
