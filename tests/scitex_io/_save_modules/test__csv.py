@@ -221,6 +221,27 @@ def test_hash_skip_other_keeps_file_contents(tmp_path):
     assert back.iloc[0, 0] == 42
 
 
+def test_second_save_replaces_a_value_that_prints_the_same(tmp_path):
+    # Arrange: pandas prints both values alike, so a text comparison sees no change
+    p = str(tmp_path / "v.csv")
+    _save_csv(pd.DataFrame({"v": [0.12345678]}), p)
+    # Act
+    _save_csv(pd.DataFrame({"v": [0.12345699]}), p)
+    # Assert
+    assert pd.read_csv(p, float_precision="round_trip")["v"][0] == 0.12345699
+
+
+def test_second_save_applies_a_new_separator(tmp_path):
+    # Arrange
+    p = tmp_path / "v.csv"
+    df = pd.DataFrame({"a": [1], "b": [2]})
+    _save_csv(df, str(p))
+    # Act
+    _save_csv(df, str(p), sep=";")
+    # Assert
+    assert p.read_text() == "a;b\n1;2\n"
+
+
 def test_existing_corrupt_proceeds(tmp_path):
     """When existing path can't be read as CSV → exception swallowed, save proceeds."""
     # Arrange
