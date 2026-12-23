@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-23
+
+### Added
+- `read_cells("release.xlsx")` reads a spreadsheet (`.xlsx`, `.xls`) cell by cell with what
+  a DataFrame drops: the A1 place (`cell.ref`) and the text a reader sees (`cell.printed`:
+  `1,517,761`, `▲0.3`, `1.2%`). For work that has to show where a number came from. A form
+  that cannot be known is empty, never guessed.
+
 ## [0.8.1] — 2026-12-22
 
 ### Fixed
