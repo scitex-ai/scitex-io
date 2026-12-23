@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-23
+
 ### Added
 - `read_cells("release.xlsx")` reads a spreadsheet (`.xlsx`, `.xls`) cell by cell with what
   a DataFrame drops: the A1 place (`cell.ref`) and the text a reader sees (`cell.printed`:
