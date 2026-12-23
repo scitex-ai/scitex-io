@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# File: scitex-io/src/scitex_io/_cells.py
+# File: scitex-io/src/scitex_io/_load_modules/_cells.py
 
 """Spreadsheet cells with their place and the form in which they are printed.
 

@@ -118,11 +118,8 @@ _LAZY_ATTRS: dict[str, str] = {
     # Core I/O
     "save": "._save",
     "load": "._loading",
-    "read_cells": "._cells",
-    "Cell": "._cells",
-    "Sheet": "._cells",
-    "cell_ref": "._cells",
-    "column_letter": "._cells",
+    "read_cells": "._load_modules._cells",
+    "Cell": "._load_modules._cells",
     "load_configs": "._loading",
     "glob": "._glob",
     "parse_glob": "._glob",

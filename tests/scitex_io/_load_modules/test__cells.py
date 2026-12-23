@@ -2,7 +2,8 @@
 
 import pytest
 
-from scitex_io import Cell, cell_ref, column_letter, read_cells
+from scitex_io import Cell, read_cells
+from scitex_io._load_modules._cells import cell_ref, column_letter
 
 RED = "#,##0.00_);[Red]\\(#,##0.00\\)"
 
