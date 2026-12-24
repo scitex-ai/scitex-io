@@ -87,6 +87,19 @@ def _print_help_recursive(ctx):
                         click.echo(sub_cmd.get_help(sub2_ctx))
 
 
+def _json_defaults(group, ctx):
+    """``default_map`` that turns ``--json`` on for every command below ``group``."""
+    defaults = {}
+    for name in group.list_commands(ctx):
+        cmd = group.get_command(ctx, name)
+        defaults[name] = (
+            _json_defaults(cmd, ctx)
+            if isinstance(cmd, click.Group)
+            else {"as_json": True}
+        )
+    return defaults
+
+
 @click.group(
     cls=CategorizedGroup, context_settings=CONTEXT_SETTINGS, invoke_without_command=True
 )
@@ -108,6 +121,8 @@ def main(ctx, help_recursive, as_json):
     """
     ctx.ensure_object(dict)
     ctx.obj["as_json"] = as_json
+    if as_json:
+        ctx.default_map = _json_defaults(ctx.command, ctx)
     if help_recursive:
         _print_help_recursive(ctx)
         ctx.exit(0)

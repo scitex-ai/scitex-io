@@ -18,7 +18,8 @@ Functionalities
 IO
 --
 - Reads: any registered extension; `./config/*.yaml`; `$SCITEX_DIR`
-  cache; figure metadata (PNG tEXt, JPEG EXIF, SVG XML, PDF XMP).
+  cache; figure metadata (PNG tEXt, JPEG EXIF, SVG XML,
+  PDF ``/Subject``).
 - Writes: relative paths resolve under `{caller}_out/` (script /
   notebook) or `$SCITEX_DIR/io/runtime/cache/` (REPL); absolute paths
   pass through unchanged.
@@ -147,8 +148,8 @@ _LAZY_ATTRS: dict[str, str] = {
 }
 
 # Optional public names that may not be importable. Resolve once, lazily.
-_OPTIONAL_ATTRS: dict[str, tuple[str, str]] = {
-    # name: (relative_module, attr_name_in_module)
+_OPTIONAL_ATTRS: dict[str, tuple[str, str | None]] = {
+    # name: (relative_module, attr_name_in_module; None = the module itself)
     "H5Explorer": ("._load_modules._H5Explorer", "H5Explorer"),
     "explore_h5": ("._load_modules._H5Explorer", "explore_h5"),
     "has_h5_key": ("._load_modules._H5Explorer", "has_h5_key"),
@@ -164,14 +165,14 @@ _OPTIONAL_ATTRS: dict[str, tuple[str, str]] = {
         "._save_modules",
         "save_optuna_study_as_csv_and_pngs",
     ),
-    "path": ("._path_modules._path", "path"),
-    "mv_to_tmp": ("._path_modules._mv_to_tmp", "mv_to_tmp"),
+    "path": ("._path_modules._path", None),
+    "mv_to_tmp": ("._path_modules._mv_to_tmp", "_mv_to_tmp"),
     # HDF5 gzip re-compression (needs optional h5py). Migrated from the
     # scitex umbrella; h5py is imported lazily inside the function.
     "compress_hdf5": (".utils", "compress_hdf5"),
     "json2md": ("._json2md", "json2md"),
-    "migrate_h5_to_zarr": ("utils", "migrate_h5_to_zarr"),
-    "migrate_h5_to_zarr_batch": ("utils", "migrate_h5_to_zarr_batch"),
+    "migrate_h5_to_zarr": (".utils", "migrate_h5_to_zarr"),
+    "migrate_h5_to_zarr_batch": (".utils", "migrate_h5_to_zarr_batch"),
     "embed_metadata": ("._metadata", "embed_metadata"),
     "read_metadata": ("._metadata", "read_metadata"),
     "has_metadata": ("._metadata", "has_metadata"),
@@ -213,7 +214,7 @@ def _load_optional_attr(name: str):
     mod_name, attr_name = spec
     try:
         mod = import_module(mod_name, __name__)
-        attr = getattr(mod, attr_name, None)
+        attr = mod if attr_name is None else getattr(mod, attr_name, None)
     except ImportError:
         attr = None
     globals()[name] = attr

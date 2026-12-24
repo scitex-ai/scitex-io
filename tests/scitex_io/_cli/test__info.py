@@ -1,6 +1,8 @@
 """Tests for scitex_io._cli._info: show-info and deprecated info."""
 
 import json
+import subprocess
+import sys
 
 import pytest
 from click.testing import CliRunner
@@ -161,3 +163,13 @@ class TestInfoDeprecated:
         # Act
         # Assert
         assert bogus_args_res.exit_code == 2
+
+
+def test_show_info_lists_builtin_formats_in_a_fresh_process():
+    # Arrange
+    # In-process the registry may already be filled by another test.
+    command = [sys.executable, "-m", "scitex_io", "show-info", "--json"]
+    # Act
+    result = subprocess.run(command, capture_output=True, text=True, check=True)
+    # Assert
+    assert ".csv" in json.loads(result.stdout)["save"]["builtin"]

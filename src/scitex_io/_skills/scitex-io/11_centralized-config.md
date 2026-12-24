@@ -69,7 +69,7 @@ case-stable regardless of how the source YAML was written:
 
 If two siblings fold to the same UPPER key (e.g. `MODEL.yaml` next to
 `model.yaml`, or `HIDDEN_DIM` next to `hidden_dim`), `load_configs()`
-emits a `UserWarning` pointing at the conflict, keeps the value from
-the UPPER variant, and drops the lowercase one. In source code,
+raises a `ValueError` naming the file, the mapping and both keys; rename
+one of them. In source code,
 reference the UPPER form (`CONFIG.MODEL.HIDDEN_DIM`) — it is the only
 shape the loader ever produces.

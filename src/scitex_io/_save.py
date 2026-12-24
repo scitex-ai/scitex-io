@@ -91,6 +91,21 @@ def _warn_notebook_path_unresolved_once(
     logger.warning(msg)
 
 
+def _immediate_caller():
+    """Frame that called :func:`save`.
+
+    The public ``scitex_io.save`` is wrapped by scitex-dev's ``return_as``
+    decorator, so the frame directly above ``save`` belongs to that wrapper.
+    """
+    frame = inspect.currentframe().f_back.f_back
+    while (
+        frame.f_back is not None
+        and frame.f_globals.get("__name__") == "scitex_dev._core.decorators"
+    ):
+        frame = frame.f_back
+    return frame
+
+
 def save(
     obj: Any,
     specified_path: Union[str, Path],
@@ -103,7 +118,7 @@ def save(
     use_caller_path: bool = True,
     env_detector=None,
     **kwargs,
-) -> None:
+) -> Union[Path, None]:
     """Save ``obj`` by extension; ``specified_path`` is caller-anchored.
 
     The file format is selected from ``specified_path``'s extension via
@@ -147,11 +162,13 @@ def save(
     dry_run : bool, optional
         Print the resolved path without writing. Default ``False``.
     no_csv : bool, optional
-        Skip the auto-CSV sidecar for figure saves. Default ``False``.
+        Skip the CSV sidecar of figures that provide ``export_as_csv``.
+        Default ``False``.
     use_caller_path : bool, optional
-        Resolve the anchor from the calling script, not the immediate
-        caller — needed when ``save`` is wrapped by a library. Default
-        ``False``.
+        Skip scitex packages when looking for the calling script, so a
+        scitex wrapper does not become the anchor. Your own wrapper module
+        is not skipped. ``False`` anchors to the immediate caller. Default
+        ``True``.
     track : bool, optional (keyword)
         Forwarded to post-save observers only; ``False`` asks a provenance
         observer (scitex-clew) not to record this file. Default ``True``.
@@ -169,7 +186,12 @@ def save(
     Returns
     -------
     Path or None
-        Path to saved file on success, ``None``/``False`` on error.
+        Path to the saved file; ``None`` for ``dry_run=True``.
+
+    Raises
+    ------
+    Exception
+        Any error is logged and re-raised; a failed save never returns.
     """
     # Bound before ``try`` so the failure report below can name it even
     # when the error is raised before path resolution.
@@ -202,7 +224,7 @@ def save(
         # f-expression handling - safely parse f-strings
         if specified_path.startswith('f"') or specified_path.startswith("f'"):
             path_content = specified_path[2:-1]
-            frame = inspect.currentframe().f_back
+            frame = _immediate_caller()
             try:
                 import re
 
@@ -283,7 +305,7 @@ def save(
                     if script_path is None:
                         script_path = inspect.stack()[1].filename
                 else:
-                    script_path = inspect.stack()[1].filename
+                    script_path = _immediate_caller().f_code.co_filename
 
                 sdir = clean_path(_os.path.splitext(script_path)[0] + "_out")
                 spath = _os.path.join(sdir, specified_path)
@@ -456,7 +478,7 @@ def save(
         # the spath / specified_path debug trail intact.
         logger.error(
             f"scitex_io.save failed for {specified_path!r}: {e}\n"
-            f"  Initial script_path = {inspect.stack()[1].filename}\n"
+            f"  Initial script_path = {_immediate_caller().f_code.co_filename}\n"
             f"  Final spath = {spath}\n"
             f"  specified_path type = {type(specified_path)}"
         )

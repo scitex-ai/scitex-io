@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Cache
-  [DETAILS] Load caching with mtime + size invalidation, reload, flush,
+  [DETAILS] Load caching with mtime + size invalidation, clear_load_cache,
   and per-call cache=False override.
 tags: [scitex-io-cache, scitex-io, scitex-package]
 ---
@@ -15,18 +15,24 @@ tags: [scitex-io-cache, scitex-io, scitex-package]
 ```python
 import scitex_io as sio
 
-data = sio.load("data.csv")          # cached
-data = sio.load("data.csv")          # cache hit (fast)
-data = sio.reload("data.csv")        # force re-read (bypass cache, same as load with cache=False)
-sio.flush()                           # clear all caches (alias: clear_load_cache)
+arr = sio.load("data.npy")               # disk read
+arr = sio.load("data.npy")               # cache hit: the SAME array object, copy before editing
+arr = sio.load("data.npy", cache=False)  # force re-read
+sio.clear_load_cache()                   # clear all caches
 ```
+
+DataFrames, dicts, lists and strings are **not** cached: every `load()` of a
+`.csv`, `.json`, `.yaml`, `.h5` or `.txt` reads the file again.
+
+`sio.reload(module)` re-imports a Python module and `sio.flush()` flushes
+stdout / stderr and syncs the disk; neither touches this cache.
 
 ## Configuration
 
 ```python
 sio.configure_cache(
     enabled=True,       # enable/disable caching
-    max_size=32,        # max entries (FIFO eviction)
+    max_size=32,        # max tracked files (FIFO eviction)
     verbose=False,      # log cache hits
 )
 
@@ -38,8 +44,9 @@ info = sio.get_cache_info()
 
 ## Implementation details
 
-- Weakref cache for non-numpy objects (auto GC)
-- LRU cache (maxsize=16) for numpy arrays
+- LRU cache (maxsize=16) for `.npy` / `.npz`
+- Weakref cache for other objects that allow it (e.g. PIL images): a hit only
+  while your code still holds the object
 - Metadata cache tracks `(abs_path, mtime, size)` for invalidation
 - `.npy`/`.npz` use dedicated `load_npy_cached()` path
 
@@ -48,7 +55,8 @@ info = sio.get_cache_info()
 ```python
 from scitex_io import cache
 
-# Stores/retrieves variables by ID in ~/.cache/
+# Stores/retrieves variables by ID in $SCITEX_DIR/io/runtime/cache/
+# (default ~/.scitex/io/runtime/cache/), or in cache_root= if given
 result = cache("my_experiment", "var1", "var2")
 ```
 

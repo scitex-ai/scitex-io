@@ -3,7 +3,7 @@ name: scitex-io
 description: |
   [WHAT] Universal one-call file I/O for 30+ scientific formats — CSV,
   Parquet, Feather, NumPy .npy/.npz, pickle, YAML, JSON, HDF5, Zarr,
-  MATLAB .mat, images, matplotlib figures, PyTorch .pt, MNE .fif, EDF,
+  MATLAB .mat, images, matplotlib figures, PyTorch .pt, EEG .edf/.vhdr,
   video. Also YAML config loading with UPPER_CASE normalisation,
   figure metadata embedding, load-time caching, natural-sorted glob.
   [WHEN] reading or writing any data file — as a drop-in replacement
@@ -80,7 +80,7 @@ rule and the empirical verification table.
 * [17_provenance-hooks](17_provenance-hooks.md) — Post-save/load observer hooks, `observer_failures()`, strict provenance mode
 
 ### Standards
-* [21_linting-rules](21_linting-rules.md) — STX-IO001..014 + STX-PA001..005 lint rules
+* [21_linting-rules](21_linting-rules.md) — STX-IO001..019 + STX-PA001..005 lint rules
 
 ## MCP Tools
 

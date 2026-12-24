@@ -29,7 +29,9 @@ def show_info(verbose, as_json):
       $ scitex-io show-info -v
       $ scitex-io show-info --json
     """
-    from .._registry import list_formats
+    # The package attribute, not ``_registry``: only the former registers the
+    # built-in handlers first, so the bare import counted 0 formats.
+    from .. import list_formats
 
     formats = list_formats()
     save_builtin = sorted(formats["save"]["builtin"])
