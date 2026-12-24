@@ -9,6 +9,7 @@ recording ``sync_fn`` injected via kwarg instead of mocking ``os.sync``.
 """
 
 import io
+import subprocess
 import sys
 import types
 
@@ -116,6 +117,20 @@ def test_flush_with_real_default_sys_does_not_raise(capsys):
     # Assert
     captured = capsys.readouterr()
     assert captured.out == "real out"
+
+
+def test_flush_by_default_does_not_sync_the_whole_machine():
+    # Arrange: a fresh process whose audit of os.sync is a real replacement in that process only
+    code = (
+        "import os, sys\n"
+        "os.sync = lambda: sys.exit('os.sync was called')\n"
+        "from scitex_io._flush import flush\n"
+        "flush()\n"
+    )
+    # Act
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    # Assert
+    assert (run.returncode, run.stderr) == (0, "")
 
 
 # ---------------------------------------------------------------------------
