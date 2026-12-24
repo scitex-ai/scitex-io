@@ -55,28 +55,28 @@ concurrency:
 # PRs, so this was never the attacker-triggerable exposure that cla.yml had.
 # It is over-broad forwarding: every secret the repo holds, offered to four
 # workflows that between them want one optional token. Fixed on merit.
-# GitHub-hosted runners for these four jobs (2026-12-25, operator uid 4265: CI is the
-# bottleneck; free for this public repo). To go back to our machines, restore
-# `runs_on: ${{ vars.CI_RUNS_ON || '["ubuntu-latest"]' }}` on each job.
+# Checks of this public repo run on GitHub-hosted runners (operator 2026-12-25, uid 4290/4301).
+# The organization variable CI_CHECKS_RUNS_ON selects them; clear it to fall back to
+# CI_RUNS_ON (our machines) for every repo in one place. Releases keep CI_RUNS_ON.
 jobs:
   pytest-matrix:
     uses: scitex-ai/.github/.github/workflows/pytest-matrix.yml@cd4e545a20a1e35385ffe88f4a963ae3c500819b
     with:
-      runs_on: '["ubuntu-latest"]'
+      runs_on: ${{ vars.CI_CHECKS_RUNS_ON || vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   import-smoke:
     uses: scitex-ai/.github/.github/workflows/import-smoke.yml@cd4e545a20a1e35385ffe88f4a963ae3c500819b
     with:
-      runs_on: '["ubuntu-latest"]'
+      runs_on: ${{ vars.CI_CHECKS_RUNS_ON || vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
 
   quality-audit:
     uses: scitex-ai/.github/.github/workflows/quality-audit.yml@cd4e545a20a1e35385ffe88f4a963ae3c500819b
     with:
-      runs_on: '["ubuntu-latest"]'
+      runs_on: ${{ vars.CI_CHECKS_RUNS_ON || vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
 
   rtd-sphinx-build:
     uses: scitex-ai/.github/.github/workflows/rtd-sphinx-build.yml@cd4e545a20a1e35385ffe88f4a963ae3c500819b
     with:
-      runs_on: '["ubuntu-latest"]'
+      runs_on: ${{ vars.CI_CHECKS_RUNS_ON || vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
