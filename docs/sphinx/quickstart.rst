@@ -194,7 +194,7 @@ A saved PNG has no record of the code, parameters, or session that produced it.
    has_metadata("figure.png")   # True
 
 Supports PNG (tEXt chunks), JPEG (EXIF), SVG (XML metadata), and PDF
-(XMP metadata). The figure carries its own history — no external database needed.
+(``/Subject`` field). The figure carries its own history — no external database needed.
 
 
 Auto Path Routing
@@ -217,8 +217,8 @@ automatically from the execution context:
      - ``exp_out/{path}``
      - ``exp_out/fig.png``
    * - Interactive / IPython
-     - ``/tmp/{USER}/{path}``
-     - ``/tmp/ywatanabe/data.csv``
+     - ``$SCITEX_DIR/io/runtime/cache/{path}``
+     - ``~/.scitex/io/runtime/cache/data.csv``
    * - Absolute path
      - Used as-is
      - ``/data/output/results.csv``
@@ -247,12 +247,8 @@ Advanced Save Options
    # Symlink at a specific path
    save(fig, "fig1.png", symlink_to="/data/latest/fig1.png")
 
-   # Skip auto CSV export for image saves (default: images get .csv companion)
+   # Skip the CSV companion of figures that provide export_as_csv()
    save(fig, "plot.png", no_csv=True)
-
-   # Resolve path from the calling script, not the immediate caller.
-   # Essential when save() is called through library wrappers.
-   save(df, "results.csv", use_caller_path=True)
 
    # Dry run — print resolved path without writing
    save(df, "results.csv", dry_run=True)
@@ -270,12 +266,12 @@ Natural-sorted file matching with named placeholder parsing:
    # Natural sort (1, 2, 10 — not 1, 10, 2)
    paths = glob("data/**/*.csv")
 
-   # Brace expansion
-   paths = glob("results/{exp1,exp2}/*.npy")
+   # Several directories ({exp1,exp2} is not expanded)
+   paths = glob("results/exp[12]/*.npy")
 
    # Parse named placeholders from paths
    paths, parsed = parse_glob("sub_{id}/ses_{session}/*.vhdr")
-   # parsed = [{'id': '001', 'session': 'pre'}, ...]
+   # parsed = [{'id': 1, 'session': 'pre'}, ...]  -- all-digit values are int
 
    # Glob works directly in load()
    dfs = load("results/*.csv")  # → list of DataFrames
@@ -284,17 +280,18 @@ Natural-sorted file matching with named placeholder parsing:
 Caching
 -------
 
-Repeated loads are cached automatically by path + mtime:
+Repeated loads of ``.npy`` / ``.npz`` files are cached by path + mtime + size.
+DataFrames, dicts, lists and strings are read again on every call.
 
 .. code-block:: python
 
    from scitex_io import load, get_cache_info, configure_cache, clear_load_cache
 
-   data1 = load("large_file.hdf5")   # reads from disk
-   data2 = load("large_file.hdf5")   # returns cached copy (instant)
+   data1 = load("large_file.npy")   # reads from disk
+   data2 = load("large_file.npy")   # returns the same cached array (instant)
 
    info = get_cache_info()
    print(f"Cache hits: {info['stats']['hits']}, misses: {info['stats']['misses']}")
 
-   configure_cache(max_size=64)  # increase cache size (default: 32)
+   configure_cache(max_size=64)  # tracked files (default: 32)
    clear_load_cache()            # free memory

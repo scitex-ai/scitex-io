@@ -38,7 +38,7 @@ has_metadata("figure.png")           # → True
 | PNG | tEXt chunks |
 | JPEG | EXIF ImageDescription field |
 | SVG | `<metadata>` element (scitex namespace) |
-| PDF | XMP metadata |
+| PDF | JSON in the `/Subject` field of the Info dictionary (not XMP) |
 
 ## Behavior
 

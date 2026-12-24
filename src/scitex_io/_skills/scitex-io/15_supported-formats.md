@@ -12,15 +12,15 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
-| `.csv` | DataFrame | DataFrame, dict, list | Auto-detects separator |
-| `.tsv` | DataFrame | — | Tab-separated |
+| `.csv` | DataFrame | DataFrame, dict, list | Comma; pass `sep=";"` etc. for others |
+| `.tsv` | DataFrame | str | Tab-separated; saves text only (for a DataFrame: `.csv` with `sep="\t"`) |
 | `.xlsx` | DataFrame | DataFrame | Requires openpyxl |
 | `.xls` | DataFrame | DataFrame | Legacy Excel |
 | `.xlsm` | DataFrame | — | Macro-enabled Excel |
 | `.xlsb` | DataFrame | — | Binary Excel |
 | `.parquet` | DataFrame | DataFrame | Apache Parquet (requires pyarrow / fastparquet) |
 | `.feather` | DataFrame | DataFrame | Apache Arrow Feather v2 (requires pyarrow) |
-| `.db` | DataFrame | — | SQLite3 database |
+| `.db` | `scitex_db.SQLite3` | — | Requires scitex-db (`pip install 'scitex-io[db]'`) |
 
 ## Array
 
@@ -50,20 +50,23 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
 | `.pkl` / `.pickle` | any | any | Python pickle |
-| `.pkl.gz` | — | any | Compressed pickle |
-| `.gz` | any | — | Gzipped pickle (load) |
+| `.pkl.gz` | any | any | Compressed pickle |
 | `.joblib` | any | any | Joblib |
 
 ## Image
 
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
-| `.png` | ndarray | ndarray/Figure | + auto CSV export |
-| `.jpg` / `.jpeg` | ndarray | ndarray/Figure | + auto CSV export |
-| `.tif` / `.tiff` | ndarray | ndarray/Figure | + auto CSV export |
-| `.gif` | — | Figure | Animated GIF |
+| `.png` | PIL.Image | Figure/PIL.Image | |
+| `.jpg` / `.jpeg` | PIL.Image | Figure/PIL.Image | |
+| `.tif` / `.tiff` | PIL.Image | Figure/PIL.Image | |
+| `.gif` | — | Figure/PIL.Image | Animated GIF |
 | `.svg` | — | Figure | Vector |
-| `.pdf` | str (text) | Figure | Text extract on load, figure on save |
+| `.pdf` | dict (`full_text`, `pages`, `tables`, ...) | Figure/PIL.Image | `mode="text"` returns a str |
+
+Figure = matplotlib or plotly (plotly not for `.tif`). Arrays: convert with
+`np.array(img)` after load and `PIL.Image.fromarray(arr)` before save. Data
+files written next to a figure: [10_save-and-load](10_save-and-load.md#no_csv).
 
 ### PDF tables, including scanned pages
 
@@ -92,15 +95,18 @@ caller's job.
 
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
-| `.txt` | str | str | Plain text |
-| `.md` | str | str | Markdown |
-| `.log` | str | — | Log files |
-| `.event` | str | — | Event files |
-| `.py` | str | str | Python source |
-| `.sh` | str | — | Shell scripts |
-| `.tex` | str | str | LaTeX |
-| `.css` | — | str | CSS |
-| `.js` | — | str | JavaScript |
+| `.txt` | list[str] | str | Plain text |
+| `.md` | str | str | Markdown, rendered to plain text (`style="html"` for HTML) |
+| `.log` | list[str] | str | Log files |
+| `.event` | list[str] | — | Event files |
+| `.py` | list[str] | str | Python source |
+| `.sh` | list[str] | str | Shell scripts |
+| `.tex` | list[str] | str | LaTeX |
+| `.css` | list[str] | str | CSS |
+| `.js` | list[str] | str | JavaScript |
+
+`list[str]` = stripped, non-empty lines. For the full text as one `str`:
+`load(path, as_lines=False, strip=False)`.
 
 ## Documents
 
@@ -119,14 +125,14 @@ caller's job.
 
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
-| `.mp4` | — | frames | Frame sequence |
+| `.mp4` | — | Figure with 3D axes | Rotating animation (needs ffmpeg); no frame sequences |
 
 ## ML / Deep Learning
 
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
 | `.pth` / `.pt` | state_dict | state_dict | PyTorch |
-| `.cbm` | — | model | CatBoost |
+| `.cbm` | model | model | CatBoost |
 
 ## EEG / Neurophysiology
 
@@ -138,4 +144,4 @@ caller's job.
 | `.egi` | Raw | — | EGI (mne) |
 | `.eeg` | Raw | — | Nihon Kohden (mne) |
 | `.set` | Raw | — | EEGLAB (mne) |
-| `.con` | Raw | — | Continuous data (mne) |
+| `.con` | DataFrame | — | Continuous data (mne), with a `samp_rate` column |

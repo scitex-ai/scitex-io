@@ -20,7 +20,7 @@ CONFIG.MODEL.ENCODER.HIDDEN_DIM    # 256
 | `MODEL.yaml` | **Nested groups** (`ENCODER:` / `HEAD:`) accessed as `CONFIG.MODEL.ENCODER.HIDDEN_DIM` |
 | `IS_DEBUG.yaml` | **Single boolean** — toggles `DEBUG_*` promotion across every file |
 | `lowercase_demo.yaml` | **Case normalisation** — lowercase filename and keys; `load_configs()` upper-cases everything to `CONFIG.LOWERCASE_DEMO.*` |
-| `conflict_demo.yaml` *(commented out)* | If you also create `CONFLICT_DEMO.yaml`, `load_configs()` emits a `UserWarning`, keeps the UPPER variant, and drops the lowercase one. See "Case-conflict handling" below. |
+| `conflict_demo.yaml` *(commented out)* | If you also create `CONFLICT_DEMO.yaml`, `load_configs()` raises a `ValueError`. See "Case-conflict handling" below. |
 
 ## Filename + key conventions
 
@@ -38,12 +38,8 @@ CONFIG.MODEL.ENCODER.HIDDEN_DIM    # 256
 
 ## Case-conflict handling
 
-If two siblings fold to the same UPPER key, `load_configs()`:
-
-1. Emits a `UserWarning` pointing at the conflict location
-   (e.g. `case conflict at CONFIG.* — ['MODEL', 'model'] fold to 'MODEL'`).
-2. Keeps the value from the UPPER variant.
-3. Drops the lowercase one entirely.
+If two siblings fold to the same UPPER key, `load_configs()` raises a
+`ValueError` naming the mapping and both keys; rename one of them.
 
 This applies at both filename level (`MODEL.yaml` vs `model.yaml`) and
 key level inside a file (`HIDDEN_DIM:` vs `hidden_dim:`).

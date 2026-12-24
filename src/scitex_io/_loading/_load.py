@@ -121,7 +121,7 @@ def _load_impl(
     - Scientific: .npy, .npz, .mat, .hdf5, .con
     - ML/DL: .pth, .pt, .cbm, .joblib, .pkl
     - Documents: .txt, .log, .event, .md, .docx, .pdf, .xml
-    - Images: .jpg, .png, .tiff, .tif
+    - Images: .jpg, .jpeg, .png, .tiff, .tif
     - EEG data: .vhdr, .vmrk, .edf, .bdf, .gdf, .cnt, .egi, .eeg, .set
     - Database: .db
 

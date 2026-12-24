@@ -26,7 +26,7 @@ arr = load("arr.npy")
 cfg = load("config.yaml")
 ```
 
-Run `scitex-io list-formats` (or `scitex_io.list_formats()`) to see
+Run `scitex-io show-info -v` (or `scitex_io.list_formats()`) to see
 every extension currently registered.
 
 ## The round-trip gotcha
@@ -55,10 +55,9 @@ Three idiomatic fixes:
 save(df, "results.csv", symlink_from_cwd=True)
 df = load("results.csv")    # works via the cwd symlink
 
-# 2. Use absolute paths on both sides
-import scitex_io
-spath = scitex_io.path.mk_spath("results.csv")
-save(df, spath); df = load(spath)
+# 2. Load from the path that save() returns
+spath = save(df, "results.csv")
+df = load(spath)
 
 # 3. Use @scitex.session (CONFIG.SDIR_RUN is the canonical path)
 import scitex

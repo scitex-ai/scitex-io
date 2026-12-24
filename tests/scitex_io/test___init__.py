@@ -13,6 +13,8 @@ pairs to verify the scan invokes each and isolates a raising one.
 
 from __future__ import annotations
 
+import pytest
+
 import scitex_io
 
 
@@ -38,3 +40,25 @@ def test_activate_observers_isolates_a_raising_registrar():
     scitex_io._activate_observers(observers)
     # Assert
     assert survived == ["ok"]
+
+
+@pytest.mark.parametrize(
+    "name", ["mv_to_tmp", "migrate_h5_to_zarr", "migrate_h5_to_zarr_batch"]
+)
+def test_optional_function_resolves_to_a_callable(name):
+    # Arrange
+    module = scitex_io
+    # Act
+    attr = getattr(module, name)
+    # Assert
+    assert callable(attr)
+
+
+def test_path_is_the_path_utilities_module():
+    # Arrange
+    from scitex_io import path
+
+    # Act
+    parts = path.split_fpath("data/file.txt")
+    # Assert
+    assert parts == ("data/", "file", ".txt")

@@ -18,13 +18,14 @@ scitex-io --version            # print version
 scitex-io -V
 scitex-io --help               # categorized command list
 scitex-io --help-recursive     # all commands and subcommands
-scitex-io --json show-info     # propagate JSON output to subcommands
+scitex-io --json show-info     # JSON output, same as: scitex-io show-info --json
 ```
 
 ## Core I/O
 
 ```bash
-scitex-io show-info                       # registered formats + version + paths
+scitex-io show-info                       # number of registered formats
+scitex-io show-info -v                    # + their extensions
 scitex-io load-configs                    # load ./config/*.yaml and pretty-print
 scitex-io load-configs -d ./my_configs    # custom config directory
 scitex-io load-configs --json             # JSON output
@@ -35,6 +36,7 @@ scitex-io load-configs --json             # JSON output
 ```bash
 scitex-io list-python-apis -vv            # public API with signatures
 scitex-io mcp start                       # start the MCP server (needs [mcp] extra)
+scitex-io mcp install                     # print the MCP client configuration (--json)
 scitex-io mcp doctor                      # MCP health check
 scitex-io mcp list-tools -vv              # MCP tools with parameters
 ```
@@ -47,11 +49,12 @@ scitex-io skills list --json
 scitex-io skills get 02_quick-start       # print one skill page
 scitex-io skills get 10_save-and-load --json
 
-# Install (symlink _skills/scitex-io/ → ~/.scitex/dev/skills/scitex-io/)
+# Install into ~/.scitex/skills/io/public/scitex-io/ (via scitex-dev),
+# linked into ~/.agents/skills/ (read by Codex) and ~/.claude/skills/
 scitex-io skills install
-scitex-io skills install --claude-symlink # also expose to ~/.claude/skills/scitex/
-scitex-io skills install --no-link        # copy instead of symlink
 scitex-io skills install --dry-run        # preview without writing
+scitex-io skills install --dest DIR       # flat symlink into DIR/scitex-io/
+scitex-io skills install --dest DIR --no-link  # flat copy instead of symlink
 ```
 
 ## Utility

@@ -34,9 +34,6 @@ def test_audit_all_clean():
         "scitex-io",
         path=_REPO_ROOT,
         skip_rules=(
-            # 28/32 Python APIs unmapped to MCP tools — surface mapping
-            # backlog tracked under /overhaul-scitex.
-            "§6",
             # Test-hygiene backlog: the no-mocks (PA-306) and
             # test-quality (PA-307) rules shipped at error severity
             # after this suite was written. De-mocking ~144 monkeypatch
@@ -83,7 +80,7 @@ def test_audit_all_clean():
     # `ERRO: scitex-io: MCP tools: 1 error(s), 0 warning(s)`), so this is
     # not a local-vantage artefact.
     #
-    # The §6 / PA-306 / PA-307 entries above are kept deliberately: they
+    # The PA-306 / PA-307 entries above are kept deliberately: they
     # are correct declarations of intent and become effective again the
     # moment scitex-dev stops counting the tally line. Nothing else in
     # this repo can clear §1 — PS-139 forbids listing `scitex` in our
