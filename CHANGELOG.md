@@ -7,10 +7,25 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A function whose optional library is not installed (`compress_hdf5`, `migrate_h5_to_zarr`,
+  ... without `h5py`) was `None`, and calling it said `'NoneType' object is not callable`.
+  Now the call says which library is missing.
+
+## [0.10.0] — 2026-12-25
+
 ### Added
 - `load("x.jpeg")` works like `load("x.jpg")`; `.jpeg` could be saved but not loaded.
 - MCP tools `io_migrate_h5_to_zarr`, `io_migrate_h5_to_zarr_batch`, `io_compress_hdf5` and
   `io_read_cells`.
+
+### Changed
+- `has_h5_key` never changes the file any more. When reading failed, it deleted the entry it
+  was asked about, by default and also through the MCP tool `io_has_h5_key`; a file that is
+  still being written can fail in the same way. Now a file that cannot be read, or is still
+  locked after the retries, raises `OSError`; `False` means the key is not there.
+  `action_on_corrupted="delete"` still deletes, for a caller who asks for it, and
+  `"ignore"` answers `False`.
 
 ### Fixed
 - `scitex_io.path`, `mv_to_tmp`, `migrate_h5_to_zarr` and `migrate_h5_to_zarr_batch` were

@@ -283,10 +283,29 @@ def explore_h5(filepath: str) -> None:
         warnings.warn(f"Warning: File does not exist: {filepath}")
 
 
-def has_h5_key(h5_path, key, max_retries=3, action_on_corrupted="delete"):
+def has_h5_key(h5_path, key, max_retries=3, action_on_corrupted="raise"):
+    """Whether an HDF5 file holds ``key``. The file is only read.
+
+    ``False`` means: looked, and there is no such file or key. A file that
+    could not be looked at is an error, because another process may be writing
+    it, or a copy of it may not be finished.
+
+    Args:
+        h5_path: Path to the HDF5 file
+        key: Dataset or group, slash-delimited
+        max_retries: Attempts while another process has the file locked
+        action_on_corrupted: What to do when the file or the entry cannot be read:
+            ``"raise"`` (default) an ``OSError``; ``"ignore"`` answers ``False``;
+            ``"delete"`` REMOVES the entry from the file and answers ``False``.
+
+    Raises:
+        OSError: The file is still locked after the retries, or cannot be read
     """
-    Robust version of has_h5_key that handles corrupted files and lock conflicts.
-    """
+    if action_on_corrupted not in ("raise", "ignore", "delete"):
+        raise ValueError(
+            "action_on_corrupted must be 'raise', 'ignore' or 'delete', "
+            f"not {action_on_corrupted!r}"
+        )
     h5_path = os.path.realpath(h5_path)
 
     if not os.path.exists(h5_path):
@@ -343,14 +362,22 @@ def has_h5_key(h5_path, key, max_retries=3, action_on_corrupted="delete"):
                     time.sleep(wait_time)
                     continue
                 else:
-                    return False
+                    raise OSError(
+                        f"{h5_path} is locked by another process; could not look "
+                        f"for {key!r} in {max_retries} attempts: {e}"
+                    ) from e
 
             elif any(
                 indicator in error_msg for indicator in corruption_indicators
             ):
+                if action_on_corrupted == "raise":
+                    raise OSError(
+                        f"{h5_path} cannot be read, so whether it holds {key!r} is "
+                        f"unknown. It may be damaged, still being written, or an "
+                        f"unfinished copy. Nothing was changed: {e}"
+                    ) from e
                 if action_on_corrupted == "delete":
-                    if _delete_corrupted_entry(h5_path, key):
-                        return False
+                    _delete_corrupted_entry(h5_path, key)
                 return False
             else:
                 raise e
@@ -359,15 +386,15 @@ def has_h5_key(h5_path, key, max_retries=3, action_on_corrupted="delete"):
 
 
 def _delete_corrupted_entry(h5_path, key):
-    """Delete corrupted entry from HDF5 file."""
+    """Delete ``key`` from the file; True when it is gone. Says so when it is not."""
     try:
         with h5py.File(h5_path, "r+") as h5_file:
             if key in h5_file:
                 del h5_file[key]
                 log.warning(f"Deleted corrupted entry: {key}")
                 return True
-    except:
-        pass
+    except (OSError, RuntimeError, ValueError, KeyError) as e:
+        log.warning(f"Could not delete the entry {key} from {h5_path}: {e}")
     return False
 
 # EOF
