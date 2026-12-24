@@ -95,6 +95,9 @@ rule and the empirical verification table.
 | `io_embed_metadata` / `io_read_metadata` / `io_has_metadata` | Figure provenance |
 | `io_explore_h5` / `io_explore_zarr` | Group / dataset trees |
 | `io_has_h5_key` / `io_has_zarr_key` | Cheap existence checks |
+| `io_migrate_h5_to_zarr` / `io_migrate_h5_to_zarr_batch` | Convert HDF5 files into Zarr stores |
+| `io_compress_hdf5` | Write a gzip-compressed copy of an HDF5 file |
+| `io_read_cells` | Spreadsheet cells with their place (`D9`) and printed form |
 | `io_json2md` | Render JSON as Markdown |
 | `io_skills_list` / `io_skills_get` | Discover and fetch skill pages |
 

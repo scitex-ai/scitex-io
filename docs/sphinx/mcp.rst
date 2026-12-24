@@ -65,6 +65,12 @@ Available Tools
      - Print group/dataset trees for HDF5 and Zarr stores
    * - ``io_has_h5_key`` / ``io_has_zarr_key``
      - Cheap existence check for a key inside an HDF5 file or Zarr store
+   * - ``io_migrate_h5_to_zarr`` / ``io_migrate_h5_to_zarr_batch``
+     - Convert HDF5 files into Zarr stores; the HDF5 files stay
+   * - ``io_compress_hdf5``
+     - Write a gzip-compressed copy of an HDF5 file
+   * - ``io_read_cells``
+     - Read spreadsheet cells with their A1 place and printed form
    * - ``io_json2md``
      - Render a JSON object as Markdown headings + bullet lists
    * - ``io_skills_list`` / ``io_skills_get``

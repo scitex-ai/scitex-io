@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `load("x.jpeg")` works like `load("x.jpg")`; `.jpeg` could be saved but not loaded.
+- MCP tools `io_migrate_h5_to_zarr`, `io_migrate_h5_to_zarr_batch`, `io_compress_hdf5` and
+  `io_read_cells`.
 
 ### Fixed
 - `scitex_io.path`, `mv_to_tmp`, `migrate_h5_to_zarr` and `migrate_h5_to_zarr_batch` were

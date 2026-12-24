@@ -264,4 +264,4 @@ def io_skills_get(name: str) -> str:
 
 # Register §6 parity tools (glob, registry, metadata, cache, h5/zarr, json2md).
 # Imported at the bottom so `mcp` is already defined when decorators run.
-from . import _tools_extra  # noqa: E402, F401
+from . import _tools_convert, _tools_extra  # noqa: E402, F401
