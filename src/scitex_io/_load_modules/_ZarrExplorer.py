@@ -23,6 +23,17 @@ import scitex_logging as slogging
 log = slogging.getLogger(__name__)
 
 
+def _array_compressors(array):
+    """Return an array's compressors under any zarr version.
+
+    zarr 3.5 removed ``Array.compressor`` and keeps only ``compressors``
+    (a tuple); older releases have ``compressor``.
+    """
+    if hasattr(type(array), "compressors"):
+        return array.compressors
+    return getattr(array, "compressor", None)
+
+
 class ZarrExplorer:
     """Interactive Zarr store explorer."""
 
@@ -76,7 +87,7 @@ class ZarrExplorer:
             shape = target.shape
             dtype = target.dtype
             size = target.size
-            compressor = getattr(target, "compressor", None)
+            compressor = _array_compressors(target)
             compressed_size = getattr(target, "nbytes_stored", "unknown")
 
             click.echo(f"{indent}{name}: shape={shape}, dtype={dtype}, " f"size={size}, compressor={compressor}, " f"compressed_size={compressed_size}", color=True)
