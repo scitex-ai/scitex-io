@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A function whose optional library is not installed (`compress_hdf5`, `migrate_h5_to_zarr`,
+  ... without `h5py`) was `None`, and calling it said `'NoneType' object is not callable`.
+  Now the call says which library is missing.
+
 ## [0.10.0] — 2026-12-25
 
 ### Added

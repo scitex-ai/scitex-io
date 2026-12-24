@@ -62,3 +62,46 @@ def test_path_is_the_path_utilities_module():
     parts = path.split_fpath("data/file.txt")
     # Assert
     assert parts == ("data/", "file", ".txt")
+
+
+# ---------------------------------------------------------------------------
+# A public function whose optional library is not installed
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def without_library(attr_restore):
+    """One optional name whose module cannot be imported; removed again afterwards."""
+    import scitex_io
+
+    name = "needs_an_absent_library"
+    attr_restore.set(
+        scitex_io,
+        "_OPTIONAL_ATTRS",
+        {**scitex_io._OPTIONAL_ATTRS, name: ("._no_such_module_here", name)},
+    )
+    yield scitex_io._load_optional_attr(name)
+    vars(scitex_io).pop(name, None)
+
+
+def test_a_function_without_its_library_names_it_when_called(without_library):
+    # Arrange
+    ctx = pytest.raises(ImportError, match="needs_an_absent_library.*_no_such_module_here")
+    # Act
+    # Assert
+    with ctx:
+        without_library("data.h5")
+
+
+def test_a_wrong_name_in_the_table_of_functions_is_an_error(attr_restore):
+    # Arrange
+    import scitex_io
+
+    attr_restore.set(
+        scitex_io, "_OPTIONAL_ATTRS", {"misspelt": ("._json2md", "no_such_function")}
+    )
+    ctx = pytest.raises(AttributeError, match="no_such_function")
+    # Act
+    # Assert
+    with ctx:
+        scitex_io._load_optional_attr("misspelt")

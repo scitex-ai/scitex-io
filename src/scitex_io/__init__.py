@@ -204,8 +204,23 @@ def _load_lazy_attr(name: str):
     return attr
 
 
+def _missing(name: str, error: ImportError):
+    """A stand-in for `name` that raises `error` when it is called."""
+    reason = str(error)
+
+    def missing(*args, **kwargs):
+        raise ImportError(f"scitex_io.{name} is not available: {reason}")
+
+    missing.__name__ = name
+    return missing
+
+
 def _load_optional_attr(name: str):
-    """Resolve an `_OPTIONAL_ATTRS` name and cache it (None on failure)."""
+    """Resolve an `_OPTIONAL_ATTRS` name and cache it.
+
+    Without its optional library the name is still there, so `from scitex_io
+    import *` works; calling it raises the ImportError that says what is missing.
+    """
     from importlib import import_module
 
     spec = _OPTIONAL_ATTRS.get(name)
@@ -214,9 +229,10 @@ def _load_optional_attr(name: str):
     mod_name, attr_name = spec
     try:
         mod = import_module(mod_name, __name__)
-        attr = mod if attr_name is None else getattr(mod, attr_name, None)
-    except ImportError:
-        attr = None
+    except ImportError as error:
+        attr = _missing(name, error)
+    else:
+        attr = mod if attr_name is None else getattr(mod, attr_name)
     globals()[name] = attr
     return attr
 
