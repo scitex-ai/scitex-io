@@ -164,7 +164,7 @@ def test_zarrexplorer_show_stdout_is_exact_and_level_independent(
     array = root.create_array("ints", data=np.arange(3, dtype=np.int32))
     expected = (
         f"..ints: shape={array.shape}, dtype={array.dtype}, size={array.size}, "
-        f"compressor={array.compressor}, compressed_size={array.nbytes_stored}\n"
+        f"compressor={array.compressors[0]}, compressed_size={array.nbytes_stored()}\n"
     )
     old_level, old_disabled = module.log.level, module.log.disabled
     module.log.setLevel(level)
