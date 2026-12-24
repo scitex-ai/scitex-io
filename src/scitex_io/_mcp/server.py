@@ -178,24 +178,9 @@ def io_register_info() -> Dict[str, str]:
     dict
         Usage instructions and examples for custom format registration.
     """
-    return {
-        "description": "Register custom save/load handlers for any file extension.",
-        "save_example": (
-            "from scitex_io import register_saver\n\n"
-            '@register_saver(".myformat")\n'
-            "def save_myformat(obj, path, **kwargs):\n"
-            '    with open(path, "w") as f:\n'
-            "        f.write(str(obj))\n"
-        ),
-        "load_example": (
-            "from scitex_io import register_loader\n\n"
-            '@register_loader(".myformat")\n'
-            "def load_myformat(path, **kwargs):\n"
-            "    with open(path) as f:\n"
-            "        return f.read()\n"
-        ),
-        "note": "User-registered handlers override built-in ones for the same extension.",
-    }
+    from scitex_io import register_info
+
+    return register_info()
 
 
 # §5 — skills introspection tools (per audit-mcp-tools convention)

@@ -238,6 +238,38 @@ def list_formats() -> Dict[str, Dict[str, List[str]]]:
     }
 
 
+def register_info() -> dict[str, str]:
+    """How to add a format of your own, with an example to copy.
+
+    Returns
+    -------
+    dict
+        ``description``, ``save_example``, ``load_example`` and ``note``.
+
+    Example
+    -------
+    >>> print(register_info()["save_example"])  # doctest: +SKIP
+    """
+    return {
+        "description": "Register custom save/load handlers for any file extension.",
+        "save_example": (
+            "from scitex_io import register_saver\n\n"
+            '@register_saver(".myformat")\n'
+            "def save_myformat(obj, path, **kwargs):\n"
+            '    with open(path, "w") as f:\n'
+            "        f.write(str(obj))\n"
+        ),
+        "load_example": (
+            "from scitex_io import register_loader\n\n"
+            '@register_loader(".myformat")\n'
+            "def load_myformat(path, **kwargs):\n"
+            "    with open(path) as f:\n"
+            "        return f.read()\n"
+        ),
+        "note": "User-registered handlers override built-in ones for the same extension.",
+    }
+
+
 def unregister_saver(ext: str) -> bool:
     """Remove a user-registered saver. Returns True if found."""
     ext = _normalize_ext(ext)

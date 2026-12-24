@@ -114,6 +114,7 @@ _LAZY_ATTRS: dict[str, str] = {
     "get_saver": "._registry",
     "get_loader": "._registry",
     "list_formats": "._registry",
+    "register_info": "._registry",
     "unregister_saver": "._registry",
     "unregister_loader": "._registry",
     # Core I/O

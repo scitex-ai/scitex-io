@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `scitex_io.register_info()` returns how to add a format of your own, with examples to copy;
+  before, only the MCP tool `io_register_info` did.
+
 ### Fixed
 - A function whose optional library is not installed (`compress_hdf5`, `migrate_h5_to_zarr`,
   ... without `h5py`) was `None`, and calling it said `'NoneType' object is not callable`.

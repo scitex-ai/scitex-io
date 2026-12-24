@@ -48,6 +48,9 @@ Registry
 .. autofunction:: scitex_io.list_formats
    :no-index:
 
+.. autofunction:: scitex_io.register_info
+   :no-index:
+
 .. autofunction:: scitex_io.unregister_saver
    :no-index:
 
