@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-24
+
+### Fixed
+- `flush()` flushes stdout and stderr only. It also called `os.sync()`, which writes back the
+  unwritten data of the whole machine and waits for it: on a busy host a script could stand
+  still for minutes, and every call added load for everybody else. Sessions of scitex-session
+  before 0.8.1 call it at every start.
+
 ## [0.9.0] — 2026-12-23
 
 ### Added
