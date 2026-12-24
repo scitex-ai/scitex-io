@@ -7,10 +7,13 @@ import pytest
 from click.testing import CliRunner
 
 from scitex_io._cli._skills import (
+    _layout_installer,
     _list_skill_files,
     _skills_root,
     skills_group,
 )
+
+HAS_LAYOUT = _layout_installer() is not None
 
 
 @pytest.fixture
@@ -230,16 +233,19 @@ class TestSkillsInstall:
     @pytest.fixture
     def dry_run_default_res(self, runner, tmp_path, env_save_restore):
         env_save_restore.set("HOME", str(tmp_path))
+        env_save_restore.set("SCITEX_IO_SKILLS_DEST", str(tmp_path / "flat"))
         return runner.invoke(skills_group, ["install", "--dry-run"])
 
     @pytest.fixture
     def dry_run_no_link_res(self, runner, tmp_path, env_save_restore):
         env_save_restore.set("HOME", str(tmp_path))
+        env_save_restore.set("SCITEX_IO_SKILLS_DEST", str(tmp_path / "flat"))
         return runner.invoke(skills_group, ["install", "--dry-run", "--no-link"])
 
     @pytest.fixture
     def dry_run_claude_symlink_res(self, runner, tmp_path, env_save_restore):
         env_save_restore.set("HOME", str(tmp_path))
+        env_save_restore.set("SCITEX_IO_SKILLS_DEST", str(tmp_path / "flat"))
         return runner.invoke(skills_group, ["install", "--dry-run", "--claude-symlink"])
 
     @pytest.fixture
@@ -484,3 +490,43 @@ class TestSkillsInstall:
         runner.invoke(skills_group, ["install", "--dest", str(dest), "--claude-symlink"])
         # Assert
         assert not claude_link.is_symlink()
+
+
+class TestSkillsInstallDefault:
+    """No --dest and no SCITEX_IO_SKILLS_DEST: the layout, or the old store."""
+
+    @pytest.fixture
+    def home(self, tmp_path, env_save_restore):
+        home = tmp_path / "home"
+        (home / ".claude" / "skills").mkdir(parents=True)
+        env_save_restore.set("HOME", str(home))
+        env_save_restore.delete("SCITEX_DIR")
+        env_save_restore.delete("SCITEX_IO_SKILLS_DEST")
+        return home
+
+    @pytest.mark.skipif(not HAS_LAYOUT, reason="scitex-dev predates the skills layout")
+    def test_default_install_writes_layout_public_side(self, runner, home):
+        # Arrange
+        skill = home / ".scitex/skills/io/public/scitex-io/SKILL.md"
+        # Act
+        result = runner.invoke(skills_group, ["install", "--no-link"])
+        # Assert
+        assert (result.exit_code, skill.is_file()) == (0, True), result.output
+
+    @pytest.mark.skipif(not HAS_LAYOUT, reason="scitex-dev predates the skills layout")
+    def test_default_install_links_claude_harness(self, runner, home):
+        # Arrange
+        link = home / ".claude" / "skills" / "scitex-io"
+        # Act
+        runner.invoke(skills_group, ["install", "--no-link"])
+        # Assert
+        assert link.resolve() == home / ".scitex/skills/io/public/scitex-io"
+
+    @pytest.mark.skipif(HAS_LAYOUT, reason="fallback only runs on an older scitex-dev")
+    def test_default_install_falls_back_to_old_store(self, runner, home):
+        # Arrange
+        old = home / ".scitex" / "dev" / "skills" / "scitex-io"
+        # Act
+        result = runner.invoke(skills_group, ["install"])
+        # Assert
+        assert (result.exit_code, old.is_symlink()) == (0, True), result.output
