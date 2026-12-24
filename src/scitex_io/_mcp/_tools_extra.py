@@ -231,7 +231,10 @@ def io_explore_zarr(storepath: str) -> Dict[str, Any]:
 
 @mcp.tool()
 def io_has_h5_key(h5_path: str, key: str) -> Dict[str, Any]:
-    """Check whether an HDF5 file contains a given dataset/group key. Cheaper than opening the whole file.
+    """Check whether an HDF5 file contains a given dataset/group key. Only reads the file.
+
+    ``success: False`` means it could not be looked at (locked, damaged or still being
+    written), not that the key is absent.
 
     Parameters
     ----------

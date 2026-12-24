@@ -492,8 +492,82 @@ def test_has_h5_key_returns_false_for_missing_file(tmp_path):
     assert result is False
 
 
-def test_has_h5_key_returns_false_for_corrupted_file(tmp_path):
-    """A corrupted file → ``has_h5_key`` returns False (does not raise)."""
+@pytest.fixture
+def damaged_group(tmp_path):
+    """A readable file whose group ``run`` cannot be read: its symbol table is overwritten."""
+    p = tmp_path / "damaged.h5"
+    with h5py.File(p, "w") as f:
+        f.create_dataset("run/values", data=[1, 2, 3])
+        f.create_dataset("other", data=[4])
+    data = p.read_bytes()
+    second = data.index(b"HEAP", data.index(b"HEAP") + 1)
+    tree = data.index(b"TREE", data.index(b"TREE") + 1)
+    data = data[:second] + b"XXXX" + data[second + 4 :]
+    p.write_bytes(data[:tree] + b"XXXX" + data[tree + 4 :])
+    return p
+
+
+def test_has_h5_key_leaves_a_damaged_file_as_it_is(damaged_group):
+    # Arrange
+    before = damaged_group.read_bytes()
+    # Act
+    with pytest.raises(OSError):
+        has_h5_key(str(damaged_group), "run/values")
+    # Assert
+    assert damaged_group.read_bytes() == before
+
+
+def test_has_h5_key_keeps_an_entry_that_could_not_be_read_for_a_moment(
+    tmp_path, attr_restore
+):
+    """Another process was writing: reading fails once, the entry itself is sound."""
+    # Arrange
+    import scitex_io._load_modules._H5Explorer as mod
+
+    p = tmp_path / "busy.h5"
+    with h5py.File(p, "w") as f:
+        f.create_dataset("present", data=[1])
+    real = h5py.File
+
+    def busy_for_readers(path, mode):
+        if mode == "r":
+            raise OSError("truncated file")
+        return real(path, mode)
+
+    attr_restore.set(mod.h5py, "File", busy_for_readers)
+    # Act
+    with pytest.raises(OSError):
+        has_h5_key(str(p), "present")
+    # Assert
+    with real(p, "r") as f:
+        assert "present" in f
+
+
+def test_has_h5_key_says_that_an_unfinished_copy_cannot_be_read(tmp_path):
+    # Arrange
+    whole = tmp_path / "whole.h5"
+    with h5py.File(whole, "w") as f:
+        f.create_dataset("values", data=list(range(5000)))
+    part = tmp_path / "part.h5"
+    part.write_bytes(whole.read_bytes()[: whole.stat().st_size // 2])
+    # Act
+    ctx = pytest.raises(OSError, match="unfinished copy")
+    # Assert
+    with ctx:
+        has_h5_key(str(part), "values")
+
+
+def test_has_h5_key_refuses_an_unknown_action(sample_h5):
+    # Arrange
+    ctx = pytest.raises(ValueError, match="action_on_corrupted")
+    # Act
+    # Assert
+    with ctx:
+        has_h5_key(sample_h5, "group1", action_on_corrupted="remove")
+
+
+def test_has_h5_key_delete_returns_false_for_corrupted_file(tmp_path):
+    """``action_on_corrupted='delete'`` returns False when nothing can be deleted."""
     # Arrange
     p = tmp_path / "broken.h5"
     p.write_bytes(b"not an hdf5 file")
@@ -519,8 +593,8 @@ def test_has_h5_key_corruption_ignore_returns_false(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_has_h5_key_lock_indicator_returns_false_after_retries(tmp_path, attr_restore):
-    """A persistent ``unable to lock file`` OSError → False."""
+def test_has_h5_key_lock_indicator_raises_after_retries(tmp_path, attr_restore):
+    """A file that stays locked is an error, not "the key is not there"."""
     # Arrange
     import scitex_io._load_modules._H5Explorer as mod
     p = tmp_path / "lock.h5"
@@ -532,9 +606,10 @@ def test_has_h5_key_lock_indicator_returns_false_after_retries(tmp_path, attr_re
 
     attr_restore.set(mod.h5py, "File", fake_file)
     # Act
-    result = has_h5_key(str(p), "present", max_retries=3)
+    ctx = pytest.raises(OSError, match="locked by another process")
     # Assert
-    assert result is False
+    with ctx:
+        has_h5_key(str(p), "present", max_retries=3)
 
 
 def test_has_h5_key_lock_indicator_attempts_max_retries(tmp_path, attr_restore):
@@ -552,7 +627,8 @@ def test_has_h5_key_lock_indicator_attempts_max_retries(tmp_path, attr_restore):
 
     attr_restore.set(mod.h5py, "File", fake_file)
     # Act
-    has_h5_key(str(p), "present", max_retries=3)
+    with pytest.raises(OSError):
+        has_h5_key(str(p), "present", max_retries=3)
     # Assert
     assert calls["n"] == 3
 
