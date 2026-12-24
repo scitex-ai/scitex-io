@@ -201,7 +201,6 @@ sio.save(df, "/data/x.csv")                            # absolute → used as-is
 ```python
 sio.save(df,  "results.csv", symlink_from_cwd=True)
 sio.save(fig, "fig1.png",    symlink_to="/data/latest/fig1.png")
-sio.save(df,  "results.csv", use_caller_path=True)     # resolve from caller script
 sio.save(df,  "results.csv", dry_run=True)             # print path, don't write
 ```
 
@@ -224,8 +223,8 @@ then accessible as `CONFIG.YAML_FILE_NAME.FIELD_NAME`.
 >
 > **Conflict handling.** When an UPPER/lower pair collide (e.g.
 > `MODEL.yaml` next to `model.yaml`, or `HIDDEN_DIM` next to
-> `hidden_dim`), the UPPER variant is prioritised and a `UserWarning`
-> is emitted pointing at the conflict.
+> `hidden_dim`), `load_configs()` raises a `ValueError` naming both keys;
+> rename one of them.
 
 
 ```
@@ -359,12 +358,12 @@ and [the native release contract](docs/native-release.md).
 
 ```python
 paths = sio.glob("data/**/*.csv")                        # natural sort: 1, 2, 10
-paths = sio.glob("results/{exp1,exp2}/*.npy")            # brace expansion
+paths = sio.glob("results/exp[12]/*.npy")                # {a,b} is not expanded
 paths, parsed = sio.parse_glob("sub_{id}/ses_{session}/*.vhdr")
-# parsed = [{'id': '001', 'session': 'pre'}, ...]
+# parsed = [{'id': 1, 'session': 'pre'}, ...]          # all-digit values are int
 
 dfs = sio.load("results/*.csv")                          # list of DataFrames
-data = sio.load("large.hdf5"); data = sio.load("large.hdf5")  # 2nd call: cache hit
+arr = sio.load("large.npy"); arr = sio.load("large.npy")  # 2nd call: cache hit (.npy/.npz)
 ```
 
 </details>
@@ -383,7 +382,7 @@ meta = sio.read_metadata("figure.png")
 meta["experiment"]              # "exp_042"
 ```
 
-Supports PNG (tEXt), JPEG (EXIF), SVG (XML metadata), PDF (XMP).
+Supports PNG (tEXt), JPEG (EXIF), SVG (XML metadata), PDF (`/Subject` field).
 
 </details>
 

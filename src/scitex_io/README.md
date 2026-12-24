@@ -17,13 +17,12 @@ The `load` function allows you to read data from various file formats. It automa
 - **Tabular Data**: `.csv`, `.tsv`, `.xls`, `.xlsx`, `.xlsm`, `.xlsb`, `.parquet`
 - **Configuration**: `.json`, `.yaml`, `.yml`
 - **Serialization**: `.pkl`, `.joblib`
-- **Scientific Arrays**: `.npy`, `.npz`, `.hdf5`, `.h5`, `.zarr`, `.nc` (NetCDF), `.mat` (MATLAB), `.con`
+- **Scientific Arrays**: `.npy`, `.npz`, `.hdf5`, `.h5`, `.zarr`, `.mat` (MATLAB), `.con`
 - **ML/DL Models**: `.pth`, `.pt` (PyTorch), `.cbm` (CatBoost)
 - **Documents**: `.txt`, `.log`, `.md`, `.pdf`, `.docx`, `.xml`, `.bib` (BibTeX)
-- **Images**: `.jpg`, `.png`, `.tiff`, `.tif`, `.gif`
-- **Video**: `.mp4`
+- **Images**: `.jpg`, `.jpeg`, `.png`, `.tiff`, `.tif`
 - **EEG**: `.vhdr`, `.vmrk`, `.edf`, `.bdf`, `.gdf`, `.cnt`, `.egi`, `.eeg`, `.set`
-- **Database**: `.db` (SQLite3)
+- **Database**: `.db` (SQLite3, needs scitex-db)
 
 ### Example Usage
 
@@ -122,7 +121,7 @@ print(var2)  # Outputs: 42
 
 ## Working with File Patterns
 
-The `glob` function extends the standard `glob.glob` functionality, providing natural sorting and support for curly brace expansion.
+The `glob` function extends the standard `glob.glob` functionality, providing natural sorting and `{name}` placeholders.
 
 ### Example Usage
 
@@ -131,10 +130,6 @@ from scitex
 
 # Find all .txt files in the data directory
 files = scitex.io.glob('data/*.txt')
-print(files)
-
-# Use curly brace expansion to match multiple patterns
-files = scitex.io.glob('data/{train,validation,test}/*.csv')
 print(files)
 
 # Parse file paths to extract variables

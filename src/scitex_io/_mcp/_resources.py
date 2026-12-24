@@ -35,7 +35,7 @@ arr  = io.load("/tmp/data.npy")
 - **Images**: .png, .jpg, .jpeg, .gif, .tiff, .tif, .svg, .pdf
 
 ## Supported Load Formats
-All save formats plus:
+All save formats except .html, .mp4, .gif and .svg, plus:
 - **Documents**: .docx, .pdf, .log
 - **Database**: .db (SQLite3)
 - **EEG**: .vhdr, .vmrk, .edf, .bdf, .gdf, .cnt, .egi, .eeg, .set
@@ -72,16 +72,11 @@ from scitex_io import glob
 files = glob("/data/experiments/*.csv")
 ```
 
-## Reload (Re-read Latest Version)
+## Load Cache (.npy / .npz only)
 ```python
-from scitex_io import reload
-data = reload("/tmp/data.json")
-```
-
-## Cache (Avoid Re-loading)
-```python
-from scitex_io import cache
-data = cache("/large_dataset.hdf5")  # Cached after first load
+from scitex_io import load
+arr = load("/tmp/data.npy")               # cached until the file changes
+arr = load("/tmp/data.npy", cache=False)  # force re-read
 ```
 """
 
@@ -139,7 +134,7 @@ FORMATS = """\
 
 ## Load Formats (Built-in)
 
-All save formats plus:
+All save formats except .html, .mp4, .gif and .svg, plus:
 
 ### Documents
 - `.pdf`   — Text extraction (pdfminer or PyPDF2)
@@ -147,7 +142,7 @@ All save formats plus:
 - `.log`   — Log files (as text)
 
 ### Database
-- `.db`    — SQLite3 databases (returns dict of DataFrames per table)
+- `.db`    — SQLite3 databases (returns scitex_db.SQLite3; needs scitex-io[db])
 
 ### EEG / Neurophysiology
 - `.vhdr`, `.vmrk` — BrainVision

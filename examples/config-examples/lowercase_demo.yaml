@@ -13,7 +13,6 @@ nested:
   field_b: 42
 
 # Case conflict demo: if you uncomment BOTH lines below, load_configs()
-# emits a UserWarning ("case conflict at CONFIG.LOWERCASE_DEMO.*"),
-# keeps the value from the UPPER variant, and drops the lowercase.
+# raises a ValueError naming both keys.
 # threshold: 0.1
 # THRESHOLD: 0.9

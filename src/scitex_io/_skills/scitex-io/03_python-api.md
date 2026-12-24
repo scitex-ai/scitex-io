@@ -16,13 +16,14 @@ Core functions below are available from `scitex_io` (or the umbrella's
 from scitex_io import save, load
 
 save(obj, "results.csv")             # auto-dispatch by extension
-save(fig, "plot.png")                # also writes plot.csv + plot.yaml
+save(fig, "plot.png")                # figrecipe / scitex.plt figure: + plot.yaml + plot_data/
 data = load("results.csv")           # auto-dispatch by extension
 ```
 
 Common kwargs: `symlink_from_cwd=True`, `symlink_to=<path>`,
 `no_csv=True` (skip the figure-CSV companion), `dry_run=True`,
-`use_caller_path=True` (resolve from the outer caller, for wrappers).
+`use_caller_path=True` (default: skip scitex packages when looking for the
+calling script).
 
 Deep dive: [10_save-and-load.md](10_save-and-load.md).
 
@@ -53,7 +54,7 @@ from scitex_io import (
     unregister_saver, unregister_loader,
 )
 
-list_formats()                       # → list of registered extensions
+list_formats()                       # → {"save": {"builtin": [...], "user": [...]}, "load": {...}}
 
 @register_saver(".myfmt")
 def _save_myfmt(obj, path, **kw): ...
@@ -82,7 +83,7 @@ Deep dive: [11_centralized-config.md](11_centralized-config.md).
 from scitex_io import glob, parse_glob
 
 paths = glob("data/**/*.csv")                          # natural-sorted
-paths = glob("results/{exp1,exp2}/*.npy")              # brace expansion
+paths = glob("results/exp[12]/*.npy")                  # character class; {a,b} is NOT expanded
 paths, parsed = parse_glob("sub_{id}/ses_{ses}/*.vhdr")
 dfs = load("results/*.csv")                            # glob in load()
 ```
@@ -96,9 +97,9 @@ from scitex_io import (
     cache, get_cache_info, configure_cache, clear_load_cache, reload, flush,
 )
 
-configure_cache(maxsize_bytes=2 * 2**30)
-data = load("big.h5")                # disk read
-data = load("big.h5")                # cache hit (path + mtime)
+configure_cache(max_size=64)         # number of tracked files
+arr = load("big.npy")                # disk read
+arr = load("big.npy")                # cache hit (path + mtime + size)
 clear_load_cache()
 ```
 
@@ -114,19 +115,19 @@ meta = read_metadata("figure.png")
 has_metadata("figure.png")           # → bool
 ```
 
-Supports PNG (tEXt), JPEG (EXIF), SVG (XML), PDF (XMP).
+Supports PNG (tEXt), JPEG (EXIF), SVG (XML), PDF (`/Subject` field).
 
 Deep dive: [12_metadata-embedding.md](12_metadata-embedding.md).
 
 ## Path utilities
 
 ```python
-from scitex_io import path           # may be None if optional dep missing
+from scitex_io import path
 
 path.split_fpath("data/file.txt")    # → ("data/", "file", ".txt")
 path.find(".", type="f", exp="*.csv")
 path.find_latest(".", "model", ".pt")
-path.find_the_git_root_dir()
+path.find_the_git_root_dir()         # needs GitPython
 ```
 
 Deep dive: [16_path-resolution.md](16_path-resolution.md).
@@ -138,6 +139,7 @@ from scitex_io import (
     save_image, save_text, save_mp4,
     save_listed_dfs_as_csv, save_listed_scalars_as_csv,
     save_optuna_study_as_csv_and_pngs,
+    compress_hdf5,
 )
 ```
 
@@ -149,8 +151,16 @@ file's realpath, for relative and absolute paths alike, and accepts
 path is relative to the current working directory (no `<script>_out/`
 anchoring). See [17_provenance-hooks.md](17_provenance-hooks.md).
 
+Exception: `save_optuna_study_as_csv_and_pngs(study, "out_dir/")` takes no
+`track=` / `derived_from=`, resolves relative paths like `save()`, and needs the
+trailing slash (`sdir` is a plain prefix of the file names).
+
+`compress_hdf5(input_file, output_file=None, compression_level=4)` rewrites an
+HDF5 file with gzip and returns the new path (default
+`<input_stem>.compressed.h5`).
+
 ## See also
 
 - [04_cli-reference.md](04_cli-reference.md) — same surface from the shell
-- [21_linting-rules.md](21_linting-rules.md) — STX-IO001..014 + STX-PA001..005 rules
+- [21_linting-rules.md](21_linting-rules.md) — STX-IO001..019 + STX-PA001..005 rules
 - Full RTD: <https://scitex-io.readthedocs.io/en/latest/api/scitex_io.html>
