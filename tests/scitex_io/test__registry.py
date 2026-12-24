@@ -10,6 +10,7 @@ from scitex_io._registry import (
     get_loader,
     get_saver,
     list_formats,
+    register_info,
     register_saver,
     unregister_saver,
 )
@@ -191,3 +192,17 @@ class TestRegistry:
         unregister_saver(".json")
         # Assert
         assert get_saver(".json") is original
+
+
+def test_the_examples_of_register_info_work_when_copied(tmp_path):
+    # Arrange
+    import scitex_io
+
+    info = register_info()
+    path = tmp_path / "note.myformat"
+    exec(info["save_example"], {})
+    exec(info["load_example"], {})
+    # Act
+    scitex_io.save("hello", str(path), verbose=False)
+    # Assert
+    assert scitex_io.load(str(path)) == "hello"

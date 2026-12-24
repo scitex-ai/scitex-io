@@ -89,7 +89,7 @@ rule and the empirical verification table.
 | `io_save` / `io_load` | Save / load data (auto-detect format) |
 | `io_load_configs` | Load `./config/*.yaml` as a `DotDict` (UPPER_CASE normalised) |
 | `io_list_formats` / `io_get_saver` / `io_get_loader` | Discover registered handlers |
-| `io_register_info` | Show registration info for a format |
+| `io_register_info` | How to add a format of your own (Python: `register_info()`) |
 | `io_glob` / `io_parse_glob` | Natural-sorted globbing with placeholder parsing |
 | `io_get_cache_info` / `io_clear_load_cache` / `io_configure_cache` | Load-cache management |
 | `io_embed_metadata` / `io_read_metadata` / `io_has_metadata` | Figure provenance |
