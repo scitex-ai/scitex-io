@@ -1,6 +1,7 @@
 name: release
 
-# Company runners are admitted before checkout or SIF execution. The release
+# Company runners are admitted before checkout or SIF execution. The test suite
+# runs on GitHub's machines (release-tests.yml); the build does not. The release
 # source must already be promoted to main; its tag, version and commit are fixed
 # once, then verified again before publication. Publisher identity is unchanged.
 on:
@@ -57,28 +58,28 @@ jobs:
         run: python .github/ci/release-identity.py resolve --tag "$RELEASE_TAG"
 
   test:
-    # Registered shared leaf executor (Infrastructure-owned), pinned below to
-    # an immutable central revision. Its IO image/runtime and ten-helper source
-    # closure were qualified before activation; typed caller inputs are fixed.
-    # DAG + AUTHORIZATION PRESERVED: no test executes without release-identity
-    # preflight + admission, same as the leaf job this replaces.
+    # The complete suite on GitHub's own machines: the same driver as before, on the
+    # commit preflight resolved. It gets no secret and hands nothing to the build.
     needs: [admission, preflight]
     if: needs.admission.outputs.native_authorized == 'true'
-    uses: scitex-ai/.github/.github/workflows/leaf-release-sif.yml@103621f4449a39079d66216b01191e581aad53d7
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-tests.yml
     with:
-      operation: test
       source_commit: ${{ needs.preflight.outputs.commit }}
       release_tag: ${{ needs.preflight.outputs.tag }}
 
   build:
-    # Same fixed defining callee, operation build. Keeps the original position
+    # Registered shared leaf executor, pinned to an immutable central revision,
+    # operation build, on our own machines. Keeps the original position
     # after preflight+test and the admission gate. Artifact chain verified in
     # the defining body: operation build uploads io-dist-<source_commit>,
     # the exact name the leaf publisher downloads (source_commit IS the
     # preflight commit); checkout is inputs.source_commit, closing the
     # github.sha divergence.
+    # A failed, skipped or cancelled test is not a passed test.
     needs: [admission, preflight, test]
-    if: needs.admission.outputs.native_authorized == 'true'
+    if: needs.admission.outputs.native_authorized == 'true' && needs.test.result == 'success'
     uses: scitex-ai/.github/.github/workflows/leaf-release-sif.yml@103621f4449a39079d66216b01191e581aad53d7
     with:
       operation: build
@@ -107,6 +108,9 @@ jobs:
         with:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@v7
+        with:
+          # A cache can be written by jobs that run test code; never publish from one.
+          enable-cache: false
       - name: Select the hosted interpreter for the owned publisher
         run: echo "PUBLISH_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4

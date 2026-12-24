@@ -16,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   ... without `h5py`) was `None`, and calling it said `'NoneType' object is not callable`.
   Now the call says which library is missing.
 
+### Changed
+- The tests of a release run on GitHub's machines, with the same driver and private PostgreSQL
+  as before. The package is still built on our own machines, and only after every test passed.
+
 ## [0.10.0] — 2026-12-25
 
 ### Added
