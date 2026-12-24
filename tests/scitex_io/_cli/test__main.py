@@ -218,3 +218,23 @@ class TestDeprecatedShellCompletion:
         # Assert
         assert "install-shell-completion" in res.output or "split into" in res.output
 
+
+@pytest.mark.parametrize(
+    "command", [["show-info"], ["list-python-apis"], ["mcp", "install"]]
+)
+def test_top_level_json_flag_reaches_the_subcommand(runner, command):
+    # Arrange
+    expected = runner.invoke(main, [*command, "--json"]).output
+    # Act
+    result = runner.invoke(main, ["--json", *command])
+    # Assert
+    assert result.output == expected
+
+
+def test_without_json_flag_the_subcommand_prints_text(runner):
+    # Arrange
+    command = ["show-info"]
+    # Act
+    result = runner.invoke(main, command)
+    # Assert
+    assert "Format Registry" in result.output
