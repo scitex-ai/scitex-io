@@ -3,26 +3,26 @@
 # Time-stamp: "2024-11-02 03:23:44 (ywatanabe)"
 # File: ./scitex_repo/src/scitex/io/_flush.py
 
-import os
 import sys
 import warnings
 
 
 def flush(sys=sys, *, sync_fn=None):
-    """
-    Flushes the system's stdout and stderr, and syncs the file system.
-    This ensures all pending write operations are completed.
+    """Flush this process's stdout and stderr.
 
-    ``sync_fn`` lets callers (typically tests) substitute :func:`os.sync`
-    with a no-op or recording callable. Defaults to :func:`os.sync`.
+    Nothing is forced to disk. ``os.sync()`` used to run here: it writes back
+    the unwritten data of the whole machine and waits for it, which held up
+    callers for minutes on a busy host. For one file that must be on disk,
+    call :func:`os.fsync` on it.
+
+    ``sync_fn`` is called after the streams are flushed, if one is given.
     """
-    if sync_fn is None:
-        sync_fn = os.sync
     if sys is None:
         warnings.warn("flush needs sys. Skipping.")
-    else:
-        sys.stdout.flush()
-        sys.stderr.flush()
+        return
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if sync_fn is not None:
         sync_fn()
 
 
