@@ -76,8 +76,9 @@ class ZarrExplorer:
             shape = target.shape
             dtype = target.dtype
             size = target.size
-            compressor = getattr(target, "compressor", None)
-            compressed_size = getattr(target, "nbytes_stored", "unknown")
+            # zarr 3.5 has no ``compressor``; ``compressors`` is there since 3.0.
+            compressor = ", ".join(map(str, target.compressors)) or None
+            compressed_size = target.nbytes_stored()
 
             click.echo(f"{indent}{name}: shape={shape}, dtype={dtype}, " f"size={size}, compressor={compressor}, " f"compressed_size={compressed_size}", color=True)
 
