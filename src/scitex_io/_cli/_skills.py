@@ -190,9 +190,10 @@ def skills_install(
       1. --dest <path>
       2. $SCITEX_IO_SKILLS_DEST env var
       3. scitex-dev's layout: ~/.scitex/skills/io/public/scitex-io/, each
-         skill linked into ~/.claude/skills/ and ~/.codex/skills/
-      4. ~/.scitex/dev/skills/  (deprecated; only with a scitex-dev that
-         predates the layout)
+         skill linked into ~/.agents/skills/ (read by Codex) and
+         ~/.claude/skills/
+      4. ~/.scitex/dev/skills/  (deprecated; only with a scitex-dev older
+         than 0.70)
 
     A flat destination (1, 2, 4) gets a symlink to the entire
     `_skills/scitex-io/` dir so add/rename/delete in source propagates.

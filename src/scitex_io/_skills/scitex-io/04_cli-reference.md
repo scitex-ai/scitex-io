@@ -48,7 +48,7 @@ scitex-io skills get 02_quick-start       # print one skill page
 scitex-io skills get 10_save-and-load --json
 
 # Install into ~/.scitex/skills/io/public/scitex-io/ (via scitex-dev),
-# linked into ~/.claude/skills/ and ~/.codex/skills/
+# linked into ~/.agents/skills/ (read by Codex) and ~/.claude/skills/
 scitex-io skills install
 scitex-io skills install --dry-run        # preview without writing
 scitex-io skills install --dest DIR       # flat symlink into DIR/scitex-io/

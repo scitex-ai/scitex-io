@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   `1,517,761`, `▲0.3`, `1.2%`). For work that has to show where a number came from. A form
   that cannot be known is empty, never guessed.
 
+### Fixed
+- `scitex-io skills install` put the skills into the old folder
+  `~/.scitex/dev/skills/`. It now puts them into
+  `~/.scitex/skills/io/public/` and links them into `~/.agents/skills/`
+  (read by Codex) and `~/.claude/skills/`. The old folder is used only with a
+  scitex-dev older than 0.70.
+
 ## [0.8.1] — 2026-12-22
 
 ### Fixed
