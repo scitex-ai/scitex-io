@@ -7,6 +7,26 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `load("x.jpeg")` works like `load("x.jpg")`; `.jpeg` could be saved but not loaded.
+
+### Fixed
+- `scitex_io.path`, `mv_to_tmp`, `migrate_h5_to_zarr` and `migrate_h5_to_zarr_batch` were
+  always `None`: the lazy imports pointed at wrong names.
+- `save(obj, 'f"run_{epoch}.csv"')` raised `KeyError`, and `use_caller_path=False` wrote into
+  the installed scitex-dev package: both took a decorator for the calling script.
+- `scitex-io show-info` counted 0 formats; `scitex-io --json <command>` ignored `--json`.
+- Skill pages, README, docs and docstrings: statements that did not match the code (load types
+  per format, cache, `{a,b}` in `glob`, case collisions in `load_configs`, PDF metadata,
+  environment variables, `use_caller_path`, linter aliases).
+- `scitex-io skills install` put the skills into the old folder
+  `~/.scitex/dev/skills/`. It now puts them into
+  `~/.scitex/skills/io/public/` and links them into `~/.agents/skills/`
+  (read by Codex) and `~/.claude/skills/`. The old folder is used only with a
+  scitex-dev older than 0.70.
+- `scitex-io` names what is missing when a command of scitex-dev (`docs`, shell completion)
+  cannot be imported. The command was left out without a word.
+
 ## [0.9.1] — 2026-12-24
 
 ### Fixed
@@ -24,24 +44,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   a DataFrame drops: the A1 place (`cell.ref`) and the text a reader sees (`cell.printed`:
   `1,517,761`, `▲0.3`, `1.2%`). For work that has to show where a number came from. A form
   that cannot be known is empty, never guessed.
-- `load("x.jpeg")` works like `load("x.jpg")`; `.jpeg` could be saved but not loaded.
-
-### Fixed
-- `scitex_io.path`, `mv_to_tmp`, `migrate_h5_to_zarr` and `migrate_h5_to_zarr_batch` were
-  always `None`: the lazy imports pointed at wrong names.
-- `save(obj, 'f"run_{epoch}.csv"')` raised `KeyError`, and `use_caller_path=False` wrote into
-  the installed scitex-dev package: both took a decorator for the calling script.
-- `scitex-io show-info` counted 0 formats; `scitex-io --json <command>` ignored `--json`.
-- Skill pages, README, docs and docstrings: statements that did not match the code (load types
-  per format, cache, `{a,b}` in `glob`, case collisions in `load_configs`, PDF metadata,
-  environment variables, `use_caller_path`, linter aliases).
-
-### Fixed
-- `scitex-io skills install` put the skills into the old folder
-  `~/.scitex/dev/skills/`. It now puts them into
-  `~/.scitex/skills/io/public/` and links them into `~/.agents/skills/`
-  (read by Codex) and `~/.claude/skills/`. The old folder is used only with a
-  scitex-dev older than 0.70.
 
 ## [0.8.1] — 2026-12-22
 

@@ -5,6 +5,10 @@
 
 import click
 
+# scitex-dev is a hard dependency: a name that is missing there is an error, not a
+# reason to leave a command out.
+from scitex_dev.cli import attach_shell_completion, docs_click_group
+
 from .. import __version__
 from ._apis import list_python_apis
 from ._configs import configs_deprecated, load_configs_cmd
@@ -148,12 +152,7 @@ def shell_completion_deprecated(ctx):
 
 
 # §1a: install-shell-completion + print-shell-completion (canonical leaves)
-try:
-    from scitex_dev._cli._completion import attach_shell_completion
-
-    attach_shell_completion(main, prog_name="scitex-io")
-except ImportError:
-    pass
+attach_shell_completion(main, prog_name="scitex-io")
 
 
 main.add_command(load_configs_cmd, "load-configs")
@@ -164,12 +163,7 @@ main.add_command(list_python_apis, "list-python-apis")
 main.add_command(mcp)
 main.add_command(version_cmd, "version")
 
-try:
-    from scitex_dev.cli import docs_click_group
-
-    main.add_command(docs_click_group(package="scitex-io"))
-except ImportError:
-    pass
+main.add_command(docs_click_group(package="scitex-io"))
 
 from ._skills import skills_group
 

@@ -2,6 +2,11 @@
 
 
 from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
 import pytest
 from click.testing import CliRunner
 
@@ -238,3 +243,33 @@ def test_without_json_flag_the_subcommand_prints_text(runner):
     result = runner.invoke(main, command)
     # Assert
     assert "Format Registry" in result.output
+
+
+@pytest.mark.parametrize(
+    "name", ["docs", "install-shell-completion", "print-shell-completion"]
+)
+def test_command_from_scitex_dev_is_there(name):
+    # Arrange
+    commands = main.commands
+    # Act
+    found = name in commands
+    # Assert
+    assert found
+
+
+def test_missing_name_in_scitex_dev_is_an_error(tmp_path):
+    # Arrange: a scitex_dev.cli without the names, as after a rename there
+    package = tmp_path / "scitex_dev"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "cli.py").write_text("")
+    path = os.pathsep.join([str(tmp_path), *filter(None, sys.path)])
+    # Act
+    done = subprocess.run(
+        [sys.executable, "-c", "import scitex_io._cli._main"],
+        env={**os.environ, "PYTHONPATH": path},
+        capture_output=True,
+        text=True,
+    )
+    # Assert
+    assert "cannot import name 'attach_shell_completion'" in done.stderr
