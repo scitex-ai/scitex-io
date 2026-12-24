@@ -169,6 +169,7 @@ _LAZY_LOADERS: dict[str, tuple[str, str]] = {
     ".pdf": ("scitex_io._load_modules._pdf", "_load_pdf"),
     # Images (heavy: PIL)
     ".jpg": ("scitex_io._load_modules._image", "_load_image"),
+    ".jpeg": ("scitex_io._load_modules._image", "_load_image"),
     ".png": ("scitex_io._load_modules._image", "_load_image"),
     ".tiff": ("scitex_io._load_modules._image", "_load_image"),
     ".tif": ("scitex_io._load_modules._image", "_load_image"),

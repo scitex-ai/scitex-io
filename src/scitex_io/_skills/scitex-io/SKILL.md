@@ -3,7 +3,7 @@ name: scitex-io
 description: |
   [WHAT] Universal one-call file I/O for 30+ scientific formats — CSV,
   Parquet, Feather, NumPy .npy/.npz, pickle, YAML, JSON, HDF5, Zarr,
-  MATLAB .mat, images, matplotlib figures, PyTorch .pt, MNE .fif, EDF,
+  MATLAB .mat, images, matplotlib figures, PyTorch .pt, EEG .edf/.vhdr,
   video. Also YAML config loading with UPPER_CASE normalisation,
   figure metadata embedding, load-time caching, natural-sorted glob.
   [WHEN] reading or writing any data file — as a drop-in replacement
@@ -80,7 +80,7 @@ rule and the empirical verification table.
 * [17_provenance-hooks](17_provenance-hooks.md) — Post-save/load observer hooks, `observer_failures()`, strict provenance mode
 
 ### Standards
-* [21_linting-rules](21_linting-rules.md) — STX-IO001..014 + STX-PA001..005 lint rules
+* [21_linting-rules](21_linting-rules.md) — STX-IO001..019 + STX-PA001..005 lint rules
 
 ## MCP Tools
 
@@ -95,6 +95,9 @@ rule and the empirical verification table.
 | `io_embed_metadata` / `io_read_metadata` / `io_has_metadata` | Figure provenance |
 | `io_explore_h5` / `io_explore_zarr` | Group / dataset trees |
 | `io_has_h5_key` / `io_has_zarr_key` | Cheap existence checks |
+| `io_migrate_h5_to_zarr` / `io_migrate_h5_to_zarr_batch` | Convert HDF5 files into Zarr stores |
+| `io_compress_hdf5` | Write a gzip-compressed copy of an HDF5 file |
+| `io_read_cells` | Spreadsheet cells with their place (`D9`) and printed form |
 | `io_json2md` | Render JSON as Markdown |
 | `io_skills_list` / `io_skills_get` | Discover and fetch skill pages |
 

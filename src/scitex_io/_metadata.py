@@ -10,7 +10,7 @@ See _metadata_modules/ for format-specific implementations:
 - PNG: tEXt chunks
 - JPEG: EXIF ImageDescription field
 - SVG: <metadata> element with scitex namespace
-- PDF: XMP metadata (industry standard)
+- PDF: JSON in the /Subject field of the Info dictionary
 """
 
 from ._metadata_modules import (

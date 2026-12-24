@@ -39,7 +39,7 @@ def save(
     symlink_to=None,
     dry_run=False,
     no_csv=False,
-    use_caller_path=False,
+    use_caller_path=True,
     **kwargs,
 ) -> Path:
 ```
@@ -48,7 +48,8 @@ def save(
 - `makedirs=True` creates parent directories
 - Observer kwargs `track=False`, `derived_from=[path|loaded obj]` (declared
   inputs, clew level-2 slice) — see [17_provenance-hooks](17_provenance-hooks.md)
-- Returns `Path` to saved file, or `False` on error
+- Returns the `Path` of the saved file (`None` with `dry_run=True`); on error it
+  logs and re-raises the original exception
 
 ### Auto path routing
 
@@ -73,25 +74,16 @@ sio.save(df, "/data/shared/results.csv")
 
 ### use_caller_path
 
-By default, `save()` uses the **immediate caller's** filename (`inspect.stack()[1]`) for path routing. This fails when `save()` is called from a library wrapper — the path resolves to the wrapper's location, not the user's script.
+By default (`True`), `save()` walks up the call stack, skips every frame inside a scitex package (`scitex`, `scitex_*`), and uses the **first other frame** as the script path. `False` uses the **immediate caller**, even a scitex package.
 
-`use_caller_path=True` walks up the call stack, skipping all frames inside the scitex source tree, and uses the **first external frame** as the script path.
+Your own wrapper is not skipped, with either value:
 
 ```python
-# WITHOUT use_caller_path — wrapper pollutes path routing:
 # File: ~/proj/mylib/helpers.py
-def save_results(df):
-    sio.save(df, "results.csv")
-    # → ~/proj/mylib/helpers_out/results.csv  (WRONG — resolves to wrapper location)
-
-# WITH use_caller_path — resolves to actual user script:
-# File: ~/proj/mylib/helpers.py
-def save_results(df):
-    sio.save(df, "results.csv", use_caller_path=True)
-    # → ~/proj/scripts/analysis_out/results.csv  (CORRECT — resolves to calling script)
+def save_results(df, path):
+    sio.save(df, "results.csv")  # → ~/proj/mylib/helpers_out/results.csv
+    sio.save(df, path)           # let the calling script pass an absolute path
 ```
-
-This is essential for `sio.save()` inside the scitex framework, where `save()` is wrapped by `scitex.io.save()`. Without it, all saves would route to the scitex package directory.
 
 ### symlink_from_cwd
 
@@ -124,11 +116,13 @@ sio.save(df, "results.csv", symlink_from_cwd=True, symlink_to="/shared/results.c
 
 ### no_csv
 
-Image saves (`.png`, `.jpg`, `.gif`, `.tiff`, `.tif`, `.svg`, `.pdf`) auto-export a companion `.csv` with the figure's plotted data. Disable with `no_csv=True`.
+Image saves (`.png`, `.jpg`, `.gif`, `.tiff`, `.tif`, `.svg`, `.pdf`) export a companion `.csv` when the figure or one of its axes has an `export_as_csv()` method. Disable with `no_csv=True`. A plain matplotlib figure has none, so only the image is written.
+
+A figrecipe / `scitex.plt` figure writes its recipe and data instead; disable with `save_recipe=False`.
 
 ```python
-sio.save(fig, "plot.png")              # → plot.png + plot.csv
-sio.save(fig, "plot.png", no_csv=True) # → plot.png only
+sio.save(fig, "plot.png")                    # → plot.png + plot.yaml + plot_data/
+sio.save(fig, "plot.png", save_recipe=False) # → plot.png only
 ```
 
 ### dry_run
@@ -146,7 +140,7 @@ Paths starting with `f"` or `f'` are evaluated with the caller's variables:
 
 ```python
 epoch = 10
-sio.save(model, f'f"model_epoch_{epoch}.pt"')
+sio.save(model, 'f"model_epoch_{epoch}.pt"')
 # → analysis_out/model_epoch_10.pt
 ```
 
@@ -165,7 +159,8 @@ def load(
 
 - Glob patterns (`*`, `?`, `[`) load all matches as list
 - `ext=` overrides extension detection
-- `cache=True` (default) caches by path + mtime
+- `cache=True` (default) caches by path + mtime + size; which types are really
+  cached: [13_cache](13_cache.md)
 - Symlinks resolved automatically
 
 ```python

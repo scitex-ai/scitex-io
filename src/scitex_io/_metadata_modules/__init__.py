@@ -10,7 +10,7 @@ Metadata is stored using standard formats:
 - PNG: tEXt chunks
 - JPEG: EXIF ImageDescription field
 - SVG: <metadata> element with scitex namespace
-- PDF: XMP metadata (industry standard)
+- PDF: JSON in the /Subject field of the Info dictionary
 
 The metadata is stored as JSON strings, allowing flexible dictionary structures.
 """

@@ -22,12 +22,14 @@ def glob(expression: Union[str, Path], parse=False, ensure_one=False):
     """Perform a glob operation with natural sorting and extended pattern support.
 
     This function extends the standard glob functionality by adding natural sorting
-    and support for curly brace expansion in the glob pattern.
+    and ``{name}`` placeholders. Any ``{...}`` matches like ``*``; ``{a,b}`` is
+    not expanded to ``a`` or ``b``.
 
     Parameters
     ----------
     expression : str or Path
-        The glob pattern. Supports standard glob and ``{a,b}`` expansion.
+        The glob pattern. Supports standard glob and ``{name}`` placeholders,
+        each name at most once per pattern when parsing.
     parse : bool, optional
         Whether to parse the matched paths. Default is False.
     ensure_one : bool, optional
@@ -44,14 +46,11 @@ def glob(expression: Union[str, Path], parse=False, ensure_one=False):
     >>> glob('data/*.txt')
     ['data/file1.txt', 'data/file2.txt', 'data/file10.txt']
 
-    >>> glob('data/{a,b}/*.txt')
-    ['data/a/file1.txt', 'data/a/file2.txt', 'data/b/file1.txt']
-
     >>> paths, parsed = glob('data/subj_{id}/run_{run}.txt', parse=True)
     >>> paths
     ['data/subj_001/run_01.txt', 'data/subj_001/run_02.txt']
     >>> parsed
-    [{'id': '001', 'run': '01'}, {'id': '001', 'run': '02'}]
+    [{'id': 1, 'run': 1}, {'id': 1, 'run': 2}]
 
     >>> paths, parsed = glob('data/subj_{id}/run_{run}.txt', parse=True, ensure_one=True)
     AssertionError  # if more than one file matches
@@ -100,7 +99,7 @@ def parse_glob(expression: Union[str, Path], ensure_one=False):
     >>> paths
     ['data/subj_001/run_01.txt', 'data/subj_001/run_02.txt']
     >>> parsed
-    [{'id': '001', 'run': '01'}, {'id': '001', 'run': '02'}]
+    [{'id': 1, 'run': 1}, {'id': 1, 'run': 2}]
 
     >>> paths, parsed = pglob('data/subj_{id}/run_{run}.txt', ensure_one=True)
     AssertionError  # if more than one file matches

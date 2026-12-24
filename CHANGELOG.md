@@ -7,6 +7,38 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-25
+
+### Added
+- `load("x.jpeg")` works like `load("x.jpg")`; `.jpeg` could be saved but not loaded.
+- MCP tools `io_migrate_h5_to_zarr`, `io_migrate_h5_to_zarr_batch`, `io_compress_hdf5` and
+  `io_read_cells`.
+
+### Changed
+- `has_h5_key` never changes the file any more. When reading failed, it deleted the entry it
+  was asked about, by default and also through the MCP tool `io_has_h5_key`; a file that is
+  still being written can fail in the same way. Now a file that cannot be read, or is still
+  locked after the retries, raises `OSError`; `False` means the key is not there.
+  `action_on_corrupted="delete"` still deletes, for a caller who asks for it, and
+  `"ignore"` answers `False`.
+
+### Fixed
+- `scitex_io.path`, `mv_to_tmp`, `migrate_h5_to_zarr` and `migrate_h5_to_zarr_batch` were
+  always `None`: the lazy imports pointed at wrong names.
+- `save(obj, 'f"run_{epoch}.csv"')` raised `KeyError`, and `use_caller_path=False` wrote into
+  the installed scitex-dev package: both took a decorator for the calling script.
+- `scitex-io show-info` counted 0 formats; `scitex-io --json <command>` ignored `--json`.
+- Skill pages, README, docs and docstrings: statements that did not match the code (load types
+  per format, cache, `{a,b}` in `glob`, case collisions in `load_configs`, PDF metadata,
+  environment variables, `use_caller_path`, linter aliases).
+- `scitex-io skills install` put the skills into the old folder
+  `~/.scitex/dev/skills/`. It now puts them into
+  `~/.scitex/skills/io/public/` and links them into `~/.agents/skills/`
+  (read by Codex) and `~/.claude/skills/`. The old folder is used only with a
+  scitex-dev older than 0.70.
+- `scitex-io` names what is missing when a command of scitex-dev (`docs`, shell completion)
+  cannot be imported. The command was left out without a word.
+
 ## [0.9.1] — 2026-12-24
 
 ### Fixed

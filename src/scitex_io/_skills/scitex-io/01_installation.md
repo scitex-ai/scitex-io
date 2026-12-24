@@ -59,7 +59,7 @@ pip install python-docx               # .docx
 pip install pdfplumber PyMuPDF        # PDF table + fitz-based extractors
 ```
 
-`scitex-io list-formats` shows what is currently registered in your
+`scitex-io show-info -v` shows what is currently registered in your
 environment.
 
 ## Verify

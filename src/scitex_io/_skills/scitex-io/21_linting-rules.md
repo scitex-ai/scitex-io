@@ -14,8 +14,8 @@ tags: [scitex-io-linting-rules, scitex-io, scitex-package]
 Detected by [`scitex-dev`](https://github.com/ywatanabe1989/scitex-dev)'s linter via the `scitex_dev.linter.plugins` entry point. `scitex-dev` is already a hard dependency of `scitex-io`, so no extra install is required.
 
 ```bash
-scitex-dev linter check-files src/           # lint a tree
-scitex-dev linter list-rules --category io   # show live rule definitions
+scitex-dev linter validate-files src/            # lint a tree
+scitex-dev linter list-rules-all --category io   # show live rule definitions
 ```
 
 ## I/O rules (STX-IO0xx)
@@ -35,7 +35,7 @@ scitex-dev linter list-rules --category io   # show live rule definitions
 | STX-IO011 | `scipy.io.savemat/loadmat` under any alias (`sio.`, `spio.`, `scipy.io.`, `from scipy.io import savemat`) | → `sio.save(d, "file.mat")` / `sio.load(...)` |
 | STX-IO012 | `cv2.imwrite/imread`, `Image.open`, PIL `img.save(path)`, `plt.imsave/imread`, `imageio.imwrite/imread` | → `sio.save(img, "file.png")` / `sio.load(...)` |
 | STX-IO013 | `h5py.File()` | → `sio.save(obj, "file.h5")` / `sio.load(...)` |
-| STX-IO014 | `sio.save/load(obj, "./x.<unknown>")` — extension has no registered handler (read live from the registry, so user-registered extensions count) | → `register_saver('.ext')` / `register_loader('.ext')`, or use a built-in extension |
+| STX-IO014 ‡ | `scitex_io.save/load(obj, "./x.<unknown>")` — extension has no registered handler (read live from the registry, so user-registered extensions count) | → `register_saver('.ext')` / `register_loader('.ext')`, or use a built-in extension |
 | STX-IO015 | `sqlite3.connect()` | → register a `.db` saver/loader and route through `sio.save/load` |
 | STX-IO016 † | `Path.write_text/write_bytes`, `Path(...).open("w")` | → `sio.save(obj, "./out.ext")` |
 | STX-IO017 † | `Path.read_text/read_bytes`, `Path(...).open()` | → `sio.load("./in.ext")` |
@@ -49,11 +49,11 @@ get the same rule as the attribute form.
 
 | Rule | Detects | Suggestion |
 |------|---------|------------|
-| STX-PA001 | Absolute path in `sio.save/load(...)` | Use `./relative/path.ext` — paths resolve to `script_out/` |
+| STX-PA001 ‡ | Absolute path in `scitex_io.save/load(...)` | Use `./relative/path.ext` — paths resolve to `script_out/` |
 | STX-PA002 † | `open(path)` / `io.open` / `codecs.open` — anywhere in a research script, including helpers defined above `main` | → `sio.save/load(...)` for auto-logging |
 | STX-PA003 | `os.makedirs/mkdir` | Remove — `sio.save` auto-creates dirs (info-level) |
 | STX-PA004 | `os.chdir()` | Remove — run scripts from project root |
-| STX-PA005 | `sio.save(obj, "file.ext")` (no `./` prefix) | Use `./file.ext` for explicit relative intent (info-level) |
+| STX-PA005 ‡ | `scitex_io.save(obj, "file.ext")` (no `./` prefix) | Use `./file.ext` for explicit relative intent (info-level) |
 
 All IO rules: severity `warning`, category `io`. All PA rules: category `path`; PA003/PA005 are `info`, the rest `warning`. In a `project-type: research` project the `io` and `path` categories are promoted to `error`.
 
@@ -81,13 +81,16 @@ Path(tmp).unlink()  # stx-allow: STX-IO019  (reason: scratch file, never an outp
 
 ## Recognized package aliases
 
-The linter accepts these forms interchangeably for save/load detection and PA rule application:
+Rules marked ‡ check save/load calls written in these forms:
 
 ```python
-sio.save(arr, "./a.npy")           # canonical short alias (import scitex_io as sio)
 scitex_io.save(arr, "./a.npy")     # bare top-level (also: scitex_io.io.save(...))
 scitex.io.save(arr, "./a.npy")     # via umbrella (import scitex)
 ```
+
+They do **not** see the short alias `sio` (`import scitex_io as sio`): a wrong
+extension or an absolute path in `sio.save(...)` is still wrong, but it is not
+reported.
 
 The linter also accepts the legacy short-alias form
 (`scitex` imported as `stx`) for backward compatibility, but new code
@@ -107,7 +110,7 @@ def save_myext(obj, path, **kw): ...
 def load_myext(path, **kw): ...
 ```
 
-`STX-IO014` specifically fires when `sio.save/load` is called with an extension scitex-io has no registered handler for — pointing the user at `register_saver` / `register_loader` for that exact extension.
+`STX-IO014` specifically fires when `scitex_io.save/load` is called with an extension scitex-io has no registered handler for — pointing the user at `register_saver` / `register_loader` for that exact extension.
 
 ## Why
 

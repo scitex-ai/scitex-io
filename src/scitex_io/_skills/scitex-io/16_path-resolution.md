@@ -38,13 +38,11 @@ against **the current working directory**. Three idiomatic fixes:
    df = sio.load("results.csv")   # ✓ works via the cwd symlink
    ```
 
-2. **Use the absolute path** returned by save's provenance (or
-   `stx.path.mk_spath`):
+2. **Use the path** that `save()` returns:
 
    ```python
-   spath = stx.path.mk_spath("results.csv")  # analysis_out/results.csv
-   sio.save(df, spath)
-   df = sio.load(spath)            # ✓ absolute on both sides
+   spath = sio.save(df, "results.csv")  # .../analysis_out/results.csv
+   df = sio.load(spath)                 # ✓
    ```
 
 3. **Stay within `@stx.session`** — every output lives under
@@ -130,13 +128,13 @@ sio.save(fig, ROOT / "_assets" / "01_demo.png")
 ## scitex_io path utilities
 
 ```python
-from scitex_io import path  # or scitex_io._path
+from scitex_io import path
 
 path.split_fpath("data/file.txt")     # → ("data/", "file", ".txt")
 path.find(".", type="f", exp="*.csv") # → list of matching files
 path.find_latest(".", "model", ".pt") # → "model_v003.pt" (latest version)
 path.touch("new_file.txt")            # create or update mtime
-path.find_the_git_root_dir()          # → git repo root
+path.find_the_git_root_dir()          # → git repo root (needs GitPython)
 ```
 
 ## scitex.path (full path toolkit)
@@ -159,13 +157,6 @@ scitex.path.this_path()                  # → Path of calling script
 stx.path.find_file(".", "*.csv")       # recursive, excludes lib/env/build
 stx.path.find_dir(".", "config*")      # find directories
 stx.path.find_git_root()               # git repo root
-```
-
-### Save path creation
-
-```python
-stx.path.mk_spath("results.csv")      # → {script_name}_out/results.csv
-stx.path.mk_spath("fig.png", makedirs=True)
 ```
 
 ### Versioning

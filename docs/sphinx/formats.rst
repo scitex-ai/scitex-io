@@ -18,7 +18,7 @@ Format Table
      - Backend
    * - **Spreadsheet**
      - ``.csv``, ``.tsv``
-     - Yes
+     - Yes (``.tsv``: text only)
      - Yes
      - pandas
    * - **Excel**
@@ -69,7 +69,7 @@ Format Table
    * - **CatBoost**
      - ``.cbm``
      - Yes
-     - No
+     - Yes
      - catboost
    * - **JSON**
      - ``.json``
@@ -83,7 +83,7 @@ Format Table
      - PyYAML
    * - **Text**
      - ``.txt``, ``.md``, ``.log``, ``.event``, ``.py``, ``.sh``
-     - Yes (``.txt``, ``.md``, ``.py``)
+     - Yes (not ``.event``)
      - Yes
      - built-in open()
    * - **PDF**
@@ -99,12 +99,12 @@ Format Table
    * - **Code**
      - ``.css``, ``.js``
      - Yes
-     - No
+     - Yes
      - built-in open()
    * - **Images**
      - ``.png``, ``.jpg``, ``.jpeg``, ``.gif``, ``.tiff``, ``.tif``, ``.svg``
      - Yes
-     - Yes
+     - Yes (not ``.gif``, ``.svg``)
      - PIL / matplotlib
    * - **Video**
      - ``.mp4``
@@ -119,7 +119,7 @@ Format Table
    * - **LaTeX**
      - ``.tex``
      - Yes
-     - No
+     - Yes
      - built-in
    * - **BibTeX**
      - ``.bib``
@@ -130,7 +130,7 @@ Format Table
      - ``.db``
      - No
      - Yes
-     - sqlite3 (stdlib)
+     - scitex-db (``pip install 'scitex-io[db]'``)
    * - **XML**
      - ``.xml``
      - No

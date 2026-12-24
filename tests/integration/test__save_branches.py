@@ -12,10 +12,15 @@ dispatcher edge cases.
 
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
+
+import scitex_io as sio
 
 # ---------------------------------------------------------------------------
 # Path-like input handling (line 165 in _save.py)
@@ -272,3 +277,43 @@ class TestCompoundExt:
         assert os.path.isfile(out)
         back = sio.load(out)
         pd.testing.assert_frame_equal(back, df)
+
+
+# ---------------------------------------------------------------------------
+# Public ``scitex_io.save`` is wrapped by scitex-dev's ``return_as`` decorator;
+# the caller must still be the user's file, not that wrapper.
+# ---------------------------------------------------------------------------
+
+
+def _run_script(tmp_path, body):
+    script = tmp_path / "analysis.py"
+    script.write_text(f"import scitex_io as sio\nepoch = 10\n{body}\n")
+    subprocess.run([sys.executable, str(script)], cwd=tmp_path, check=True)
+
+
+def test_f_string_path_uses_the_callers_variables(tmp_path):
+    # Arrange
+    body = """sio.save({"a": 1}, 'f"run_{epoch}.json"', track=False)"""
+    # Act
+    _run_script(tmp_path, body)
+    # Assert
+    assert (tmp_path / "analysis_out" / "run_10.json").is_file()
+
+
+def test_use_caller_path_false_anchors_to_the_immediate_caller(tmp_path):
+    # Arrange
+    body = """sio.save({"a": 1}, "x.json", use_caller_path=False, track=False)"""
+    # Act
+    _run_script(tmp_path, body)
+    # Assert
+    assert (tmp_path / "analysis_out" / "x.json").is_file()
+
+
+def test_jpeg_saved_by_scitex_io_loads_back(tmp_path):
+    # Arrange
+    image = pytest.importorskip("PIL.Image").new("RGB", (4, 3))
+    sio.save(image, str(tmp_path / "x.jpeg"), verbose=False)
+    # Act
+    loaded = sio.load(str(tmp_path / "x.jpeg"))
+    # Assert
+    assert loaded.size == (4, 3)
