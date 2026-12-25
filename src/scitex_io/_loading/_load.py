@@ -12,12 +12,12 @@ __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
 import contextvars
-import glob
 from pathlib import Path
 from typing import Any, Optional, Union
 
 import scitex_logging as slogging
 
+from .._glob import glob
 from .._registry import get_loader  # noqa: F401
 from ._load_cache import warn_no_cache
 
@@ -141,7 +141,7 @@ def _load_impl(
     # Check if it's a glob pattern
     if _is_glob(lpath):
         # Handle glob pattern
-        matched_files = sorted(glob.glob(lpath))
+        matched_files = glob(lpath)
         if not matched_files:
             raise FileNotFoundError(f"No files found matching pattern: {lpath}")
         # Load all matched files; each re-enters load() and fires its own

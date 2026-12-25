@@ -44,11 +44,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   **Who has to look at old results:** anyone whose YAML files hold a number such as `1e-05` (with an
   exponent and no point), an unquoted `yes`, `no`, `on` or `off` meant as text, or a time such as
   `12:30`. The files are right; what was read from them was not.
+- **Names and data did not belong together, since 0.1.0:** `glob("f*.csv")` gives f1, f2, f10, but
+  `load("f*.csv")` gave the data in the order f1, f10, f2. Now `load` uses `glob`, so the order and
+  the files are the same, also for `**`, which `load` took for a single `*`.
+  **Who has to look at old results:** anyone who paired the two, as in `zip(glob(p), load(p))`, or
+  counted on natural order from `load`, with files numbered without leading zeros past 9.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
   is then true for `no` as well. One warning per file names line, key and word; write `true` or
   `false`. `load_configs` refuses text for `IS_DEBUG`. There is no setting for the old way.
+- `load` with a pattern returns the files in natural order (1, 2, 10), no longer in text order.
 - YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
   text), `12:30` is text (was 750), and a file that has the same key
   twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around

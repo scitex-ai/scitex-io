@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from scitex_io import load
+from scitex_io import glob, load
 
 
 def test_load_csv_list_out_a_1_2_3(tmp_path):
@@ -250,6 +250,28 @@ def test_load_glob_sorted_out_1_2(tmp_path):
     # Assert
     # Assert
     assert sorted(out) == [1, 2]
+
+
+def test_load_with_a_pattern_has_the_order_of_glob(tmp_path):
+    # Arrange
+    for i in (1, 2, 10):
+        (tmp_path / f"f{i}.json").write_text(str(i))
+    pattern = str(tmp_path / "f*.json")
+    # Act
+    pairs = [(os.path.basename(p), v) for p, v in zip(glob(pattern), load(pattern))]
+    # Assert
+    assert pairs == [("f1.json", 1), ("f2.json", 2), ("f10.json", 10)]
+
+
+def test_load_with_two_stars_finds_the_files_of_glob(tmp_path):
+    # Arrange
+    (tmp_path / "a" / "b").mkdir(parents=True)
+    (tmp_path / "f1.json").write_text("1")
+    (tmp_path / "a" / "b" / "f2.json").write_text("2")
+    # Act
+    loaded = load(str(tmp_path / "**" / "*.json"))
+    # Assert
+    assert sorted(loaded) == [1, 2]
 
 
 def test_load_glob_no_match(tmp_path):
