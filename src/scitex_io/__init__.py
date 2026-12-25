@@ -123,6 +123,7 @@ _LAZY_ATTRS: dict[str, str] = {
     "read_cells": "._load_modules._cells",
     "Cell": "._load_modules._cells",
     "load_configs": "._loading",
+    "list_reading_changes": "._loading._reading_changes",
     "glob": "._glob",
     "parse_glob": "._glob",
     "reload": "._reload",

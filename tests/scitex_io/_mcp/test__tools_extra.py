@@ -571,6 +571,26 @@ def test_io_has_zarr_key_missing_store_has_success_field(tmp_path):
     assert "success" in r
 
 
+# ---------- io_list_reading_changes ----------
+
+
+def test_io_list_reading_changes_lists_a_change(tmp_path):
+    # Arrange
+    (tmp_path / "a.yaml").write_text("group: no\n")
+    # Act
+    r = _tools_extra.io_list_reading_changes(str(tmp_path))
+    # Assert
+    assert [c["place"] for c in r["changes"]] == ["key group"]
+
+
+def test_io_list_reading_changes_missing_folder_is_no_success(tmp_path):
+    # Arrange
+    # Act
+    r = _tools_extra.io_list_reading_changes(str(tmp_path / "nothing"))
+    # Assert
+    assert r["success"] is False
+
+
 # ---------- io_json2md ----------
 
 

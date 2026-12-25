@@ -417,6 +417,7 @@ embed_metadata("fig.png", d) # Embed provenance into figure
 scitex-io show-info                     # registered formats and registry status
 scitex-io load-configs                  # load and display ./config/*.yaml
 scitex-io load-configs -d ./my-config --json
+scitex-io list-reading-changes ./data   # what is read differently since 0.12.0
 scitex-io list-python-apis -vv          # Python APIs with signatures
 scitex-io --help-recursive              # every command
 ```
