@@ -37,8 +37,22 @@ versions follow [Semantic Versioning](https://semver.org/).
   one, so a save that failed also lost the earlier data. Now a save that fails because something
   cannot be stored leaves the file exactly as it was, with or without `key`. The old file
   stays in place until the new one is whole; until then both need disk space.
+- **YAML did not give back what was saved, since 0.1.0:** files are written by YAML 1.2 and were read
+  by YAML 1.1. `1e-05` and `1e+20` came back as text, `"NO"` as `False`, `"12:30"` as 750 and a key
+  `"on"` as `True`, in `load`, `load_configs` and `CONFIG` alike. Now they are read by YAML 1.2, with
+  the library that writes them.
+  **Who has to look at old results:** anyone whose YAML files hold a number such as `1e-05` (with an
+  exponent and no point), an unquoted `yes`, `no`, `on` or `off` meant as text, or a time such as
+  `12:30`. The files are right; what was read from them was not.
 
 ### Changed
+- **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
+  is then true for `no` as well. One warning per file names line, key and word; write `true` or
+  `false`. `load_configs` refuses text for `IS_DEBUG`. There is no setting for the old way.
+- YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
+  text), `12:30` is text (was 750), and a file that has the same key
+  twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around
+  the text `yes`, `no`, `on` and `off`, so that YAML 1.1 readers get it right too.
 - **`load` has no cache any more:** it reads the file every time. A cache that is safe has to hand
   out copies, and a copy takes as long as reading: for a 100 MB `.npy` file already in the memory of
   the system, a load from the copying cache took 512 ms and `numpy.load` 447 ms on a busy machine

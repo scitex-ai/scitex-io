@@ -115,6 +115,17 @@ def _normalize_to_upper(d, file=None, path="CONFIG"):
     return d
 
 
+def _read_debug_flag(path):
+    """Return ``IS_DEBUG`` of the file; refuse text, which would count as true."""
+    flag = load(path).get("IS_DEBUG")
+    if isinstance(flag, str):
+        raise ConfigLoadError(
+            f"load_configs: IS_DEBUG is the text {flag!r} in {path}; "
+            "write true or false."
+        )
+    return flag
+
+
 def load_configs(
     IS_DEBUG=None,
     show=False,
@@ -237,7 +248,7 @@ def load_configs(
             or os.getenv("CI") == "True"
             or (
                 os.path.exists(debug_config_path)
-                and load(debug_config_path).get("IS_DEBUG")
+                and _read_debug_flag(debug_config_path)
             )
         )
     except (ConfigLoadError, ValueError):

@@ -1,15 +1,52 @@
-from __future__ import annotations
-# Smoke test (TODO: real coverage).
-def test_placeholder_true_case():
-    # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert True
+"""What is saved to YAML comes back from load."""
 
-# Add your tests here
+import pytest
+import yaml
+
+import scitex_io as sio
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"lr": 1e-05, "big": 1e20},
+        {"country": "NO", "answer": "yes"},
+        {"t": "12:30", "long": "1:30:00"},
+        {"on": 1, "Off": 2},
+        {"flag": True, "none": None, "text": "true"},
+        ["no", ["off"]],
+    ],
+    ids=["numbers", "words", "times", "keys", "types", "list"],
+)
+def test_saved_yaml_comes_back(tmp_path, data):
+    # Arrange
+    path = str(tmp_path / "c.yaml")
+    sio.save(data, path, verbose=False)
+    # Act
+    loaded = sio.load(path)
+    # Assert
+    assert loaded == data
+
+
+def test_loading_a_saved_file_gives_no_warning(tmp_path, recwarn):
+    # Arrange
+    path = str(tmp_path / "c.yaml")
+    sio.save({"country": "NO", "on": ["off"]}, path, verbose=False)
+    # Act
+    sio.load(path)
+    # Assert
+    assert [str(w.message) for w in recwarn if "c.yaml" in str(w.message)] == []
+
+
+def test_words_are_quoted_for_yaml_1_1_readers(tmp_path):
+    # Arrange
+    path = tmp_path / "c.yaml"
+    sio.save({"country": "NO"}, str(path), verbose=False)
+    # Act
+    loaded = yaml.safe_load(path.read_text())
+    # Assert
+    assert loaded == {"country": "NO"}
+
 
 if __name__ == "__main__":
     import os

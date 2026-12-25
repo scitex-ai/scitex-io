@@ -5,6 +5,9 @@
 
 from pathlib import Path
 from ruamel.yaml import YAML
+from ruamel.yaml.scalarstring import SingleQuotedScalarString
+
+from .._load_modules._yaml import OLD_BOOLEANS
 
 
 def _convert_paths_to_strings(obj):
@@ -23,12 +26,18 @@ def _convert_paths_to_strings(obj):
     """
     if isinstance(obj, Path):
         return str(obj)
+    elif isinstance(obj, str) and obj.lower() in OLD_BOOLEANS:
+        # Without quotes, YAML 1.1 readers take these words for true / false.
+        return SingleQuotedScalarString(obj)
     elif hasattr(obj, 'to_dict') and callable(getattr(obj, 'to_dict')):
         # Handle DotDict or similar objects with to_dict() method
         dict_obj = obj.to_dict()
         return _convert_paths_to_strings(dict_obj)
     elif isinstance(obj, dict):
-        return {key: _convert_paths_to_strings(value) for key, value in obj.items()}
+        return {
+            _convert_paths_to_strings(key): _convert_paths_to_strings(value)
+            for key, value in obj.items()
+        }
     elif isinstance(obj, (list, tuple)):
         converted_list = [_convert_paths_to_strings(item) for item in obj]
         return tuple(converted_list) if isinstance(obj, tuple) else converted_list
