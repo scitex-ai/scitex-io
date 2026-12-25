@@ -8,6 +8,7 @@ __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
+import re
 import warnings
 
 # # UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8a in position 30173: invalid start byte
@@ -136,10 +137,10 @@ def _looks_japanese(text):
     Western text can be valid Shift-JIS, but then gives single kanji between
     ASCII letters; EUC-JP read as Shift-JIS gives half-width katakana.
     """
-    wide = [ord(c) > 127 for c in text]
-    half_width = sum("\uff61" <= c <= "\uff9f" for c in text)
-    in_a_row = sum(a and b for a, b in zip(wide, wide[1:]))
-    return 2 * half_width <= sum(wide) and 2 * in_a_row >= sum(wide)
+    runs = re.findall(r"[^\x00-\x7f]+", text)
+    n_wide = sum(len(run) for run in runs)
+    n_half_width = len(re.findall("[\uff61-\uff9f]", text))
+    return n_wide >= 2 * len(runs) and n_wide >= 2 * n_half_width
 
 
 # def _check_encoding(file_path):
