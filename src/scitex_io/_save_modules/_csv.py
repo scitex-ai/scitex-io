@@ -13,6 +13,13 @@ def is_plain_index(index):
     return index.nlevels == 1 and index.equals(pd.RangeIndex(len(index)))
 
 
+def refuse_same_names(names, what):
+    """Raise if two of ``names`` are equal; a mapping would keep only the last."""
+    if not names.is_unique:
+        same = list(names[names.duplicated()].unique())
+        raise ValueError(f"Cannot save a table with {what} of the same name: {same}")
+
+
 def _is_array(x):
     return isinstance(x, np.ndarray) and x.ndim > 0
 

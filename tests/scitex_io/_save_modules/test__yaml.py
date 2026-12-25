@@ -1,5 +1,6 @@
 """What is saved to YAML comes back from load."""
 
+import pandas as pd
 import pytest
 import yaml
 
@@ -46,6 +47,24 @@ def test_words_are_quoted_for_yaml_1_1_readers(tmp_path):
     loaded = yaml.safe_load(path.read_text())
     # Assert
     assert loaded == {"country": "NO"}
+
+
+def test_two_columns_of_the_same_name_raise(tmp_path):
+    # Arrange
+    table = pd.DataFrame([[1, 2]], columns=["a", "a"])
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="same name"):
+        sio.save(table, str(tmp_path / "d.yaml"), verbose=False)
+
+
+def test_two_rows_of_the_same_name_raise(tmp_path):
+    # Arrange
+    table = pd.DataFrame({"a": [1, 2]}, index=["x", "x"])
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="same name"):
+        sio.save(table, str(tmp_path / "d.yaml"), verbose=False)
 
 
 if __name__ == "__main__":

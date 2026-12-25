@@ -6,7 +6,7 @@
 import json
 from typing import Any
 
-from ._csv import is_plain_index
+from ._csv import is_plain_index, refuse_same_names
 
 
 _JSON_TYPES = (str, int, float, bool, type(None))
@@ -43,6 +43,7 @@ def _convert_to_serializable(obj: Any) -> Any:
 
     # Handle pandas DataFrame
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DataFrame':
+        refuse_same_names(obj.columns, "columns")
         columns = {}
         if not is_plain_index(obj.index):
             names = obj.index.to_frame(index=False, name=_index_titles(obj))

@@ -8,6 +8,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
 from .._load_modules._yaml import OLD_BOOLEANS
+from ._csv import refuse_same_names
 
 
 def _convert_paths_to_strings(obj):
@@ -31,6 +32,10 @@ def _convert_paths_to_strings(obj):
         return SingleQuotedScalarString(obj)
     elif hasattr(obj, 'to_dict') and callable(getattr(obj, 'to_dict')):
         # Handle DotDict or similar objects with to_dict() method
+        if obj.__class__.__name__ == "DataFrame":
+            refuse_same_names(obj.columns, "columns")
+        if obj.__class__.__name__ in ("DataFrame", "Series"):
+            refuse_same_names(obj.index, "rows")
         dict_obj = obj.to_dict()
         return _convert_paths_to_strings(dict_obj)
     elif isinstance(obj, dict):

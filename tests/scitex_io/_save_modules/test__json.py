@@ -35,6 +35,15 @@ def test_plain_row_numbers_are_not_written_to_json(tmp_path):
     assert sio.load(path) == {"m": [5, 6]}
 
 
+def test_two_columns_of_the_same_name_raise(tmp_path):
+    # Arrange
+    table = pd.DataFrame([[1, 2]], columns=["a", "a"])
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="same name"):
+        sio.save(table, str(tmp_path / "d.json"), verbose=False)
+
+
 if __name__ == "__main__":
     import os
 

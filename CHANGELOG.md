@@ -68,6 +68,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   index is written, unless it is a plain 0, 1, 2, ...; then the file is as before.
   **Who has to look at old files:** anyone who saved a table with names in its index. The names are not
   in the file.
+- **Columns were lost, since 0.1.0:** of two columns with the same name only the later one was saved to
+  JSON and YAML; in YAML also only the later one of two rows with the same name. Now this raises
+  `ValueError`. **Who has to look at old files:** anyone who saved such a table; the earlier column is
+  not in the file.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
