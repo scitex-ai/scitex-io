@@ -160,7 +160,7 @@ def validate_figure_json(fig_json: Dict[str, Any]) -> bool:
     >>> validate_figure_json(fig_json)
     True
     """
-    from ..utils import validate_axes_layout, validate_json_structure
+    from .._utils import validate_axes_layout, validate_json_structure
 
     # Step 1: Validate basic JSON structure
     validate_json_structure(fig_json)

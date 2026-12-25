@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A function whose optional library is not installed (`compress_hdf5`, `migrate_h5_to_zarr`,
   ... without `h5py`) was `None`, and calling it said `'NoneType' object is not callable`.
   Now the call says which library is missing.
+- Figure bundles: a composite figure with embedded figures, the traces of line, bar and scatter plots, and
+  `validate_figure_json` stopped with `ModuleNotFoundError`; they imported from modules' former places.
 
 ### Changed
 - The tests of a release run on GitHub's machines, with the same driver and private PostgreSQL

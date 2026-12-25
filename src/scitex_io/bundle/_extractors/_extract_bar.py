@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     except ImportError:  # optional: pip install scitex-io[scientific]
         Axes = None
 
-    from ..._fig._dataclasses import TraceEncoding
+    from ..kinds._plot._dataclasses import TraceEncoding
 
 
 def _is_valid_bar(rect, xlim, ylim, axes_width, axes_height) -> bool:
@@ -119,7 +119,7 @@ def build_bar_traces(ax: "Axes", ax_idx: int) -> List["TraceEncoding"]:
     Returns:
         List of TraceEncoding objects
     """
-    from ..._fig._dataclasses import ChannelEncoding, TraceEncoding
+    from ..kinds._plot._dataclasses import ChannelEncoding, TraceEncoding
 
     traces = []
     bar_count = count_valid_bars(ax)

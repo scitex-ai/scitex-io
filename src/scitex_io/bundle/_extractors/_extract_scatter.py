@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     except ImportError:  # optional: pip install scitex-io[scientific]
         Axes = None
 
-    from ..._fig._dataclasses import TraceEncoding
+    from ..kinds._plot._dataclasses import TraceEncoding
 
 
 def extract_scatter_data(ax: "Axes", ax_idx: int) -> Dict[str, np.ndarray]:
@@ -63,7 +63,7 @@ def build_scatter_traces(ax: "Axes", ax_idx: int) -> List["TraceEncoding"]:
     except ImportError:  # optional: pip install scitex-io[all]
         PathCollection = None
 
-    from ..._fig._dataclasses import ChannelEncoding, TraceEncoding
+    from ..kinds._plot._dataclasses import ChannelEncoding, TraceEncoding
 
     traces = []
     scatter_idx = 0
