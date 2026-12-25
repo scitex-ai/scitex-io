@@ -45,6 +45,11 @@ if TYPE_CHECKING:
     from scitex_stats._dataclasses import Stats
 
 
+def writes_stats(spec: Optional["Spec"], stats: Optional["Stats"]) -> bool:
+    """Whether saving writes payload/stats.json."""
+    return bool(stats and (stats.analyses or (spec and spec.kind == "stats")))
+
+
 def save_bundle_components(
     path: Path,
     spec: Optional["Spec"] = None,
@@ -98,7 +103,7 @@ def save_bundle_components(
         files["canonical/data_info.json"] = data_info.to_json()
 
     # payload/ - Data files (for leaf kinds)
-    if stats and (stats.analyses or (spec and spec.kind == "stats")):
+    if writes_stats(spec, stats):
         files["payload/stats.json"] = stats.to_json()
 
     if spec:

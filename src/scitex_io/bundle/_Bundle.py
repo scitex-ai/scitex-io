@@ -13,6 +13,7 @@ Structure (identical for all kinds):
 
 import uuid
 import warnings
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
@@ -28,6 +29,7 @@ from ._saver import (
     compute_theme_hash,
     save_bundle_components,
     save_render_outputs,
+    writes_stats,
 )
 from .kinds._plot import Encoding, Theme
 
@@ -61,6 +63,11 @@ if TYPE_CHECKING:
         from matplotlib.figure import Figure as MplFigure
     except ImportError:  # optional: pip install scitex-io[scientific]
         MplFigure = None
+
+
+SPEC_FILES = ("canonical/spec.json", "spec.json", "node.json")
+# Bundles of older versions hold their payload in data/ and stats/
+PAYLOAD_FOLDERS = ("payload/", "data/", "stats/")
 
 
 def _new_figure(size_mm: Dict[str, float]):
@@ -117,6 +124,10 @@ class Bundle:
         self._data_info: Optional[DataInfo] = None
         self._dirty = False
         self._storage: Optional[Storage] = None
+        # Payload files of the bundle that was at this path before create=True
+        self._older_id: Optional[str] = None
+        self._older_files: Dict[str, tuple] = {}
+        self._replaces_older = False  # True until the first save
 
         # Handle legacy node_type parameter
         if node_type is not None:
@@ -263,6 +274,54 @@ class Bundle:
         self._theme = Theme()
         self._stats = Stats()
         self._dirty = True
+        self._remember_older_files()
+
+    def _remember_older_files(self) -> None:
+        """Note the payload files of a bundle that is at this path already."""
+        try:
+            names = self.storage.list()
+            specs = [n for n in SPEC_FILES if n in names]
+            if not specs:
+                return  # no bundle: the files were put there for this one
+            self._replaces_older = True
+            self._older_files = {
+                n: self.storage.state(n)
+                for n in names
+                if n.startswith(PAYLOAD_FOLDERS) and not n.endswith(".keep")
+            }
+            self._older_id = self.storage.read_json(specs[0]).get("id")
+        except (OSError, ValueError, AttributeError, zipfile.BadZipFile):
+            pass  # not readable as a bundle: its id stays unknown
+
+    def _left_over(self) -> List[str]:
+        """Payload files of the older bundle that were not written since."""
+        if self._spec and self._spec.id == self._older_id:
+            self._older_files = {}
+        self._older_files = {
+            n: state
+            for n, state in self._older_files.items()
+            if n not in self.storage.written
+            and self.storage.exists(n)
+            and self.storage.state(n) == state
+        }
+        return sorted(self._older_files)
+
+    def _warn_of_left_over(self) -> List[str]:
+        """Name these files in a warning at the caller's caller."""
+        left = self._left_over()
+        if left:
+            warnings.warn(
+                f"{self._path} still holds files of the bundle that was there "
+                f"before: {', '.join(left)}. They are not data of the new one: "
+                "write them again or delete them.",
+                UserWarning,
+                stacklevel=3,
+            )
+        return left
+
+    def _holds(self, name: str) -> bool:
+        """Whether this file is there and belongs to this bundle."""
+        return self.storage.exists(name) and name not in self._left_over()
 
     def _load(self):
         """Load existing bundle."""
@@ -450,7 +509,7 @@ class Bundle:
 
         # Try new path first, then legacy
         for path in ["payload/data.csv", "data/data.csv"]:
-            if self.storage.exists(path):
+            if self._holds(path):
                 csv_bytes = self.storage.read(path)
                 # Handle empty CSV files
                 if not csv_bytes.strip():
@@ -528,7 +587,7 @@ class Bundle:
         # Try to find image in payload
         for ext in ["png", "jpg", "jpeg", "gif", "bmp"]:
             path = f"payload/image.{ext}"
-            if self.storage.exists(path):
+            if self._holds(path):
                 from io import BytesIO
 
                 try:
@@ -559,6 +618,8 @@ class Bundle:
         # Check if bundle path exists
         if not self._path.exists():
             return errors, warnings  # Can't validate non-existent bundle
+        if self._replaces_older:
+            return errors, warnings  # It is of the older bundle; save() replaces it
 
         # No error without one: the spec names the kind too, and save() writes
         # it. Bundles saved up to 0.15.0 have none.
@@ -644,8 +705,8 @@ class Bundle:
                     "payload/stats.json": "stats/stats.json",
                 }
                 legacy_path = legacy_paths.get(required_file)
-                if not self.storage.exists(required_file):
-                    if not legacy_path or not self.storage.exists(legacy_path):
+                if not self._holds(required_file):
+                    if not legacy_path or not self._holds(legacy_path):
                         missing.append(required_file)
 
         # NOTE: For composite kinds, do NOT validate payload/ emptiness by listing files.
@@ -677,10 +738,7 @@ class Bundle:
 
     def _refuse_another_bundle(self, target: Storage, own: Dict[str, bytes]) -> None:
         """Raise if files of another bundle in ``target`` would mix with ``own``."""
-        specs = [
-            target.read_json(name)
-            for name in ("canonical/spec.json", "spec.json", "node.json")
-        ]
+        specs = [target.read_json(name) for name in SPEC_FILES]
         another = any(
             s.get("id", self._spec.id) != self._spec.id
             for s in specs
@@ -713,6 +771,9 @@ class Bundle:
         ``validate()`` calls it an error, and so does a ``validation_level``
         other than "schema".
 
+        If another bundle was at this path, its payload files stay there. A
+        warning names those that were not written for this bundle.
+
         Args:
             path: Save here from now on; the files of the bundle are copied.
                     Refused with FileExistsError if another bundle is there.
@@ -737,10 +798,21 @@ class Bundle:
                     stacklevel=2,
                 )
 
+        if writes_stats(self._spec, self._stats):
+            self._older_files.pop("payload/stats.json", None)
+        left = self._warn_of_left_over()
+        older_pictures = self._replaces_older and (
+            "artifacts/cache/render_manifest.json" not in self.storage.written
+        )
+
         copied = {}
         if path and Path(path).resolve() != self._path.resolve():
             if self._path.exists():
-                copied = {n: self.storage.read(n) for n in self.storage.list()}
+                copied = {
+                    n: self.storage.read(n)
+                    for n in self.storage.list()
+                    if n not in left
+                }
             self._refuse_another_bundle(get_storage(path), copied)
 
         # Update modified timestamp
@@ -758,7 +830,10 @@ class Bundle:
             render=render,
             copied=copied,
         )
+        self._replaces_older = False
         if path:
+            if Path(path).resolve() != self._path.resolve():
+                self._older_files = {}  # they stay at the first path
             self._path = Path(path)
             self._is_zip = self._path.suffix == ".zip"
             self._storage = None  # Reset storage
@@ -775,7 +850,7 @@ class Bundle:
                 )
                 render = False
 
-        if render and self._has_pictures_of_a_figure():
+        if render and not older_pictures and self._has_pictures_of_a_figure():
             warnings.warn(
                 f"{self._path} keeps the pictures of the figure it was made from. "
                 "To draw them from its data, delete artifacts/ first.",

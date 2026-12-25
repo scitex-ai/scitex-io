@@ -347,4 +347,218 @@ def test_load_names_bundle_for_a_folder_only_bundle_can_open(tmp_path):
         load(path)
 
 
+def _messages(action):
+    """The warnings of ``action`` for the user, as one text."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        action()
+    return "\n".join(
+        str(w.message) for w in caught if w.category is UserWarning
+    )
+
+
+def _write_past_the_bundle(path):
+    """Write the table as a script does that does not use ``bundle.storage``."""
+    if path.suffix == ".zip":
+        get_storage(path).write("payload/table.csv", b"x,y\n5,6\n")
+    else:
+        pd.DataFrame({"x": [1, 3], "y": [2, 4]}).to_csv(
+            path / "payload" / "table.csv", index=False
+        )
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_new_table_does_not_take_the_data_of_an_older_bundle(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    bundle = Bundle(path, create=True, kind="table")
+    # Act
+    errors = bundle.validate().errors
+    # Assert
+    assert errors == ["Missing required payload file: payload/table.csv"]
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_new_table_over_an_older_one_is_saved_without_data(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    bundle = Bundle(path, create=True, kind="table")
+    # Act
+    said = _messages(bundle.save)
+    # Assert
+    assert "without data: payload/table.csv is missing" in said
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_strict_saving_refuses_the_data_of_an_older_bundle(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    # Act
+    save = Bundle(path, create=True, kind="table").save
+    # Assert
+    with pytest.raises(ValidationError, match="payload/table.csv"):
+        save(validation_level="strict")
+
+
+@pytest.mark.parametrize("settings", [{}, {"validate": False, "render": False}])
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_each_file_of_the_older_bundle_is_named(tmp_path, suffix, settings):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    old = _new(path, "table", tmp_path)
+    old.storage.write("payload/notes.csv", b"old\n")
+    old.save()
+    bundle = _new(path, "plot", tmp_path)
+    # Act
+    said = _messages(lambda: bundle.save(**settings))
+    # Assert
+    assert "before: payload/notes.csv, payload/table.csv. They" in said
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_files_of_the_older_bundle_are_not_deleted(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    bundle = Bundle(path, create=True, kind="plot")
+    # Act
+    _messages(bundle.save)
+    # Assert
+    assert _files(path)["payload/table.csv"] == TABLE
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_files_of_the_older_bundle_are_named_until_written(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    bundle = Bundle(path, create=True, kind="table")
+    said = [_messages(bundle.save), _messages(lambda: bundle.save(path))]
+    bundle.storage.write("payload/table.csv", TABLE)
+    # Act
+    said.append(_messages(bundle.save))
+    # Assert
+    assert ["still holds" in s for s in said] == [True, True, False]
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_files_of_the_older_bundle_do_not_go_to_another_path(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    bundle = Bundle(path, create=True, kind="table")
+    # Act
+    _messages(lambda: bundle.save(tmp_path / f"other{suffix}"))
+    # Assert
+    assert "payload/table.csv" not in _files(tmp_path / f"other{suffix}")
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_bundle_of_another_kind_can_take_the_place_of_an_older_one(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    # Act
+    _messages(_new(path, "plot", tmp_path).save)
+    # Assert
+    assert Bundle(path).validate("strict").errors == []
+
+
+def test_new_plot_does_not_keep_the_picture_of_an_older_figure(tmp_path):
+    # Arrange
+    fig, _ = plt.subplots()
+    from_matplotlib(fig, tmp_path / "p")
+    plt.close(fig)
+    picture = _files(tmp_path / "p")["artifacts/exports/figure.png"]
+    # Act
+    _new(tmp_path / "p", "plot", tmp_path).save()
+    # Assert
+    assert _files(tmp_path / "p")["artifacts/exports/figure.png"] != picture
+
+
+def test_new_plot_is_not_drawn_from_older_data(tmp_path):
+    # Arrange
+    old = _new(tmp_path / "p", "plot", tmp_path)
+    old.save()
+    # Act
+    bundle = Bundle(tmp_path / "p", create=True, kind="plot")
+    # Assert
+    assert bundle._load_payload_data() is None
+
+
+def test_new_plot_of_a_figure_without_data_names_the_older_file(tmp_path):
+    # Arrange
+    _new(tmp_path / "p", "plot", tmp_path).save()
+    fig, _ = plt.subplots()
+    # Act
+    said = _messages(lambda: from_matplotlib(fig, tmp_path / "p"))
+    plt.close(fig)
+    # Assert
+    assert "before: payload/data.csv. They" in said
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_script_run_twice_is_silent(tmp_path, kind, suffix):
+    # Arrange
+    path = tmp_path / f"twice{suffix}"
+    _new(path, kind, tmp_path).save()
+    # Act
+    said = _messages(lambda: _new(path, kind, tmp_path).save())
+    # Assert
+    assert said == ""
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_table_written_past_the_bundle_counts_as_written(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    bundle = Bundle(path, create=True, kind="table")
+    _write_past_the_bundle(path)
+    # Act
+    said = _messages(bundle.save)
+    # Assert
+    assert said == ""
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_data_put_there_before_the_first_bundle_counts(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    get_storage(path).write("payload/table.csv", TABLE)
+    # Act
+    said = _messages(Bundle(path, create=True, kind="table").save)
+    # Assert
+    assert said == ""
+
+
+@pytest.mark.parametrize("as_zip", [False, True], ids=["folder", "zip"])
+def test_save_stats_run_twice_is_silent(tmp_path, as_zip):
+    # Arrange
+    stats = pytest.importorskip("scitex_stats", minversion="1.6.0")
+    found = [{"method": "t-test", "p_value": 0.01}]
+    stats.save_stats(found, tmp_path / "s", as_zip=as_zip)
+    # Act
+    said = _messages(
+        lambda: stats.save_stats(found, tmp_path / "s", as_zip=as_zip)
+    )
+    # Assert
+    assert said == ""
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_unreadable_older_spec_still_lets_the_new_bundle_be_made(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"t{suffix}"
+    _new(path, "table", tmp_path).save()
+    get_storage(path).write("canonical/spec.json", b"{")
+    # Act
+    said = _messages(Bundle(path, create=True, kind="table").save)
+    # Assert
+    assert "before: payload/table.csv. They" in said
+
 # EOF
