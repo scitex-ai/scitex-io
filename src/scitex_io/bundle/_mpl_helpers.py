@@ -470,7 +470,7 @@ def from_matplotlib(
 
     save_bundle_components(
         path,
-        node=bundle._node,
+        spec=bundle._spec,
         encoding=bundle._encoding,
         theme=bundle._theme,
         render=False,

@@ -452,6 +452,14 @@ def load(path: Union[str, Path], in_memory: bool = True) -> Dict[str, Any]:
     else:
         bundle_dir = p
 
+    # Bundle.save() writes another layout, which the loaders below do not know
+    if bundle_type not in (BundleType.FIGURE, BundleType.PLOT):
+        if (bundle_dir / "canonical" / "spec.json").exists():
+            raise BundleNotFoundError(
+                f"{path} was saved by Bundle. Open it with "
+                "scitex_io.bundle.Bundle(path)."
+            )
+
     # Delegate to domain-specific loaders
     if bundle_type == BundleType.FIGURE:
         from scitex_io.bundle.kinds._figure import load_figure_bundle
