@@ -423,7 +423,7 @@ __all__ = [
     "load_schema",
     # Level 1: Schema
     "validate_schema",
-    "validate_node",
+    "validate_spec",
     "validate_encoding",
     "validate_theme",
     "validate_stats",

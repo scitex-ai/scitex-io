@@ -45,6 +45,15 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 | `.json` | dict | dict | JSON |
 | `.xml` | dict | — | XML |
 
+A pandas Series is saved to `.json` as the list of its values. When its row names are more than
+0, 1, 2, ... (after `value_counts()`, `groupby(...)` or a filter), `save` warns that the file does not
+hold them. Keep them with one of:
+
+```python
+sio.save(series.to_frame(), "counts.json")  # {"index": [...], "count": [...]}
+sio.save(series.to_dict(), "counts.json")   # {"ctrl": 3, "drug": 1}
+```
+
 ## Serialization
 
 | Extension | Load | Save | Notes |

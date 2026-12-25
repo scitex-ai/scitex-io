@@ -49,8 +49,8 @@ def load_bundle_components(
     from .kinds._plot._dataclasses import Encoding, Theme
     try:
         from scitex_stats._dataclasses import Stats
-    except ImportError:  # optional: pip install scitex-io[dev]
-        Stats = None
+    except ImportError:  # optional: pip install scitex-io[stats]
+        from ._Bundle import Stats  # says so when statistics are read
 
     storage = get_storage(path)
 
