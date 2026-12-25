@@ -166,7 +166,7 @@ def save_excel(obj, spath, style=True, **kwargs):
         (p-values colored by significance level). Set to False to disable styling.
     **kwargs
         Additional keyword arguments passed to pandas.DataFrame.to_excel().
-        ``index`` is True by default unless the index is a plain 0, 1, 2, ...
+        ``index`` is True by default unless the index only counts the rows.
 
     Raises
     ------

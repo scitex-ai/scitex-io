@@ -166,7 +166,6 @@ import pickle
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
 
 from scitex_io._save_modules._csv import _save_csv

@@ -7,10 +7,16 @@ import numpy as np
 
 
 def is_plain_index(index):
-    """Whether ``index`` only counts the rows: 0, 1, 2, ..."""
+    """Whether ``index`` only counts the rows: 0, 1, 2, ... without a title."""
     import pandas as pd
 
-    return index.nlevels == 1 and index.equals(pd.RangeIndex(len(index)))
+    if index.nlevels > 1 or index.name is not None:
+        return False
+    if len(index) == 0:
+        return True
+    # False, True equals 0, 1 but does not count.
+    counts = pd.api.types.infer_dtype(index) == "integer"
+    return counts and index.equals(pd.RangeIndex(len(index)))
 
 
 def refuse_same_names(names, what):
@@ -51,7 +57,7 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
         Path where the CSV file will be saved.
     **kwargs : dict
         Additional keyword arguments to pass to the pandas to_csv method.
-        ``index`` is True by default unless the index is a plain 0, 1, 2, ...
+        ``index`` is True by default unless the index only counts the rows.
 
     Returns
     -------

@@ -8,23 +8,27 @@ from typing import Any
 
 from ._csv import is_plain_index, refuse_same_names
 
-
 _JSON_TYPES = (str, int, float, bool, type(None))
 
 
-def _index_titles(table):
-    """Titles for the columns with row names, as ``reset_index`` gives them."""
-    names = table.index.names
-    if len(names) == 1:
-        titles = ["index" if names[0] is None else names[0]]
-    else:
-        titles = [f"level_{i}" if n is None else n for i, n in enumerate(names)]
-    taken = [title for title in titles if title in table.columns]
-    if taken:
-        raise ValueError(
-            f"Cannot save to JSON: {taken} are titles of row names and of columns."
-        )
-    return titles if len(titles) > 1 else titles[0]
+def _row_names(table):
+    """The row names of a table, one list a level, titled as by ``reset_index``."""
+    index = table.index
+    titles = [f"level_{i}" if n is None else n for i, n in enumerate(index.names)]
+    if index.nlevels == 1 and index.name is None and "index" not in table.columns:
+        titles = ["index"]
+    names = {}
+    for i, title in enumerate(titles):
+        values = index.get_level_values(i).tolist()
+        if title in table.columns and table[title].tolist() == values:
+            continue
+        if title in names or title in table.columns:
+            raise ValueError(
+                f"Cannot save to JSON: {title!r} is the title of row names and of "
+                "something else in the table."
+            )
+        names[title] = [x if isinstance(x, _JSON_TYPES) else str(x) for x in values]
+    return names
 
 
 def _convert_to_serializable(obj: Any) -> Any:
@@ -44,14 +48,8 @@ def _convert_to_serializable(obj: Any) -> Any:
     # Handle pandas DataFrame
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DataFrame':
         refuse_same_names(obj.columns, "columns")
-        columns = {}
-        if not is_plain_index(obj.index):
-            names = obj.index.to_frame(index=False, name=_index_titles(obj))
-            columns = {
-                title: [x if isinstance(x, _JSON_TYPES) else str(x) for x in values]
-                for title, values in names.to_dict("list").items()
-            }
-        return {**columns, **obj.to_dict("list")}
+        names = {} if is_plain_index(obj.index) else _row_names(obj)
+        return {**names, **obj.to_dict("list")}
 
     # Handle numpy arrays
     if hasattr(obj, 'tolist'):

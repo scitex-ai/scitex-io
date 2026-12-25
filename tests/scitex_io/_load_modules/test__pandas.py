@@ -65,9 +65,10 @@ def test_load_csv_unnamed_index_column_removed():
         {"A": [1, 2], "Unnamed: 1": [4, 5]},
         {"Unnamed: 0": ["ctrl", "drug"], "m": [1, 2]},
         {"Unnamed: 0": [0, 2], "m": [1, 2]},
+        {"Unnamed: 0": [False, True], "m": [1, 2]},
         {"a": [1, 2], "Unnamed: 0": [0, 1]},
     ],
-    ids=["begins with", "second", "names", "numbers", "not first"],
+    ids=["begins with", "second", "names", "numbers", "true or false", "not first"],
 )
 def test_load_csv_keeps_columns_that_are_no_row_numbers(tmp_path, table):
     # Arrange

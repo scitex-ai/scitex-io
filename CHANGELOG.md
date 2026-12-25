@@ -65,7 +65,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `...`. The values that are left out are not in the file.
 - **Row names were left out, since 0.1.0:** saving a table to `.csv`, Excel or `.json` dropped its index
   without a word, so the result of `df.groupby("group").mean()` was saved without its groups. Now the
-  index is written, unless it is a plain 0, 1, 2, ...; then the file is as before.
+  index is written, unless it is a plain 0, 1, 2, ... without a title; then the file is as before.
   **Who has to look at old files:** anyone who saved a table with names in its index. The names are not
   in the file.
 - **Columns were lost, since 0.1.0:** of two columns with the same name only the later one was saved to
@@ -93,7 +93,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
   counts columns by position may see more of them than before.
 - CSV: a list with arrays in it raises `ValueError`, also when the arrays are short.
-- Tables whose index is not 0, 1, 2, ... get one more column (one for each level) at the front in CSV
+- Tables whose index has a title or is not 0, 1, 2, ... get one more column (one for each level) at the front in CSV
   and Excel, and one more list in JSON. This is also so for the numbers left after filtering or
   sorting. `save(..., index=False)` leaves them out of CSV and Excel; `df.reset_index(drop=True)`
   works for all. Without a title, `load` names the column `Unnamed: 0`; in JSON it is `index`.

@@ -22,6 +22,8 @@ def _load_csv(lpath, **kwargs):
     # Lazy import to avoid circular import issues
     import pandas as pd
 
+    from .._save_modules._csv import is_plain_index
+
     if not lpath.endswith(".csv"):
         raise ValueError("File must have .csv extension")
 
@@ -33,7 +35,7 @@ def _load_csv(lpath, **kwargs):
     # A first column without title that only counts the rows is the index that
     # DataFrame.to_csv writes by default. Every other column is data.
     if len(obj.columns) and obj.columns[0] == "Unnamed: 0":
-        if obj.iloc[:, 0].tolist() == list(range(len(obj))):
+        if is_plain_index(pd.Index(obj.iloc[:, 0].array)):
             obj = obj.iloc[:, 1:]
 
     return obj

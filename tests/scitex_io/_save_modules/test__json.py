@@ -44,6 +44,39 @@ def test_two_columns_of_the_same_name_raise(tmp_path):
         sio.save(table, str(tmp_path / "d.json"), verbose=False)
 
 
+@pytest.mark.parametrize(
+    "table, saved",
+    [
+        (
+            pd.DataFrame({"index": [1, 2]}, index=[5, 7]),
+            {"level_0": [5, 7], "index": [1, 2]},
+        ),
+        (
+            pd.DataFrame({"g": ["x", "y"]}).set_index("g", drop=False),
+            {"g": ["x", "y"]},
+        ),
+    ],
+    ids=["title is taken", "names are a column as well"],
+)
+def test_row_names_beside_a_column_of_that_title(tmp_path, table, saved):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    # Act
+    sio.save(table, path, verbose=False)
+    # Assert
+    assert sio.load(path) == saved
+
+
+def test_row_names_and_another_column_of_the_same_title_raise(tmp_path):
+    # Arrange
+    index = pd.Index(["x", "y"], name="g")
+    table = pd.DataFrame({"g": [1, 2]}, index=index)
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="row names"):
+        sio.save(table, str(tmp_path / "i.json"), verbose=False)
+
+
 if __name__ == "__main__":
     import os
 

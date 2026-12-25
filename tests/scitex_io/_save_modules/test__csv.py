@@ -300,7 +300,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from scitex_io._save_modules._csv import _save_csv
 from scitex_io._save_modules._joblib import _save_joblib
@@ -503,3 +502,20 @@ def test_index_false_leaves_the_names_out(tmp_path):
     sio.save(_groups(), str(path), index=False, verbose=False)
     # Assert
     assert path.read_text() == "m\n1.0\n2.0\n"
+
+
+@pytest.mark.parametrize(
+    "index, text",
+    [
+        (pd.Index([0, 1], name="subject"), "subject,m\n0,5\n1,6\n"),
+        (pd.Index([False, True]), ",m\nFalse,5\nTrue,6\n"),
+    ],
+    ids=["with a title", "true and false"],
+)
+def test_an_index_that_does_more_than_count_is_written(tmp_path, index, text):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}, index=index), str(path), verbose=False)
+    # Assert
+    assert path.read_text() == text
