@@ -25,6 +25,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `BundleNotFoundError` without the first (before: a bundle without content).
 - `Bundle.load_children` gives only the children the bundle names, not those left in the same folder by
   an older bundle.
+- **A new bundle no longer takes the data of an older one at the same path for its own.**
+  `Bundle(path, create=True).save()` over another bundle leaves its payload files there and now names
+  those that were not written again. Such a file is not drawn, not copied to another path, and does not
+  count as data: a new table without data is reported as one. Nothing is refused or deleted,
+  also when the new bundle is of another kind (before: `Type mismatch`).
+  `save()` draws it anew instead of keeping the picture of an older `from_matplotlib` bundle.
 - Saving a bundle made by `from_matplotlib` again keeps the pictures of the original figure and says
   so: `Bundle.render` draws lines only.
 - Pictures of bundles are drawn with matplotlib in the size of the bundle; figrecipe is not needed.
