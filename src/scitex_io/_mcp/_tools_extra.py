@@ -271,6 +271,26 @@ def io_has_zarr_key(zarr_path: str, key: str) -> Dict[str, Any]:
 
 
 @mcp.tool()
+def io_list_reading_changes(path: str, max_mb: float = 10) -> Dict[str, Any]:
+    """List what `load` reads differently since scitex-io 0.12.0 in a folder or file: YAML words and numbers (`no`, `1e-05`, `12:30`), table words that were missing values (`None`, `NA`), left-out columns, Japanese text files, and cells that hold only a few values of a long array. Use when the user asks whether old results rest on the old reading. Only reads the files.
+
+    Parameters
+    ----------
+    path : str
+        Folder or file.
+    max_mb : float
+        YAML, Excel and non-UTF-8 text files above this size (in MB) are left out
+        and listed in `not_checked`.
+    """
+    from scitex_io import list_reading_changes
+
+    try:
+        return {"success": True, **list_reading_changes(path, max_mb=max_mb)}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+@mcp.tool()
 def io_json2md(json_str: str, level: int = 1) -> Dict[str, Any]:
     """Convert a JSON object/array into Markdown headings + bullet lists. Use when the user asks to "format this JSON as markdown", "render config as docs", or wants a human-readable view of nested data.
 

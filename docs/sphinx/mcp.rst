@@ -71,6 +71,8 @@ Available Tools
      - Write a gzip-compressed copy of an HDF5 file
    * - ``io_read_cells``
      - Read spreadsheet cells with their A1 place and printed form
+   * - ``io_list_reading_changes``
+     - List what ``load`` reads differently since scitex-io 0.12.0
    * - ``io_json2md``
      - Render a JSON object as Markdown headings + bullet lists
    * - ``io_skills_list`` / ``io_skills_get``
