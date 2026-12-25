@@ -7,6 +7,107 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-25
+
+Many of these repairs concern old results and old files; each says whose.
+
+### Fixed
+- **Lost data in HDF5 files, since 0.1.0 (the first release):** what HDF5 has no type for was left
+  out of the file, with only a warning in the log, while `save` reported success. This concerned a
+  table with a text column (the whole table was missing), arrays of text, dates or Python objects,
+  and dicts with integer keys. Now such data is stored and comes back from `load`; what cannot be
+  stored at all, such as a function, raises `ValueError`.
+  **Who has to look at old files:** anyone who saved such data as `.h5` or `.hdf5`. The missing part
+  is not in the file; save it again from its source.
+- **Old results kept, since 0.1.0:** a second `save(..., "x.h5", key="g")` wrote nothing and said
+  nothing, so the file kept what was saved first. Now it replaces what is under `g`.
+  **Who has to look at old files:** anyone who ran such a save again on an existing file, for
+  example after a script was corrected. The file holds the first result; run the save again.
+- **Lost files, since 0.1.0:** `save(obj, "x.h5")` deleted an existing `x.h5` before it wrote the new
+  one, so a save that failed also lost the earlier data. Now a save that fails because something
+  cannot be stored leaves the file exactly as it was, with or without `key`. The old file
+  stays in place until the new one is whole; until then both need disk space.
+- **YAML did not give back what was saved, since 0.1.0:** files are written by YAML 1.2 and were read
+  by YAML 1.1. `1e-05` and `1e+20` came back as text, `"NO"` as `False`, `"12:30"` as 750 and a key
+  `"on"` as `True`, in `load`, `load_configs` and `CONFIG` alike. Now they are read by YAML 1.2, with
+  the library that writes them.
+  **Who has to look at old results:** anyone whose YAML files hold a number such as `1e-05` (with an
+  exponent and no point), an unquoted `yes`, `no`, `on` or `off` meant as text, or a time such as
+  `12:30`. The files are right; what was read from them was not.
+- **Names and data did not belong together, since 0.1.0:** `glob("f*.csv")` gives f1, f2, f10, but
+  `load("f*.csv")` gave the data in the order f1, f10, f2. Now the order and the files are the same,
+  also for `**`, which `load` took for a single `*`.
+  **Who has to look at old results:** anyone who paired the two, as in `zip(glob(p), load(p))`, or
+  counted on natural order from `load`, with files numbered without leading zeros past 9.
+- **Groups disappeared, since 0.1.0:** the texts `None`, `NA`, `null`, `N/A` and others of this kind in
+  a `.csv`, `.tsv` or Excel file were loaded as missing values, so a control group named "None" was
+  dropped by `groupby` without a word. Now only the empty cell, `NaN` and `nan` are missing. (Before
+  0.2.2 only `.csv` is concerned; the other two could not be loaded.)
+  **Who has to look at old results:** anyone who loaded a table in which such a word is a name.
+- **Columns were lost, since 0.1.0:** `load` of a `.csv` removed every column without a title and every
+  column whose title begins with "Unnamed". Now it removes only a first column without a title that
+  counts the rows (0, 1, 2, ...), which `DataFrame.to_csv` writes by default.
+  **Who has to look at old results:** anyone whose CSV files have such columns. The files are right.
+- **Values were lost, since 0.1.0:** a list with arrays in it was saved to CSV with each array as the
+  text of one cell, and an array of more than 1000 values as `[0. 1. 2. ... 1998. 1999.]`, without
+  the values in between; the same for such an array in a cell of a table, in CSV and Excel. Now a list
+  with arrays or Series in it raises `ValueError`, and so does a table with an array of more than 1000
+  values in a cell.
+  **Who has to look at old files:** anyone who saved arrays in this way as `.csv` or Excel: search the
+  files for `...`. The values that are left out are not in the file.
+- **Row names were left out, since 0.1.0:** saving a table to `.csv`, Excel or `.json` dropped its index
+  without a word, so the result of `df.groupby("group").mean()` was saved without its groups. Now the
+  index is written, unless it is a plain 0, 1, 2, ... without a title; then the file is as before.
+  **Who has to look at old files:** anyone who saved a table with names in its index. The names are not
+  in the file.
+- **Columns were lost, since 0.1.0:** of two columns with the same name only the later one was saved to
+  JSON and YAML; in YAML also only the later one of two rows with the same name. Now this raises
+  `ValueError`. **Who has to look at old files:** anyone who saved such a table; the earlier column is
+  not in the file.
+- **Debug values were ignored, since 0.1.0:** with debug on, `DEBUG_NET` replaces `NET`, but when `NET`
+  was a mapping and stood after `DEBUG_NET` in the file, the normal values came back. Now the order
+  does not matter. **Who has to look at old results:** nobody for results of normal runs; a debug run
+  of such a config used the normal values.
+- **Japanese text files were read as nonsense, since 0.1.0:** a text file in Shift-JIS or EUC-JP was
+  read as Latin-1, without a word. Now both are recognized, `load(path, encoding=...)` sets the
+  encoding, and a warning names the encoding of every file that is not UTF-8.
+  **Who has to look at old results:** anyone who loaded Japanese `.txt`, `.log` or similar files that are
+  not UTF-8. The files are right.
+
+### Changed
+- **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
+  is then true for `no` as well. One warning per file names line, key and word; write `true` or
+  `false`. `load_configs` refuses text for `IS_DEBUG`. There is no setting for the old way.
+- `load` with a pattern returns the files in natural order (1, 2, 10), no longer in text order.
+- CSV, TSV, Excel: a column of numbers in which `NA`, `N/A`, `None` or `null` stands for a missing
+  value (R writes `NA`) is loaded as text now. Give `load(path, keep_default_na=True)`, or
+  `na_values=["NA"]`, for such files.
+- CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
+  counts columns by position may see more of them than before.
+- CSV: a list with arrays or Series in it raises `ValueError`, also when they are short.
+- Tables whose index has a title or is not 0, 1, 2, ... get one more column (one for each level) at the
+  front in CSV and Excel, and one more list in JSON. This is also so for the numbers left after
+  filtering or sorting. `save(..., index=False)` leaves them out of CSV and Excel;
+  `df.reset_index(drop=True)` works for all. Without a title, `load` names the column `Unnamed: 0`; in
+  JSON it is `index`. The index of a Series is still left out of JSON.
+- YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
+  text), `12:30` is text (was 750), and a file that has the same key twice in one mapping raises
+  `yaml.YAMLError` (the last one won before). `save` puts quotes around the text `yes`, `no`, `on` and
+  `off`, so that YAML 1.1 readers get it right too.
+- **`load` has no cache any more:** it reads the file every time. A cache that is safe has to hand
+  out copies, and a copy takes as long as reading: for a 100 MB `.npy` file already in the memory of
+  the system, a load from the cache of 0.11.1 took 512 ms and `numpy.load` 447 ms on a busy machine
+  (39-61 ms and 53-80 ms at a quieter time), while the first load took twice as long. Without the
+  cache every load takes as long as `numpy.load` (442 and 462 ms). From a slow disk or network,
+  loading the same file again now takes the time of reading it; keep the array in a variable.
+- The argument `cache=` and `configure_cache`, `get_cache_info` and `clear_load_cache` still work
+  but have no effect. The first use in a process gives one `DeprecationWarning`.
+- A loader you register for `.npy` or `.npz` is now used; before, only with `cache=False`.
+- HDF5: `override` is `True` by default. The whole content of the key is replaced, not merged with
+  what was there. `override=False` raises `ValueError` when the key exists, instead of doing nothing.
+- HDF5: keys that are not text are stored as text, so `{1: x}` comes back as `{"1": x}`. Two keys
+  that are the same as text, such as `1` and `"1"`, raise `ValueError`.
+
 ## [0.11.1] — 2026-12-25
 
 ### Fixed

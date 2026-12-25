@@ -83,13 +83,6 @@ def tracked_save_helper(fn: Callable[..., Any]) -> Callable[..., Any]:
         with capture_writes(target) as capture:
             result = fn(*args, **kwargs)
 
-        try:
-            from scitex_io._loading._load_cache import invalidate
-
-            invalidate(target)
-        except Exception:  # pragma: no cover — cache eviction is best-effort
-            pass
-
         hook_kwargs = {"track": track}
         if derived_from is not None:
             hook_kwargs["derived_from"] = derived_from

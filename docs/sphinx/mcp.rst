@@ -60,7 +60,7 @@ Available Tools
    * - ``io_read_metadata`` / ``io_has_metadata`` / ``io_embed_metadata``
      - Inspect / verify / write provenance metadata embedded in PNG/JPEG by ``io_save``
    * - ``io_get_cache_info`` / ``io_clear_load_cache`` / ``io_configure_cache``
-     - Inspect, clear, or reconfigure the load-side cache
+     - Deprecated, no effect: ``load`` reads the file on every call
    * - ``io_explore_h5`` / ``io_explore_zarr``
      - Print group/dataset trees for HDF5 and Zarr stores
    * - ``io_has_h5_key`` / ``io_has_zarr_key``
@@ -85,8 +85,7 @@ Tool Details
 
    {
      "path": "/data/experiment.csv",
-     "format": null,
-     "cache": true
+     "format": null
    }
 
 Returns shape/length, type name, and a truncated preview of the loaded data.

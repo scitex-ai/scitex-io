@@ -1,14 +1,54 @@
-# Smoke test (TODO: real coverage).
-def test_placeholder_true_case():
-    # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert True
+from __future__ import annotations
 
-# Add your tests here
+import numpy as np
+import openpyxl
+import pandas as pd
+import pytest
+
+import scitex_io as sio
+
+
+def _groups():
+    index = pd.MultiIndex.from_tuples([("a", 1), ("a", 2)], names=["g", "h"])
+    return pd.DataFrame({"m": [1.0, 2.0], "pvalue": [0.0001, 0.5]}, index=index)
+
+
+def test_row_names_come_back_from_excel(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.xlsx")
+    # Act
+    sio.save(_groups(), path, verbose=False)
+    # Assert
+    assert sio.load(path)[["g", "h"]].values.tolist() == [["a", 1], ["a", 2]]
+
+
+def test_color_of_p_values_stays_on_their_column(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.xlsx")
+    # Act
+    sio.save(_groups(), path, verbose=False)
+    # Assert
+    row = openpyxl.load_workbook(path).active[2]
+    assert [c.fill.fill_type for c in row] == [None, None, None, "solid"]
+
+
+def test_plain_row_numbers_are_not_written_to_excel(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.xlsx")
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}), path, verbose=False)
+    # Assert
+    assert list(pd.read_excel(path).columns) == ["m"]
+
+
+def test_a_long_array_in_a_cell_raises(tmp_path):
+    # Arrange
+    table = pd.DataFrame({"trace": [np.arange(2000.0)]})
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="trace"):
+        sio.save(table, str(tmp_path / "l.xlsx"), verbose=False)
+
 
 if __name__ == "__main__":
     import os

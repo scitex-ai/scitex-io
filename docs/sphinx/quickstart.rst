@@ -275,24 +275,3 @@ Natural-sorted file matching with named placeholder parsing:
 
    # Glob works directly in load()
    dfs = load("results/*.csv")  # → list of DataFrames
-
-
-Caching
--------
-
-Repeated loads of ``.npy`` / ``.npz`` files are cached by path + mtime + size.
-Each call returns an array of its own, so changing it does not change later loads.
-Everything else is read again on every call.
-
-.. code-block:: python
-
-   from scitex_io import load, get_cache_info, configure_cache, clear_load_cache
-
-   data1 = load("large_file.npy")   # reads from disk
-   data2 = load("large_file.npy")   # a copy of the cached array, no disk read
-
-   info = get_cache_info()
-   print(f"Cache hits: {info['stats']['hits']}, misses: {info['stats']['misses']}")
-
-   configure_cache(max_size=64)  # tracked files (default: 32)
-   clear_load_cache()            # free memory

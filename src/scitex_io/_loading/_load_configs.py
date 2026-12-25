@@ -14,12 +14,12 @@ __DIR__ = os.path.dirname(__FILE__)
 from pathlib import Path
 from typing import Optional, Union
 
+import click
+import scitex_logging as slogging
+
 from .._glob import glob
 from .._utils import DotDict
 from ._load import load
-
-import click
-import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
 
@@ -115,6 +115,17 @@ def _normalize_to_upper(d, file=None, path="CONFIG"):
     return d
 
 
+def _read_debug_flag(path):
+    """Return ``IS_DEBUG`` of the file; refuse text, which would count as true."""
+    flag = load(path).get("IS_DEBUG")
+    if isinstance(flag, str):
+        raise ConfigLoadError(
+            f"load_configs: IS_DEBUG is the text {flag!r} in {path}; "
+            "write true or false."
+        )
+    return flag
+
+
 def load_configs(
     IS_DEBUG=None,
     show=False,
@@ -195,6 +206,11 @@ def load_configs(
         if not IS_DEBUG or not isinstance(config, (dict, DotDict)):
             return config
 
+        # Nested mappings first: a later NET must not undo what DEBUG_NET gave.
+        for key, value in list(config.items()):
+            if isinstance(value, (dict, DotDict)):
+                config[key] = apply_debug_values(value, IS_DEBUG)
+
         for key, value in list(config.items()):
             # YAML mapping keys can be non-string (ints, etc.) — e.g.
             # SEIZURE.yaml's INT2STR / INT2COLOR carry literal integer
@@ -205,8 +221,7 @@ def load_configs(
             # DotDict — and the user sees the cryptic downstream
             # `'DotDict' object has no attribute 'PAC'`. Only the
             # `DEBUG_<key>` / `debug_<key>` promotion rule applies to
-            # strings; non-string keys are silently recursed into when
-            # they nest another mapping but never pattern-matched.
+            # strings; non-string keys are never pattern-matched.
             is_debug_prefixed = (
                 isinstance(key, str)
                 and key.startswith(("DEBUG_", "debug_"))
@@ -216,8 +231,6 @@ def load_configs(
                 config[dk_wo_debug_prefix] = value
                 if show or verbose:
                     click.echo(f"{key} -> {dk_wo_debug_prefix}", color=True)
-            elif isinstance(value, (dict, DotDict)):
-                config[key] = apply_debug_values(value, IS_DEBUG)
         return config
 
     # Handle config directory parameter
@@ -237,7 +250,7 @@ def load_configs(
             or os.getenv("CI") == "True"
             or (
                 os.path.exists(debug_config_path)
-                and load(debug_config_path).get("IS_DEBUG")
+                and _read_debug_flag(debug_config_path)
             )
         )
     except (ConfigLoadError, ValueError):

@@ -64,7 +64,7 @@ def _is_statistical_results(df):
     return any(col in df.columns for col in PVAL_VARIANTS)
 
 
-def _apply_stats_styling(df, spath):
+def _apply_stats_styling(df, spath, n_index=0):
     """Apply conditional formatting to statistical results in Excel.
 
     Parameters
@@ -73,6 +73,8 @@ def _apply_stats_styling(df, spath):
         Statistical results DataFrame
     spath : str
         Path to Excel file
+    n_index : int
+        Number of columns with row names before the first column of ``df``
 
     Notes
     -----
@@ -111,7 +113,7 @@ def _apply_stats_styling(df, spath):
     pval_cols = [col for col in df.columns if col in PVAL_VARIANTS]
 
     for pval_col in pval_cols:
-        pvalue_col_idx = df.columns.get_loc(pval_col) + 1
+        pvalue_col_idx = df.columns.get_loc(pval_col) + 1 + n_index
 
         for row_idx, pvalue in enumerate(df[pval_col], start=2):
             cell = ws.cell(row=row_idx, column=pvalue_col_idx)
@@ -129,7 +131,7 @@ def _apply_stats_styling(df, spath):
                     cell.fill = fill_gray
 
             if pd.notna(pvalue) and pvalue < 0.05:
-                for col_idx in range(1, len(df.columns) + 1):
+                for col_idx in range(1, len(df.columns) + 1 + n_index):
                     ws.cell(row=row_idx, column=col_idx).font = font_bold
 
     for column in ws.columns:
@@ -161,7 +163,8 @@ def save_excel(obj, spath, style=True, **kwargs):
         If True, automatically apply conditional formatting to statistical results
         (p-values colored by significance level). Set to False to disable styling.
     **kwargs
-        Additional keyword arguments passed to pandas.DataFrame.to_excel()
+        Additional keyword arguments passed to pandas.DataFrame.to_excel().
+        ``index`` is True by default unless the index only counts the rows.
 
     Raises
     ------
@@ -189,6 +192,8 @@ def save_excel(obj, spath, style=True, **kwargs):
     # Lazy import to avoid circular import issues
     import pandas as pd
 
+    from ._csv import is_plain_index, refuse_shortened_arrays
+
     # Convert to DataFrame
     if isinstance(obj, pd.DataFrame):
         df = obj
@@ -205,10 +210,16 @@ def save_excel(obj, spath, style=True, **kwargs):
         )
 
     # Save to Excel
-    df.to_excel(spath, index=False, **kwargs)
+    refuse_shortened_arrays(df)
+    kwargs.setdefault("index", not is_plain_index(df.index))
+    if df.index.nlevels > 1:
+        # Merged cells would be read back as missing values.
+        kwargs.setdefault("merge_cells", False)
+    df.to_excel(spath, **kwargs)
 
     # Apply styling if enabled and data contains statistical results
     if style and _is_statistical_results(df):
-        _apply_stats_styling(df, spath)
+        n_index = df.index.nlevels if kwargs["index"] else 0
+        _apply_stats_styling(df, spath, n_index)
 
 # EOF

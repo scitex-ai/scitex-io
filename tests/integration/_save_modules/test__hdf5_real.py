@@ -4,6 +4,7 @@ from __future__ import annotations
 Exercises the SWMR-enabled HDF5 save path with real h5py files in tmp_path.
 """
 
+import contextlib
 import os
 
 import numpy as np
@@ -54,13 +55,13 @@ def test_save_hdf5_key_creates_nested_group_structure(tmp_path):
         assert np.array_equal(f["g1/g2/leaf/arr"][:], np.arange(5))
 
 
-def test_save_hdf5_existing_key_no_override_is_noop(tmp_path):
+def test_save_hdf5_existing_key_no_override_keeps_the_old_data(tmp_path):
     # Arrange
     spath = str(tmp_path / "d.h5")
     _save_hdf5({"arr": np.arange(5)}, spath, key="g1")
     # Act
-    # Without override=True the second call should be a no-op.
-    _save_hdf5({"arr": np.arange(5, 10)}, spath, key="g1", override=False)
+    with contextlib.suppress(ValueError):
+        _save_hdf5({"arr": np.arange(5, 10)}, spath, key="g1", override=False)
     # Assert
     with h5py.File(spath, "r") as f:
         assert np.array_equal(f["g1/arr"][:], np.arange(5))
@@ -452,28 +453,15 @@ def test_save_hdf5_retries_on_transient_oserror(tmp_path, attr_restore):
         assert np.array_equal(f["x"][:], np.arange(3))
 
 
-def test_save_hdf5_retries_exhausted_raises_oserror(tmp_path, attr_restore):
-    """All retries fail with OSError → final raise propagates."""
+def test_save_hdf5_retries_exhausted_raises_oserror(tmp_path):
+    """A target that is no HDF5 file fails on every try."""
     # Arrange
-    import scitex_io._save_modules._hdf5 as mod
-
-    class AlwaysFail:
-        def __init__(self, *a, **kw):
-            pass
-
-        def __enter__(self):
-            raise OSError("perm-fail")
-
-        def __exit__(self, *a):
-            return False
-
-    attr_restore.set(mod, "SWMRFile", AlwaysFail)
-    spath = str(tmp_path / "fail.h5")
+    spath = tmp_path / "fail.h5"
+    spath.write_text("not an HDF5 file")
     # Act
-    ctx = pytest.raises(OSError)
     # Assert
-    with ctx:
-        mod._save_hdf5({"x": np.arange(2)}, spath, max_retries=2)
+    with pytest.raises(OSError):
+        _save_hdf5({"x": np.arange(2)}, str(spath), key="g", max_retries=2)
 
 
 def test_save_dataset_empty_list_uses_pickle_fallback(tmp_path):

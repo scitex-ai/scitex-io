@@ -96,13 +96,10 @@ Deep dive: [14_glob.md](14_glob.md).
 
 ```python
 from scitex_io import (
-    cache, get_cache_info, configure_cache, clear_load_cache, reload, flush,
+    cache, reload, flush,
 )
 
-configure_cache(max_size=64)         # number of tracked files
-arr = load("big.npy")                # disk read
-arr = load("big.npy")                # cache hit (path + mtime + size)
-clear_load_cache()
+result = cache("my_experiment", "var1", "var2")   # keeps variables between runs
 ```
 
 Deep dive: [13_cache.md](13_cache.md).

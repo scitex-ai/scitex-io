@@ -831,6 +831,44 @@ class TestRealFilesystemRoundTrip:
         assert result.CONFIG1.NESTED.KEY2 == "debug_val2"
 
 
+def test_small_number_in_a_config_is_a_number(tmp_path):
+    # Arrange
+    (tmp_path / "MODEL.yaml").write_text("LR: 1e-05\n")
+    # Act
+    config = load_configs(IS_DEBUG=False, config_dir=tmp_path)
+    # Assert
+    assert config.MODEL.LR == 1e-05
+
+
+@pytest.mark.parametrize("word", ["no", "yes"])
+def test_is_debug_as_a_word_raises(tmp_path, word):
+    # Arrange
+    (tmp_path / "IS_DEBUG.yaml").write_text(f"IS_DEBUG: {word}\n")
+    # Act
+    # Assert
+    with pytest.raises(ConfigLoadError, match="true or false"):
+        load_configs(config_dir=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "DEBUG_NET:\n  epochs: 1\nNET:\n  epochs: 500\n",
+        "NET:\n  epochs: 500\nDEBUG_NET:\n  epochs: 1\n",
+        "NET:\n  DEBUG_epochs: 1\n  epochs: 500\n",
+        "DEBUG_NET:\n  DEBUG_epochs: 1\n  epochs: 5\nNET:\n  epochs: 500\n",
+    ],
+    ids=["debug first", "debug last", "inside", "both"],
+)
+def test_debug_values_do_not_depend_on_the_order(tmp_path, text):
+    # Arrange
+    (tmp_path / "M.yaml").write_text(text)
+    # Act
+    config = load_configs(IS_DEBUG=True, config_dir=tmp_path)
+    # Assert
+    assert config.M.NET.EPOCHS == 1
+
+
 if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 

@@ -2,10 +2,14 @@
 """Real-coverage tests for scitex_io._save_modules._csv._save_csv."""
 
 from __future__ import annotations
+import contextlib
 import os
 
 import numpy as np
 import pandas as pd
+import pytest
+
+import scitex_io as sio
 
 from scitex_io._save_modules._csv import _save_csv
 
@@ -296,7 +300,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from scitex_io._save_modules._csv import _save_csv
 from scitex_io._save_modules._joblib import _save_joblib
@@ -392,3 +395,154 @@ class TestSaveCsv:
 # --- _pickle.py ------------------------------------------------------------
 
 
+
+
+@pytest.mark.parametrize(
+    "values",
+    [[np.arange(2000.0)], [np.arange(3), np.arange(4)], (np.zeros((2, 2)), "a")],
+    ids=["long", "two", "table and text"],
+)
+def test_list_of_arrays_raises(tmp_path, values):
+    # Arrange
+    path = str(tmp_path / "l.csv")
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="array"):
+        sio.save(values, path, verbose=False)
+
+
+def test_table_with_a_long_array_in_a_cell_raises(tmp_path):
+    # Arrange
+    table = pd.DataFrame({"name": ["a"], "trace": [np.arange(2000.0)]})
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="trace"):
+        sio.save(table, str(tmp_path / "l.csv"), verbose=False)
+
+
+def test_failed_csv_save_keeps_the_earlier_file(tmp_path):
+    # Arrange
+    path = tmp_path / "l.csv"
+    path.write_text("a\n1\n")
+    # Act
+    with contextlib.suppress(ValueError):
+        sio.save([np.arange(2000.0)], str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "a\n1\n"
+
+
+def test_list_of_numpy_numbers_is_saved(tmp_path):
+    # Arrange
+    path = str(tmp_path / "l.csv")
+    # Act
+    sio.save([np.float64(1.5), np.int64(2)], path, verbose=False)
+    # Assert
+    assert sio.load(path).iloc[:, 0].tolist() == [1.5, 2.0]
+
+
+def _groups(name="group"):
+    index = pd.Index(["ctrl", "drug"], name=name)
+    return pd.DataFrame({"m": [1.0, 2.0]}, index=index)
+
+
+def test_row_names_with_a_title_are_written(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(_groups(), str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "group,m\nctrl,1.0\ndrug,2.0\n"
+
+
+def test_row_names_without_a_title_come_back_as_a_column(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.csv")
+    # Act
+    sio.save(_groups(name=None), path, verbose=False)
+    # Assert
+    assert sio.load(path).iloc[:, 0].tolist() == ["ctrl", "drug"]
+
+
+def test_names_of_counts_are_written(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    counts = pd.Series(["a", "b", "a"], name="g").value_counts()
+    # Act
+    sio.save(counts, str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "g,count\na,2\nb,1\n"
+
+
+@pytest.mark.parametrize(
+    "index", [None, pd.Index([0, 1])], ids=["RangeIndex", "integers"]
+)
+def test_plain_row_numbers_are_not_written(tmp_path, index):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}, index=index), str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "m\n5\n6\n"
+
+
+def test_list_of_plain_tables_is_written_without_row_numbers(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    table = pd.DataFrame({"m": [5, 6]})
+    # Act
+    sio.save([table, table], str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "m\n5\n6\n5\n6\n"
+
+
+def test_index_false_leaves_the_names_out(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(_groups(), str(path), index=False, verbose=False)
+    # Assert
+    assert path.read_text() == "m\n1.0\n2.0\n"
+
+
+@pytest.mark.parametrize(
+    "index, text",
+    [
+        (pd.Index([0, 1], name="subject"), "subject,m\n0,5\n1,6\n"),
+        (pd.Index([False, True]), ",m\nFalse,5\nTrue,6\n"),
+    ],
+    ids=["with a title", "true and false"],
+)
+def test_an_index_that_does_more_than_count_is_written(tmp_path, index, text):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}, index=index), str(path), verbose=False)
+    # Assert
+    assert path.read_text() == text
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"name": ["a"], "trace": [np.arange(2000.0)]},
+        pd.Series([np.arange(2000.0)], name="trace"),
+        [pd.Series(range(100)), pd.Series(range(100))],
+    ],
+    ids=["dict", "Series of arrays", "list of Series"],
+)
+def test_arrays_that_would_be_shortened_raise(tmp_path, values):
+    # Arrange
+    path = str(tmp_path / "l.csv")
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="Cannot save"):
+        sio.save(values, path, verbose=False)
+
+
+def test_short_arrays_in_a_table_are_written_whole(tmp_path):
+    # Arrange
+    path = tmp_path / "l.csv"
+    # Act
+    sio.save({"trace": [np.arange(3)]}, str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "trace\n[0 1 2]\n"

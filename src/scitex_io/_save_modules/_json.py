@@ -6,6 +6,30 @@
 import json
 from typing import Any
 
+from ._csv import is_plain_index, refuse_same_names
+
+_JSON_TYPES = (str, int, float, bool, type(None))
+
+
+def _row_names(table):
+    """The row names of a table, one list a level, titled as by ``reset_index``."""
+    index = table.index
+    titles = [f"level_{i}" if n is None else n for i, n in enumerate(index.names)]
+    if index.nlevels == 1 and index.name is None and "index" not in table.columns:
+        titles = ["index"]
+    names = {}
+    for i, title in enumerate(titles):
+        values = index.get_level_values(i).tolist()
+        if title in table.columns and table[title].tolist() == values:
+            continue
+        if title in names or title in table.columns:
+            raise ValueError(
+                f"Cannot save to JSON: {title!r} is the title of row names and of "
+                "something else in the table."
+            )
+        names[title] = [x if isinstance(x, _JSON_TYPES) else str(x) for x in values]
+    return names
+
 
 def _convert_to_serializable(obj: Any) -> Any:
     """
@@ -13,7 +37,7 @@ def _convert_to_serializable(obj: Any) -> Any:
 
     Handles:
     - DotDict -> dict
-    - DataFrame -> dict of lists
+    - DataFrame -> dict of lists; row names come first, as a list of their own
     - numpy arrays -> lists
     - etc.
     """
@@ -23,7 +47,9 @@ def _convert_to_serializable(obj: Any) -> Any:
 
     # Handle pandas DataFrame
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DataFrame':
-        return obj.to_dict('list')
+        refuse_same_names(obj.columns, "columns")
+        names = {} if is_plain_index(obj.index) else _row_names(obj)
+        return {**names, **obj.to_dict("list")}
 
     # Handle numpy arrays
     if hasattr(obj, 'tolist'):

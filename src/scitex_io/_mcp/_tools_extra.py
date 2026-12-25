@@ -155,7 +155,7 @@ def io_embed_metadata(image_path: str, metadata_json: str) -> Dict[str, Any]:
 
 @mcp.tool()
 def io_get_cache_info() -> Dict[str, Any]:
-    """Report current load-cache state (entries, hits, misses, size). Use when the user asks "is caching on?", "how big is the cache?", or wants to debug repeated-load performance."""
+    """Deprecated: there is no load cache any more; returns zeros."""
     from scitex_io import get_cache_info
 
     return {"success": True, **get_cache_info()}
@@ -163,7 +163,7 @@ def io_get_cache_info() -> Dict[str, Any]:
 
 @mcp.tool()
 def io_clear_load_cache() -> Dict[str, Any]:
-    """Drop every entry from the load cache. Use when the user asks to "clear the cache", "force fresh reads", or after files change on disk."""
+    """Deprecated, no effect: load reads the file on every call."""
     from scitex_io import clear_load_cache
 
     clear_load_cache()
@@ -176,16 +176,16 @@ def io_configure_cache(
     max_size: Optional[int] = None,
     verbose: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Enable/disable the load cache or change its capacity. Use when the user asks to "turn off caching", "increase cache size", or wants to tune cache behavior.
+    """Deprecated, no effect: load reads the file on every call.
 
     Parameters
     ----------
     enabled : bool, optional
-        Toggle caching on/off.
+        No effect.
     max_size : int, optional
-        Max number of cached objects.
+        No effect.
     verbose : bool, optional
-        Toggle cache hit/miss logging.
+        No effect.
     """
     from scitex_io import configure_cache
 

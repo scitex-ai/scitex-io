@@ -393,9 +393,9 @@ def save(
             except OSError:
                 _os.unlink(spath_cwd)
 
+        # Our HDF5 handler replaces the old file itself, when the new one is whole.
         should_skip_deletion = spath_final.endswith(".csv") or (
-            (spath_final.endswith(".hdf5") or spath_final.endswith(".h5"))
-            and "key" in kwargs
+            getattr(handler, "__module__", "") == "scitex_io._save_modules._hdf5"
         )
 
         if not should_skip_deletion:
@@ -427,21 +427,6 @@ def save(
             )
             _symlink_to(spath_final, symlink_to, verbose)
         saved_path = Path(spath)
-
-        # Evict any stale load-cache entry for the path we just wrote, so a
-        # subsequent load() re-reads from disk. is_cache_valid keys on
-        # (mtime, size) only, so a same-size overwrite within one mtime tick
-        # would otherwise return the previous value. Invalidate both the
-        # specified path and the resolved final path. Best-effort; never let
-        # a cache concern fail the save.
-        try:
-            from ._loading._load_cache import invalidate as _invalidate_cache
-
-            _invalidate_cache(str(saved_path))
-            if str(spath_final) != str(saved_path):
-                _invalidate_cache(str(spath_final))
-        except Exception:  # pragma: no cover — cache eviction is best-effort
-            pass
 
         # Notify any registered observers (clew, audit, …) once per written
         # file. Observers SELF-REGISTER on their own import — scitex_io never

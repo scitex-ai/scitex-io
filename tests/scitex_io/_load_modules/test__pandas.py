@@ -19,6 +19,8 @@ pytest.importorskip("zarr")
 import numpy as np
 import pandas as pd
 
+import scitex_io as sio
+
 
 def test_load_csv_basic_round_trips_with_index_col():
     # Arrange
@@ -56,28 +58,36 @@ def test_load_csv_unnamed_index_column_removed():
         os.unlink(temp_path)
 
 
-def test_load_csv_removes_explicit_unnamed_columns():
+@pytest.mark.parametrize(
+    "table",
+    [
+        {"a": [1, 2], "Unnamed value": [3, 4]},
+        {"A": [1, 2], "Unnamed: 1": [4, 5]},
+        {"Unnamed: 0": ["ctrl", "drug"], "m": [1, 2]},
+        {"Unnamed: 0": [0, 2], "m": [1, 2]},
+        {"Unnamed: 0": [False, True], "m": [1, 2]},
+        {"a": [1, 2], "Unnamed: 0": [0, 1]},
+    ],
+    ids=["begins with", "second", "names", "numbers", "true or false", "not first"],
+)
+def test_load_csv_keeps_columns_that_are_no_row_numbers(tmp_path, table):
     # Arrange
-    from scitex_io._load_modules._pandas import _load_csv
+    path = tmp_path / "u.csv"
+    pd.DataFrame(table).to_csv(path, index=False)
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded.to_dict("list") == table
 
-    df = pd.DataFrame(
-        {
-            "A": [1, 2, 3],
-            "Unnamed: 1": [4, 5, 6],
-            "B": [7, 8, 9],
-            "Unnamed: 3": [10, 11, 12],
-        }
-    )
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as f:
-        df.to_csv(f.name, index=False)
-        temp_path = f.name
-    try:
-        # Act
-        loaded_df = _load_csv(temp_path, index_col=None)
-        # Assert
-        assert "Unnamed: 1" not in loaded_df.columns
-    finally:
-        os.unlink(temp_path)
+
+def test_load_csv_keeps_a_column_without_title(tmp_path):
+    # Arrange
+    path = tmp_path / "u.csv"
+    path.write_text("a,,b\n1,2,3\n")
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded.values.tolist() == [[1, 2, 3]]
 
 
 def test_load_csv_keeps_named_columns():
@@ -114,6 +124,53 @@ def test_load_csv_parse_dates_returns_datetime_dtype():
         assert pd.api.types.is_datetime64_any_dtype(loaded_df["date"])
     finally:
         os.unlink(temp_path)
+
+
+WORDS = ["None", "NA", "null", "N/A", "NULL", "n/a"]
+
+
+def _write_by_pandas(table, path):
+    if path.suffix == ".xlsx":
+        table.to_excel(path, index=False)
+    else:
+        table.to_csv(path, index=False, sep="\t" if path.suffix == ".tsv" else ",")
+
+
+@pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx"])
+def test_words_for_missing_stay_text(tmp_path, ext):
+    # Arrange
+    path = tmp_path / f"g.{ext}"
+    table = pd.DataFrame({"dose": WORDS})
+    _write_by_pandas(table, path)
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded["dose"].tolist() == WORDS
+
+
+@pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx"])
+def test_empty_cell_nan_and_NaN_are_missing(tmp_path, ext):
+    # Arrange
+    path = tmp_path / f"g.{ext}"
+    table = pd.DataFrame({"v": ["1.5", "", "nan", "NaN"], "n": [1, 2, 3, 4]})
+    _write_by_pandas(table, path)
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded["v"].isna().tolist() == [False, True, True, True]
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"keep_default_na": True}, {"na_values": ["NA"]}], ids=["all", "one"]
+)
+def test_missing_words_of_the_caller_are_used(tmp_path, kwargs):
+    # Arrange
+    path = tmp_path / "g.csv"
+    path.write_text("v\n1\nNA\n")
+    # Act
+    loaded = sio.load(str(path), **kwargs)
+    # Assert
+    assert loaded["v"].isna().tolist() == [False, True]
 
 
 def test_load_csv_invalid_extension_raises_valueerror():

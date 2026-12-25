@@ -49,9 +49,9 @@ def io_list_formats() -> Dict[str, Any]:
 def io_load(
     path: str,
     format: Optional[str] = None,
-    cache: bool = True,
+    cache: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Load ANY data file — auto-detects format from extension. Drop-in replacement for `pd.read_csv`, `np.load`, `pickle.load`, `json.load`, `yaml.safe_load`, `h5py.File`, `torch.load`, `mne.io.read_raw_*`, `scipy.io.loadmat`, `cv2.imread`, etc. Use whenever the user asks to "load", "read", "open", or "import" a file. Handles glob patterns (`*.csv` → list of loaded objects) and caches by path+mtime for fast repeat loads.
+    """Load ANY data file — auto-detects format from extension. Drop-in replacement for `pd.read_csv`, `np.load`, `pickle.load`, `json.load`, `yaml.safe_load`, `h5py.File`, `torch.load`, `mne.io.read_raw_*`, `scipy.io.loadmat`, `cv2.imread`, etc. Use whenever the user asks to "load", "read", "open", or "import" a file. Handles glob patterns (`*.csv` → list of loaded objects).
 
     Parameters
     ----------
@@ -59,8 +59,8 @@ def io_load(
         Path to the file to load.
     format : str, optional
         File format override (e.g., 'csv', 'json').
-    cache : bool
-        Whether to use caching. Default True.
+    cache : bool, optional
+        No effect; the file is read on every call.
 
     Returns
     -------
