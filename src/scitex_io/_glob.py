@@ -23,6 +23,17 @@ def find_files(pattern: str):
     return _natsorted(_glob(pattern, recursive="**" in pattern))
 
 
+def _unquoted(pattern: str) -> str:
+    """The text of a pattern written as a Python string, ``f"data/{id}.txt"``.
+
+    Config files hold such patterns. Any other pattern is returned as it is.
+    """
+    quoted = _re.fullmatch(
+        r"""\s*[rRfFuU]{0,2}("{3}|'{3}|"|')(.*)\1\s*""", pattern, _re.DOTALL
+    )
+    return quoted.group(2) if quoted else pattern
+
+
 def glob(expression: Union[str, Path], parse=False, ensure_one=False):
     """Perform a glob operation with natural sorting and extended pattern support.
 
@@ -64,11 +75,8 @@ def glob(expression: Union[str, Path], parse=False, ensure_one=False):
     if isinstance(expression, Path):
         expression = str(expression)
 
-    glob_pattern = _re.sub(r"{[^}]*}", "*", expression)
-    try:
-        found_paths = find_files(eval(glob_pattern))
-    except:
-        found_paths = find_files(glob_pattern)
+    expression = _unquoted(expression)
+    found_paths = find_files(_re.sub(r"{[^}]*}", "*", expression))
 
     if ensure_one:
         assert len(found_paths) == 1
