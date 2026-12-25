@@ -850,6 +850,25 @@ def test_is_debug_as_a_word_raises(tmp_path, word):
         load_configs(config_dir=tmp_path)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "DEBUG_NET:\n  epochs: 1\nNET:\n  epochs: 500\n",
+        "NET:\n  epochs: 500\nDEBUG_NET:\n  epochs: 1\n",
+        "NET:\n  DEBUG_epochs: 1\n  epochs: 500\n",
+        "DEBUG_NET:\n  DEBUG_epochs: 1\n  epochs: 5\nNET:\n  epochs: 500\n",
+    ],
+    ids=["debug first", "debug last", "inside", "both"],
+)
+def test_debug_values_do_not_depend_on_the_order(tmp_path, text):
+    # Arrange
+    (tmp_path / "M.yaml").write_text(text)
+    # Act
+    config = load_configs(IS_DEBUG=True, config_dir=tmp_path)
+    # Assert
+    assert config.M.NET.EPOCHS == 1
+
+
 if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 

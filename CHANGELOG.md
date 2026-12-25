@@ -72,6 +72,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   JSON and YAML; in YAML also only the later one of two rows with the same name. Now this raises
   `ValueError`. **Who has to look at old files:** anyone who saved such a table; the earlier column is
   not in the file.
+- **Debug values were ignored, since 0.1.0:** with debug on, `DEBUG_NET` replaces `NET`, but when `NET`
+  was a mapping and stood after `DEBUG_NET` in the file, the normal values came back. Now the order
+  does not matter. **Who has to look at old results:** nobody for results of normal runs; a debug run
+  of such a config used the normal values.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
