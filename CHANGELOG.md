@@ -7,6 +7,31 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.1] — 2026-12-25
+
+### Fixed
+- **Wrong data, since 0.1.0 (the first release):** loading the same `.npy` file twice in one
+  process gave the same array object both times. After `x = load("a.npy"); x -= x.mean()`, the
+  next `load("a.npy")` returned the changed numbers, not those in the file, and said nothing.
+  The same held for `.npz` files with a single unnamed array, and for objects that were still in
+  use, such as a scikit-learn model from a `.pkl` file or a PIL image. Now every `load` returns
+  what is in the file. The files themselves were never changed.
+  **Who has to look at old results:** anyone whose program loads one such file more than once in
+  the same process and changes the loaded data in place (`x -= ...`, `x[mask] = ...`,
+  `np.log(x, out=x)`, `model.fit(...)`). Run it again. Programs that load each file once, or never
+  change loaded data in place, or use `cache=False`, gave right results.
+- An `.npz` file with named arrays could not be read again after the first one was closed.
+- `load("a.npy", mmap_mode="r")`, `allow_pickle=False` and every other argument for
+  `numpy.load` were ignored without a word unless `cache=False` was given. Now a call with such
+  arguments goes past the cache and hands them to NumPy.
+
+### Changed
+- `load` of a `.npy` file copies the array, on the first call and on every repeated one. That
+  takes time in proportion to its size; before, a repeated call took none. The cache holds up
+  to 16 arrays beside the copies, so memory can double for large files; `cache=False` avoids it.
+- Objects other than arrays, `.npz` files with named arrays, and arrays of Python objects are
+  no longer cached: they are read from the file each time.
+
 ## [0.11.0] — 2026-12-25
 
 ### Added
