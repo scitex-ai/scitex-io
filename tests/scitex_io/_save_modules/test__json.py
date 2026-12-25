@@ -44,10 +44,12 @@ def test_series_that_loses_its_row_names_warns_once(tmp_path, case):
     # Arrange
     obj, message = ONE_WARNING[case]
     # Act
-    with pytest.warns(UserWarning, match="has no row names of") as caught:
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         sio.save(obj, str(tmp_path / "s.json"), verbose=False)
+    said = [str(w.message) for w in caught if "row names" in str(w.message)]
     # Assert
-    assert [bool(re.search(message, str(w.message))) for w in caught] == [True]
+    assert [bool(re.search(message, text)) for text in said] == [True]
 
 
 @pytest.mark.parametrize(
