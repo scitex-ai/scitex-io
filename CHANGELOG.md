@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Many of these repairs concern old results and old files; each says whose.
+
 ### Fixed
 - **Lost data in HDF5 files, since 0.1.0 (the first release):** what HDF5 has no type for was left
   out of the file, with only a warning in the log, while `save` reported success. This concerned a
