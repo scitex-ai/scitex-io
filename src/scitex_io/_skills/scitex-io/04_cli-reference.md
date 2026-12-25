@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] scitex-io CLI reference
-  [DETAILS] Every subcommand with concrete examples — show-info, load-configs, list-python-apis, mcp, skills, docs, --version, print-/install-shell-completion. Plus --help-recursive for the full tree.
+  [DETAILS] Every subcommand with concrete examples — show-info, load-configs, list-reading-changes, list-python-apis, mcp, skills, docs, --version, print-/install-shell-completion. Plus --help-recursive for the full tree.
 tags: [scitex-io-cli-reference]
 ---
 
@@ -29,6 +29,8 @@ scitex-io show-info -v                    # + their extensions
 scitex-io load-configs                    # load ./config/*.yaml and pretty-print
 scitex-io load-configs -d ./my_configs    # custom config directory
 scitex-io load-configs --json             # JSON output
+scitex-io list-reading-changes ./data     # what load reads differently since 0.12.0
+scitex-io list-reading-changes ./data --json   # exit code 0: nothing, 1: found, 2: wrong call
 ```
 
 ## Integration

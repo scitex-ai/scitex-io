@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-25
+
+### Added
+- `scitex-io list-reading-changes PATHS` lists what `load` reads differently since 0.12.0 in the
+  YAML, CSV, TSV, Excel and text files of a folder: file, line, key or column, old and new value. It
+  also lists table cells that hold only a few values of a long array, and says what it cannot see.
+  It only reads. Exit code 0: nothing found, 1: something found, 2: wrong call. Also as
+  `scitex_io.list_reading_changes` and as the MCP tool `io_list_reading_changes`.
+
 ## [0.12.0] — 2026-12-25
 
 Many of these repairs concern old results and old files; each says whose.

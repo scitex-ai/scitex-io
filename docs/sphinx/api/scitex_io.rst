@@ -18,6 +18,9 @@ Core I/O
 .. autofunction:: scitex_io.load_configs
    :no-index:
 
+.. autofunction:: scitex_io.list_reading_changes
+   :no-index:
+
 .. autofunction:: scitex_io.glob
    :no-index:
 

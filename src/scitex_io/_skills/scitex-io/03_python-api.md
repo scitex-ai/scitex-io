@@ -27,6 +27,18 @@ calling script).
 
 Deep dive: [10_save-and-load.md](10_save-and-load.md).
 
+## Old files and results
+
+```python
+from scitex_io import list_reading_changes
+
+result = list_reading_changes("./data")   # only reads; also takes a list of paths
+for change in result["changes"]:          # what load reads differently since 0.12.0
+    print(change["file"], change["line"], change["place"], change["message"])
+result["not_checked"]                     # files left out, with the reason
+result["not_visible"]                     # what this function cannot find
+```
+
 ## ZIP bundle updates
 
 For an existing ZIP bundle, append mode preserves untouched payloads, member

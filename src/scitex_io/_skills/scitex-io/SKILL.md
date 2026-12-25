@@ -98,6 +98,7 @@ rule and the empirical verification table.
 | `io_migrate_h5_to_zarr` / `io_migrate_h5_to_zarr_batch` | Convert HDF5 files into Zarr stores |
 | `io_compress_hdf5` | Write a gzip-compressed copy of an HDF5 file |
 | `io_read_cells` | Spreadsheet cells with their place (`D9`) and printed form |
+| `io_list_reading_changes` | What `load` reads differently since 0.12.0 |
 | `io_json2md` | Render JSON as Markdown |
 | `io_skills_list` / `io_skills_get` | Discover and fetch skill pages |
 

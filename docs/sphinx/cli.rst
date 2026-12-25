@@ -23,6 +23,9 @@ Commands
    * - **Core I/O**
      - ``scitex-io load-configs``
      - Load and display project YAML configurations
+   * - **Core I/O**
+     - ``scitex-io list-reading-changes``
+     - List what is read differently since 0.12.0
    * - **Integration**
      - ``scitex-io mcp``
      - MCP server management (start, doctor, install, list-tools)
@@ -79,6 +82,41 @@ Configuration Inspection
 
    # Force debug mode (promotes DEBUG_* keys)
    scitex-io load-configs --debug
+
+Old Files and Results
+---------------------
+
+Version 0.12.0 repaired how files are read. This command lists the places that
+``load`` reads differently than 0.11.1 and earlier did, in YAML, CSV, TSV, Excel and
+text files:
+
+.. code-block:: bash
+
+   scitex-io list-reading-changes ./config ./data
+   scitex-io list-reading-changes ./data --json        # machine-readable
+   scitex-io list-reading-changes ./data --max-mb 100  # also read larger files
+
+.. code-block:: text
+
+   config/run.yaml
+     line 2, key LR: was text '1e-05', is number 1e-05
+     line 3, key GROUP: was false, is text 'NO'
+   data/groups.csv
+     line 3, column 'group': was a missing value, is text 'None' (2 cells)
+
+   Places found: 3, in 2 of 7 files compared.
+
+It also lists table cells that hold only a few values of a long array, such as
+``[0. 1. 2. ... 1998. 1999.]``; the other values are not in the file.
+
+The files are only read. Folders such as ``.git``, ``.github``, ``.venv`` and
+``node_modules`` are skipped, and links that lead out of a folder are not followed.
+YAML, Excel and non-UTF-8 text files above ``--max-mb`` (default 10) are left out. All of
+this is named in the output, and so is what the command cannot see, such as a text
+column that is missing in an HDF5 file.
+
+Exit code: 0 when no such place was found, 1 when at least one was found, 2 when the
+command was called in a wrong way. Files that were not compared do not change it.
 
 API Introspection
 -----------------
