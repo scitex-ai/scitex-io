@@ -13,6 +13,7 @@ import pickle
 import shutil
 import tempfile
 import time
+import uuid
 
 try:
     import h5py
@@ -141,6 +142,10 @@ def _save_hdf5(
     """
     HDF5 save function with SWMR support for HPC environments.
 
+    The new data is written to a file of its own first and moved into ``spath``
+    only when all of it could be stored, so a failed save leaves ``spath`` as it
+    was.
+
     Parameters:
     -----------
     obj : dict or any
@@ -159,14 +164,44 @@ def _save_hdf5(
         Compression level (default: 4)
     max_retries : int
         Maximum number of retry attempts
+
+    Raises
+    ------
+    ValueError
+        If something in ``obj`` cannot be stored.
     """
     _require_hdf5_save()
     if not isinstance(obj, dict):
         obj = {"data": obj}
+    names = [str(name) for name in obj]
+    if len(set(names)) < len(names):
+        raise ValueError(
+            f"Cannot save to HDF5: two keys have the same name as text: {names}"
+        )
+    key = "/".join(part for part in (key or "").split("/") if part)
 
     # Ensure directory exists
-    os.makedirs(os.path.dirname(spath) or ".", exist_ok=True)
+    folder, filename = os.path.split(os.path.abspath(spath))
+    os.makedirs(folder, exist_ok=True)
 
+    new_path = os.path.join(folder, f".{filename}.{uuid.uuid4().hex}.tmp")
+    try:
+        with h5py.File(new_path, "w", libver="latest") as new_file:
+            group = new_file.require_group(key) if key else new_file
+            for name, data in zip(names, obj.values()):
+                _save_dataset(
+                    group, name, data, compression, compression_opts, **kwargs
+                )
+        _move_into(
+            new_path, spath, [key] if key else names, override, swmr, max_retries
+        )
+    finally:
+        if os.path.exists(new_path):
+            os.unlink(new_path)
+
+
+def _move_into(new_path, spath, names, override, swmr, max_retries):
+    """Move ``names`` from the file ``new_path`` into ``spath``."""
     # Lock file for coordination
     lock_file = f"{spath}.lock"
 
@@ -175,120 +210,98 @@ def _save_hdf5(
             # Use file locking for write coordination
             with open(lock_file, "w") as lock_fd:
                 fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-
                 try:
-                    mode = "a" if os.path.exists(spath) else "w"
-
-                    with SWMRFile(spath, mode, swmr=swmr) as h5_file:
-                        if key:
-                            # Check if key exists
-                            if key in h5_file and not override:
-                                return
-
-                            if key in h5_file and override:
-                                del h5_file[key]
-
-                            # Create group structure
-                            parts = [p for p in key.split("/") if p]
-                            current_group = h5_file
-
-                            for part in parts[:-1]:
-                                if part:
-                                    current_group = (
-                                        current_group.require_group(part)
-                                    )
-
-                            final_key = parts[-1] if parts else ""
-                            if final_key:
-                                target_group = current_group.create_group(
-                                    final_key
-                                )
-                            else:
-                                target_group = current_group
-                        else:
-                            target_group = h5_file
-
-                        # Save datasets with chunking for large arrays
-                        for dataset_name, data in obj.items():
-                            _save_dataset(
-                                target_group,
-                                dataset_name,
-                                data,
-                                compression,
-                                compression_opts,
-                                **kwargs,
-                            )
-
-                        # Flush to ensure data is written
-                        h5_file.flush()
-
+                    if not os.path.exists(spath):
+                        os.replace(new_path, spath)
+                        return
+                    with h5py.File(new_path, "r") as new_file:
+                        with SWMRFile(spath, "a", swmr=swmr) as h5_file:
+                            _replace(new_file, h5_file, names, override)
+                            h5_file.flush()
                 finally:
                     fcntl.flock(lock_fd, fcntl.LOCK_UN)
-
                 return  # Success
 
-        except (OSError, IOError) as e:
+        except OSError:
             if attempt < max_retries - 1:
                 time.sleep(0.1 * (2**attempt))
             else:
                 raise
 
-    raise RuntimeError(
-        f"Failed to save to {spath} after {max_retries} attempts"
-    )
+
+def _replace(new_file, h5_file, names, override):
+    """Copy ``names`` completely before the old ones are removed."""
+    existing = [name for name in names if name in h5_file]
+    if existing and not override:
+        return
+    for name in names:
+        if "/" in name:
+            h5_file.require_group(name.rsplit("/", 1)[0])
+    staging = f"__new_{uuid.uuid4().hex}"
+    try:
+        for i, name in enumerate(names):
+            new_file.copy(name, h5_file, name=f"{staging}_{i}")
+        for i, name in enumerate(names):
+            if name in h5_file:
+                del h5_file[name]
+            h5_file.move(f"{staging}_{i}", name)
+    finally:
+        for name in [n for n in h5_file if n.startswith(staging)]:
+            del h5_file[name]
 
 
 def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
-    """Save a single dataset with appropriate settings."""
+    """Save a single dataset with appropriate settings.
+
+    What HDF5 has no type for (tables with text, arrays of text or dates,
+    nested dicts, ...) is pickled. Raises when that is not possible either.
+    """
     try:
-        if isinstance(data, str):
+        if isinstance(data, str) and "\0" not in data:
             group.create_dataset(name, data=data, dtype=h5py.string_dtype())
+            return
 
-        elif hasattr(data, "__array__"):
+        options = {}
+        if hasattr(data, "__array__"):
             # NumPy arrays and array-like objects
-            data_array = np.asarray(data)
-
-            # Determine chunk size for large arrays
-            chunks = None
-            if data_array.size > 1000:
-                chunks = True  # Let h5py auto-determine chunks
-
-            # Check if we should use compression
-            use_compression = compression if data_array.size > 100 else None
-
-            group.create_dataset(
-                name,
-                data=data_array,
-                compression=use_compression,
-                compression_opts=compression_opts if use_compression else None,
-                chunks=chunks,
-                **kwargs,
-            )
-
-        elif isinstance(data, (list, tuple)) and len(data) > 0:
-            # Try to convert to array
+            values = np.asarray(data)
+            # Chunk and compress large arrays
+            if values.size > 1000:
+                options["chunks"] = True  # Let h5py auto-determine chunks
+            if values.size > 100:
+                options["compression"] = compression
+                options["compression_opts"] = compression_opts
+            options.update(kwargs)
+        elif isinstance(data, (list, tuple)):
             try:
-                data_array = np.asarray(data)
-                if data_array.dtype != np.object_:
-                    group.create_dataset(name, data=data_array)
-                else:
-                    # Pickle complex objects
-                    pickled_data = pickle.dumps(data)
-                    group.create_dataset(name, data=np.void(pickled_data))
-            except:
-                # Pickle if conversion fails
-                pickled_data = pickle.dumps(data)
-                group.create_dataset(name, data=np.void(pickled_data))
-
+                values = np.asarray(data)
+            except Exception:  # such as lists of different lengths
+                values = None
         else:
-            # For all other types, try direct save or pickle
-            try:
-                group.create_dataset(name, data=data)
-            except:
-                pickled_data = pickle.dumps(data)
-                group.create_dataset(name, data=np.void(pickled_data))
+            values = data
 
+        if _has_hdf5_type(values):
+            group.create_dataset(name, data=values, **options)
+        else:
+            group.create_dataset(name, data=np.void(pickle.dumps(data)))
+
+    except OSError:
+        raise
     except Exception as e:
-        log.warning(f"Warning: Could not save dataset '{name}': {e}")
+        raise ValueError(
+            f"Cannot save {name!r} ({type(data).__name__}) to HDF5: {e}"
+        ) from e
+
+
+def _has_hdf5_type(values):
+    """Whether HDF5 can hold ``values`` without pickling."""
+    if values is None or isinstance(values, (str, dict)):
+        return False
+    try:
+        h5py.h5t.py_create(np.asarray(values).dtype, logical=True)
+    except TypeError:
+        return False
+    return True
+
 
 # EOF

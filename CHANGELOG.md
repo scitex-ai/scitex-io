@@ -22,6 +22,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `load("a.npy", mmap_mode="r")`, `allow_pickle=False` and every other argument for
   `numpy.load` were ignored without a word unless `cache=False` was given. Now a call with such
   arguments goes past the cache and hands them to NumPy.
+- **Lost data in HDF5 files, since 0.1.0 (the first release):** what HDF5 has no type for was left
+  out of the file, with only a warning in the log, while `save` reported success. This concerned a
+  table with a text column (the whole table was missing), arrays of text, dates or Python objects,
+  and dicts with integer keys. Now such data is stored and comes back from `load`; what cannot be
+  stored at all, such as a function, raises `ValueError`.
+  **Who has to look at old files:** anyone who saved such data as `.h5` or `.hdf5`. The missing part
+  is not in the file; save it again from its source.
+- A save under a `key` that fails leaves the HDF5 file exactly as it was.
 
 ### Changed
 - `load` of a `.npy` file copies the array, on the first call and on every repeated one. That
@@ -29,6 +37,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   to 16 arrays beside the copies, so memory can double for large files; `cache=False` avoids it.
 - Objects other than arrays, `.npz` files with named arrays, and arrays of Python objects are
   no longer cached: they are read from the file each time.
+- HDF5: keys that are not text are stored as text, so `{1: x}` comes back as `{"1": x}`. Two keys
+  that are the same as text, such as `1` and `"1"`, raise `ValueError`.
 
 ## [0.11.0] — 2026-12-25
 

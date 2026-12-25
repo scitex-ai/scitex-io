@@ -1,14 +1,91 @@
-# Smoke test (TODO: real coverage).
-def test_placeholder_true_case():
-    # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert True
+"""Saving to HDF5: what was given comes back, or save raises."""
 
-# Add your tests here
+import contextlib
+
+import h5py
+import numpy as np
+import pandas as pd
+import pytest
+
+import scitex_io as sio
+
+
+def _save_and_load(obj, path, **kwargs):
+    sio.save(obj, str(path), verbose=False, **kwargs)
+    return sio.load(str(path))
+
+
+def test_table_with_a_text_column_comes_back(tmp_path):
+    # Arrange
+    table = pd.DataFrame({"id": ["s1", "s2"], "v": [1.5, 2.5]})
+    # Act
+    loaded = _save_and_load(table, tmp_path / "t.h5")
+    # Assert
+    assert loaded["data"].equals(table)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        np.array(["a", "b"]),
+        np.array(["2020-01-01", "NaT"], dtype="datetime64[D]"),
+        np.array(["a", None], dtype=object),
+    ],
+    ids=["text", "dates", "objects"],
+)
+def test_array_without_hdf5_type_comes_back(tmp_path, values):
+    # Arrange
+    path = tmp_path / "t.h5"
+    # Act
+    loaded = _save_and_load({"x": values}, path)
+    # Assert
+    assert loaded["x"].tolist() == values.tolist()
+
+
+def test_integer_keys_are_stored_as_text(tmp_path):
+    # Arrange
+    data = {1: np.zeros(2), 2: np.ones(2)}
+    # Act
+    loaded = _save_and_load(data, tmp_path / "t.h5")
+    # Assert
+    assert {k: v.tolist() for k, v in loaded.items()} == {"1": [0, 0], "2": [1, 1]}
+
+
+def test_numbers_stay_plain_hdf5_datasets(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    # Act
+    sio.save({"x": np.arange(2000.0)}, str(path), verbose=False)
+    # Assert
+    with h5py.File(path, "r") as f:
+        assert f["x"].dtype == np.float64
+
+
+@pytest.mark.parametrize(
+    "data",
+    [{"x": 1, "f": lambda: 0}, {1: 1, "1": 2}, {"a/b": 1, "a": 2}],
+    ids=["function", "same name as text", "group and dataset"],
+)
+def test_what_cannot_be_stored_raises(tmp_path, data):
+    # Arrange
+    path = tmp_path / "t.h5"
+    # Act
+    # Assert
+    with pytest.raises(ValueError):
+        sio.save(data, str(path), verbose=False)
+
+
+def test_failed_save_under_a_key_leaves_the_file_as_it_was(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    sio.save({"x": np.arange(3)}, str(path), verbose=False)
+    before = path.read_bytes()
+    # Act
+    with contextlib.suppress(ValueError):
+        sio.save({"y": 1, "f": lambda: 0}, str(path), verbose=False, key="g")
+    # Assert
+    assert path.read_bytes() == before
+
 
 if __name__ == "__main__":
     import os
