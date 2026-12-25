@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-25
+
 ### Added
 - `scitex-io list-reading-changes --count-only` prints numbers only: files compared, files with a
   difference, places by kind, files not compared by kind of reason, folders skipped, HDF5 files. It
