@@ -115,8 +115,11 @@ YAML, Excel and non-UTF-8 text files above ``--max-mb`` (default 10) are left ou
 this is named in the output, and so is what the command cannot see, such as a text
 column that is missing in an HDF5 file.
 
-Files that came from 0.9.1 need no other command: 0.9.1 and 0.11.1 read all these files in
-the same way. This was compared with the real 0.9.1, 0.11.1 and 0.13.0.
+The result also holds for results made with 0.9.1. The real 0.9.1, 0.11.1 and 0.13.0 were
+compared on two sets of 9603 generated files: 0.9.1 and 0.11.1 read all of them in the same
+way, except that 0.9.1 could not load ``.jpeg``. One difference is not in the files: before
+0.11.1, data that a program changed in memory and loaded again in the same run came back
+changed (see 0.11.1 in the changelog).
 
 To show the result to somebody who may not see the files, ask for numbers only. No name of
 a file, folder, key or column and no value is printed, also not in ``--json``, in a warning

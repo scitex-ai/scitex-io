@@ -15,7 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `scitex_io.list_reading_changes` and in the MCP tool `io_list_reading_changes`.
 - `list-reading-changes`: every entry in `not_checked` has a `kind` beside its `reason`.
 - The documentation says which versions `list-reading-changes` was compared with: 0.9.1 and 0.11.1
-  read all these files in the same way, so its result holds for files that came from 0.9.1, too.
+  read these files in the same way, so its result also holds for results made with 0.9.1. It also
+  names one more thing it cannot see: data changed in memory and loaded again, before 0.11.1.
 
 ### Fixed
 - `list-reading-changes` stopped with an error at a folder that may not be read and at a file whose

@@ -62,6 +62,7 @@ NOT_VISIBLE = [
     'the order in which load("f*.csv") gave its files',
     "debug runs of load_configs",
     "files read with options such as sep=",
+    "data changed in memory and loaded again in one run, before 0.11.1",
 ]
 
 ENCODING_NAMES = {"cp932": "Shift-JIS", "euc_jp": "EUC-JP"}
