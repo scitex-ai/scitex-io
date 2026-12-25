@@ -393,9 +393,9 @@ def save(
             except OSError:
                 _os.unlink(spath_cwd)
 
+        # Our HDF5 handler replaces the old file itself, when the new one is whole.
         should_skip_deletion = spath_final.endswith(".csv") or (
-            (spath_final.endswith(".hdf5") or spath_final.endswith(".h5"))
-            and "key" in kwargs
+            getattr(handler, "__module__", "") == "scitex_io._save_modules._hdf5"
         )
 
         if not should_skip_deletion:

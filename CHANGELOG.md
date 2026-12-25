@@ -33,7 +33,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   nothing, so the file kept what was saved first. Now it replaces what is under `g`.
   **Who has to look at old files:** anyone who ran such a save again on an existing file, for
   example after a script was corrected. The file holds the first result; run the save again.
-- A save under a `key` that fails leaves the HDF5 file exactly as it was.
+- **Lost files, since 0.1.0:** `save(obj, "x.h5")` deleted an existing `x.h5` before it wrote the new
+  one, so a save that failed also lost the earlier data. Now a save that fails because something
+  cannot be stored leaves the file exactly as it was, with or without `key`. The old file
+  stays in place until the new one is whole; until then both need disk space.
 
 ### Changed
 - `load` of a `.npy` file copies the array, on the first call and on every repeated one. That

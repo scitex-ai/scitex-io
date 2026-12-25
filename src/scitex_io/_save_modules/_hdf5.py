@@ -153,10 +153,11 @@ def _save_hdf5(
     spath : str
         Path to HDF5 file
     key : str, optional
-        Key/group path within HDF5 file
+        Key/group path within HDF5 file. Other keys in the file are kept.
+        Without it the whole file is replaced.
     override : bool
         Replace what is stored under ``key`` (default). If False, raise when
-        ``key`` exists. Without ``key`` this holds for each name in ``obj``.
+        ``key`` exists.
     swmr : bool
         Enable SWMR mode (default: True)
     compression : str
@@ -180,6 +181,7 @@ def _save_hdf5(
         raise ValueError(
             f"Cannot save to HDF5: two keys have the same name as text: {names}"
         )
+    whole_file = key is None
     key = "/".join(part for part in (key or "").split("/") if part)
 
     # Ensure directory exists
@@ -194,16 +196,18 @@ def _save_hdf5(
                 _save_dataset(
                     group, name, data, compression, compression_opts, **kwargs
                 )
-        _move_into(
-            new_path, spath, [key] if key else names, override, swmr, max_retries
-        )
+        moved = None if whole_file else [key] if key else names
+        _move_into(new_path, spath, moved, override, swmr, max_retries)
     finally:
         if os.path.exists(new_path):
             os.unlink(new_path)
 
 
 def _move_into(new_path, spath, names, override, swmr, max_retries):
-    """Move ``names`` from the file ``new_path`` into ``spath``."""
+    """Move ``names`` from the file ``new_path`` into ``spath``.
+
+    ``names=None`` replaces the whole file.
+    """
     # Lock file for coordination
     lock_file = f"{spath}.lock"
 
@@ -213,7 +217,7 @@ def _move_into(new_path, spath, names, override, swmr, max_retries):
             with open(lock_file, "w") as lock_fd:
                 fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 try:
-                    if not os.path.exists(spath):
+                    if names is None or not os.path.exists(spath):
                         os.replace(new_path, spath)
                         return
                     with h5py.File(new_path, "r") as new_file:

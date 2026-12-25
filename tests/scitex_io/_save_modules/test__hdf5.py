@@ -75,16 +75,29 @@ def test_what_cannot_be_stored_raises(tmp_path, data):
         sio.save(data, str(path), verbose=False)
 
 
-def test_failed_save_under_a_key_leaves_the_file_as_it_was(tmp_path):
+@pytest.mark.parametrize("kwargs", [{}, {"key": "g"}], ids=["file", "key"])
+def test_failed_save_leaves_the_file_as_it_was(tmp_path, kwargs):
     # Arrange
     path = tmp_path / "t.h5"
     sio.save({"x": np.arange(3)}, str(path), verbose=False)
     before = path.read_bytes()
     # Act
     with contextlib.suppress(ValueError):
-        sio.save({"y": 1, "f": lambda: 0}, str(path), verbose=False, key="g")
+        sio.save({"y": 1, "f": lambda: 0}, str(path), verbose=False, **kwargs)
     # Assert
     assert path.read_bytes() == before
+
+
+def test_failed_save_leaves_no_other_files(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    sio.save({"x": 1}, str(path), verbose=False)
+    before = sorted(p.name for p in tmp_path.iterdir())
+    # Act
+    with contextlib.suppress(ValueError):
+        sio.save({"f": lambda: 0}, str(path), verbose=False)
+    # Assert
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
 
 
 def test_saving_again_under_a_key_replaces_it(tmp_path):

@@ -461,7 +461,7 @@ def test_save_hdf5_retries_exhausted_raises_oserror(tmp_path):
     # Act
     # Assert
     with pytest.raises(OSError):
-        _save_hdf5({"x": np.arange(2)}, str(spath), max_retries=2)
+        _save_hdf5({"x": np.arange(2)}, str(spath), key="g", max_retries=2)
 
 
 def test_save_dataset_empty_list_uses_pickle_fallback(tmp_path):
