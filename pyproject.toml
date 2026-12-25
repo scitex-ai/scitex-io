@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-io"
-version = "0.14.0"
+version = "0.15.0"
 description = "Universal scientific data I/O with plugin registry"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -106,6 +106,12 @@ figrecipe = [
 db = [
     "scitex-db>=0.1.11",
 ]
+# Optional synergy: .stats.zip files and bundles of statistical results.
+# Versions before 1.6.0 stored p = 1.0 and statistic 0 for results they could
+# not read, so scitex_io.bundle.kinds._stats refuses them.
+stats = [
+    "scitex-stats>=1.6.0",
+]
 dev = [
     "pytest>=7.0",
     "pytest-cov",
@@ -165,7 +171,7 @@ dev = [
     "h5py",               # [scientific] hdf5
     "zarr>=3",            # [scientific] zarr
     "figrecipe>=0.28",    # optional synergy: .fig.zip/.plt.zip bundle dispatch
-    "scitex-stats>=0.2.22",  # optional synergy: .stats.zip + Stats schema (scitex_stats._dataclasses.Stats, published in 0.2.22)
+    "scitex-stats>=1.6.0",  # see [stats]
     "scitex-db>=0.1.11",   # optional synergy: .db dispatch via SQLite3 wrapper
 ]
 docs = [
@@ -180,7 +186,7 @@ docs = [
 # LITERALLY (not via the `scitex-io[mcp]` etc. self-reference, which
 # fails to resolve during editable installs because the package isn't
 # on PyPI yet at install time). Mirrors the union of `[mne]`,
-# `[mcp]`, `[scientific]`, `[optuna]`, `[figrecipe]`, `[db]`.
+# `[mcp]`, `[scientific]`, `[optuna]`, `[figrecipe]`, `[db]`, `[stats]`.
 # Invariant: `[dev]` ⊇ `[all]` (the test suite must cover every
 # optional-dep code path) — keep both in sync when adding a new
 # optional dep.
@@ -197,6 +203,7 @@ all = [
     "optuna",
     "figrecipe>=0.28",
     "scitex-db>=0.1.11",
+    "scitex-stats>=1.6.0",
 ]
 
 [project.scripts]

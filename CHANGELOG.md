@@ -7,6 +7,26 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-25
+
+### Fixed
+- **Save again: every bundle of statistical results (`payload/stats.json`) written with
+  `save_stats` of scitex-stats up to 1.5.3, or with `test_result_to_stats` of scitex-io up to
+  0.14.0.** A value the conversion did not find was stored as p = 1.0, statistic 0 or "not
+  significant". It did not find the p-value of the tests of scitex-stats, which is named `pvalue`.
+  - Which files: `load_stats` now warns when a result has p = 1.0, statistic 0 and no name of the
+    statistic. It cannot see a file in which only the p-value was made up: check every p of exactly
+    1.0 that stands beside another statistic.
+  - Not affected: `.stats.zip` files written with `scitex_io.save`; they hold what they were given.
+  - Now a value that is absent is stored as missing. After a correction for several tests the bundle
+    holds both p-values and the verdict of the corrected one.
+- `scitex_io.bundle.kinds._stats.save_stats` and `load_stats` work. Until 0.14.0 both ended with an
+  error, so `save_stats` wrote no wrong file.
+
+### Changed
+- These functions now call scitex-stats and hold no conversion of their own. They need scitex-stats
+  1.6.0 and refuse an older one. New extra: `pip install 'scitex-io[stats]'`.
+
 ## [0.14.0] — 2026-12-25
 
 ### Added
