@@ -10,8 +10,11 @@ which handles loading text files with various encodings and formats.
 
 import os
 import tempfile
+import warnings
 
 import pytest
+
+import scitex_io as sio
 
 # Required for scitex.io module
 pytest.importorskip("h5py")
@@ -308,6 +311,60 @@ def test_load_txt_large_file_returns_expected_line_count():
         assert len(loaded_lines) == 200
     finally:
         os.unlink(temp_path)
+
+
+JAPANESE = ["被験者 山田", "これはテストです。"]
+
+
+@pytest.mark.parametrize("encoding", ["cp932", "euc_jp"])
+def test_japanese_text_is_read(tmp_path, encoding):
+    # Arrange
+    path = tmp_path / "j.txt"
+    path.write_bytes("\n".join(JAPANESE).encode(encoding))
+    # Act
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        loaded = sio.load(str(path))
+    # Assert
+    assert loaded == JAPANESE
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["élan vital, café", "It\x92s good", "Größe 5 µm ±2", "\x93élan\x94 naïve"],
+)
+def test_western_text_is_not_taken_for_japanese(tmp_path, text):
+    # Arrange
+    path = tmp_path / "w.txt"
+    path.write_bytes(text.encode("latin1"))
+    # Act
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        loaded = sio.load(str(path))
+    # Assert
+    assert loaded == [text]
+
+
+@pytest.mark.parametrize("encoding", ["cp932", "euc_jp", "latin1"])
+def test_a_guessed_encoding_is_named_in_a_warning(tmp_path, encoding):
+    # Arrange
+    text = "élan vital" if encoding == "latin1" else JAPANESE[1]
+    path = tmp_path / "j.txt"
+    path.write_bytes(text.encode(encoding))
+    # Act
+    # Assert
+    with pytest.warns(UserWarning, match=f"j.txt.*{encoding}"):
+        sio.load(str(path))
+
+
+def test_the_encoding_of_the_caller_is_used(tmp_path):
+    # Arrange
+    path = tmp_path / "j.txt"
+    path.write_bytes("ﾋｹﾝｼｬ".encode("cp932"))
+    # Act
+    loaded = sio.load(str(path), encoding="cp932")
+    # Assert
+    assert loaded == ["ﾋｹﾝｼｬ"]
 
 
 if __name__ == "__main__":

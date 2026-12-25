@@ -76,6 +76,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   was a mapping and stood after `DEBUG_NET` in the file, the normal values came back. Now the order
   does not matter. **Who has to look at old results:** nobody for results of normal runs; a debug run
   of such a config used the normal values.
+- **Japanese text files were read as nonsense, since 0.1.0:** a text file in Shift-JIS or EUC-JP was
+  read as Latin-1, without a word. Now both are recognized, `load(path, encoding=...)` sets the
+  encoding, and a warning names the encoding of every file that is not UTF-8.
+  **Who has to look at old results:** anyone who loaded Japanese `.txt`, `.log` or similar files that are
+  not UTF-8. The files are right.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
