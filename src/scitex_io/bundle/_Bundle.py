@@ -44,10 +44,14 @@ except ImportError:  # noqa: PERF203
         def to_dict(self):
             return {"analyses": []}
 
+        def to_json(self):
+            return self.from_dict(None)
+
         @classmethod
         def from_dict(cls, _data):
             raise ImportError(
-                "scitex_stats is not installed; install it to use stats bundles"
+                "Bundles of statistical results need scitex-stats. "
+                "Install it with `pip install 'scitex-io[stats]'`."
             )
 
 
@@ -60,7 +64,13 @@ if TYPE_CHECKING:
 
 def _new_figure(size_mm: Dict[str, float]):
     """An empty matplotlib figure with one axes, of this size."""
-    import matplotlib.pyplot as plt
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as e:
+        raise ImportError(
+            "Drawing a bundle needs matplotlib. "
+            "Install it with `pip install 'scitex-io[scientific]'`."
+        ) from e
 
     return plt.subplots(figsize=(size_mm["width"] / 25.4, size_mm["height"] / 25.4))
 
@@ -345,6 +355,15 @@ class Bundle:
             return self._render_image()
 
         return None
+
+    def _has_pictures_of_a_figure(self) -> bool:
+        """Whether ``from_matplotlib`` made the pictures.
+
+        ``render()`` knows lines only, so its picture of, say, a scatter plot
+        would show something else. Its own pictures have a ``canonical_hash``.
+        """
+        made = self.storage.read_json("artifacts/cache/render_manifest.json")
+        return made is not None and "canonical_hash" not in made
 
     def _render_composite(self) -> Optional["MplFigure"]:
         """Render composite figure with children."""
@@ -671,9 +690,10 @@ class Bundle:
         """
         # Validate before saving
         if validate:
-            result, missing = self._check(validation_level)
-            if validation_level != "schema":
-                result = self.validate(level=validation_level)
+            if validation_level == "schema":
+                result, missing = self._check(validation_level)
+            else:
+                result, missing = self.validate(level=validation_level), []
             if not result.is_valid:
                 raise ValidationError(f"Validation failed: {result.errors}")
             if missing:
@@ -709,6 +729,26 @@ class Bundle:
         )
 
         # Render and save exports/cache (optional)
+        if render:
+            try:
+                import matplotlib  # noqa: F401
+            except ImportError:  # optional: pip install scitex-io[scientific]
+                warnings.warn(
+                    f"{self._path} is saved without pictures: matplotlib is missing.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+                render = False
+
+        if render and self._has_pictures_of_a_figure():
+            warnings.warn(
+                f"{self._path} keeps the pictures of the figure it was made from. "
+                "To draw them from its data, delete artifacts/ first.",
+                UserWarning,
+                stacklevel=2,
+            )
+            render = False
+
         if render:
             fig = self.render()
             if fig:

@@ -18,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`Bundle.save(other_path)` takes the data and the children of the bundle along.** With
   `validate=False, render=False` it wrote the new bundle without them and said nothing. Whoever saved
   a loaded bundle to another path in this way should save it again from the first one.
+- Saving a bundle made by `from_matplotlib` again keeps the pictures of the original figure and says
+  so: `Bundle.render` draws lines only.
 - Pictures of bundles are drawn with matplotlib in the size of the bundle; figrecipe is not needed.
   Bundles other than statistics can be saved without scitex-stats.
 - `embed_child(..., validate=True)` refused every child, also a valid one.

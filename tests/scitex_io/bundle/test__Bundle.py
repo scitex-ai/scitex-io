@@ -199,6 +199,24 @@ def test_bundle_saved_without_a_manifest_can_be_saved_again(tmp_path):
     assert (path / "manifest.json").exists()
 
 
+def test_saving_again_keeps_the_picture_of_the_original_figure(tmp_path):
+    # Arrange: render() would draw this scatter plot as a line
+    path = tmp_path / "scatter"
+    fig, ax = plt.subplots()
+    ax.scatter([1, 2, 3], [3, 1, 2])
+    data = pd.DataFrame({"x": [1, 2, 3], "y": [3, 1, 2]})
+    from_matplotlib(fig, path, csv_df=data)
+    plt.close(fig)
+    picture = path / "artifacts/exports/figure.png"
+    before = picture.read_bytes()
+    # Act
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        Bundle(path).save()
+    # Assert
+    assert picture.read_bytes() == before
+
+
 def test_embed_child_accepts_a_valid_child_when_asked_to_check(tmp_path):
     # Arrange
     child = _new(tmp_path / "child", "text", tmp_path)
