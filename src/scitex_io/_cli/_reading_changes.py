@@ -13,8 +13,21 @@ from .._loading._reading_changes import DEFAULT_MAX_MB, list_reading_changes
 LINES_PER_FILE = 20
 
 
-@click.command("list-reading-changes")
-@click.argument("paths", nargs=-1, required=True, type=click.Path(exists=True))
+class _Command(click.Command):
+    """With --count-only, an error of the call does not repeat what was given."""
+
+    def parse_args(self, ctx, args):
+        is_count_only = "--count-only" in args
+        try:
+            return super().parse_args(ctx, args)
+        except click.UsageError:
+            if not is_count_only:
+                raise
+        raise click.UsageError("A path or an option is missing or wrong.", ctx)
+
+
+@click.command("list-reading-changes", cls=_Command)
+@click.argument("paths", nargs=-1, required=True, type=click.Path(readable=False))
 @click.option(
     "--max-mb",
     type=click.FloatRange(min=0),
@@ -23,9 +36,15 @@ LINES_PER_FILE = 20
     help="Leave out larger YAML, Excel and non-UTF-8 text files. "
     "CSV and TSV files of any size are read.",
 )
+@click.option(
+    "--count-only",
+    is_flag=True,
+    help="Print numbers only: no name of a file, folder, key or column, and no value, "
+    "also not in an error.",
+)
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.pass_context
-def list_reading_changes_cmd(ctx, paths, max_mb, as_json):
+def list_reading_changes_cmd(ctx, paths, max_mb, count_only, as_json):
     """List what is read differently since scitex-io 0.12.0.
 
     Compares how `load` reads YAML, CSV, TSV, Excel and text files now with how
@@ -45,13 +64,39 @@ def list_reading_changes_cmd(ctx, paths, max_mb, as_json):
     Example:
       $ scitex-io list-reading-changes ./data ./config
       $ scitex-io list-reading-changes results.csv --json
+      $ scitex-io list-reading-changes ./data --count-only
     """
-    result = list_reading_changes(paths, max_mb=max_mb)
+    try:
+        result = list_reading_changes(paths, max_mb=max_mb, count_only=count_only)
+    except FileNotFoundError as error:
+        raise click.UsageError(f"{error}.", ctx) from None
     if as_json:
-        click.echo(json.dumps(result, indent=2, ensure_ascii=False))
+        _echo(json.dumps(result, indent=2, ensure_ascii=False))
+    elif count_only:
+        _print_counts(result)
     else:
         _print_result(result)
-    ctx.exit(1 if result["changes"] else 0)
+    ctx.exit(1 if result["n_changes" if count_only else "changes"] else 0)
+
+
+def _echo(text, **style):
+    """Print also names that are not UTF-8; in JSON the result is an escape."""
+    text = text.encode("utf-8", "backslashreplace").decode("utf-8")
+    click.secho(text, **style)
+
+
+def _print_counts(result):
+    click.echo(f"Files compared: {result['n_checked']}")
+    click.echo(f"Files with a difference: {result['n_changed']}")
+    click.echo(f"Places found: {result['n_changes']}")
+    for kind, count in sorted(result["changes_by_kind"].items()):
+        click.echo(f"  {kind}: {count}")
+    click.echo(f"Not compared: {sum(result['not_checked_by_kind'].values())}")
+    for kind, count in sorted(result["not_checked_by_kind"].items()):
+        click.echo(f"  {kind}: {count}")
+    click.echo(f"Folders skipped: {result['n_skipped_folders']}")
+    click.echo(f"HDF5 files: {result['n_hdf5_files']}")
+    click.echo(f"This command cannot see: {'; '.join(result['not_visible'])}.")
 
 
 def _print_result(result):
@@ -60,11 +105,11 @@ def _print_result(result):
     for file, group in groupby(changes, key=lambda change: change["file"]):
         n_files += 1
         group = list(group)
-        click.secho(file, fg="cyan")
+        _echo(file, fg="cyan")
         for change in group[:LINES_PER_FILE]:
             line = f"line {change['line']}" if change["line"] else None
             where = ", ".join(filter(None, [line, change["place"]]))
-            click.echo("  " + ": ".join(filter(None, [where, change["message"]])))
+            _echo("  " + ": ".join(filter(None, [where, change["message"]])))
         if len(group) > LINES_PER_FILE:
             click.echo(f"  and {len(group) - LINES_PER_FILE} more; --json lists all")
     if changes:
@@ -76,7 +121,7 @@ def _print_result(result):
         fg="yellow" if changes else "green",
     )
     for left_out in result["not_checked"]:
-        click.echo(f"Not compared: {left_out['file']} {left_out['reason']}")
+        _echo(f"Not compared: {left_out['file']} {left_out['reason']}")
     if result["skipped_folders"]:
         names = sorted({Path(f).name for f in result["skipped_folders"]})
         n_skipped = len(result["skipped_folders"])
