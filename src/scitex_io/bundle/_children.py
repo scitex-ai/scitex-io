@@ -66,9 +66,9 @@ def embed_child(
     child_bundle = Bundle(child_path)
 
     if validate:
-        errors = child_bundle.validate()
-        if errors:
-            raise ValidationError(f"Invalid child bundle: {errors}")
+        result = child_bundle.validate()
+        if result.has_errors:
+            raise ValidationError(f"Invalid child bundle: {result.errors}")
 
     # Get child's identity
     full_child_id = child_bundle.spec.id

@@ -6,6 +6,7 @@
 
 Bundle structure (IDENTICAL for all kinds):
     bundle.zip/
+    ├── manifest.json           # {scitex: {type, version}}
     ├── canonical/              # Source of truth (editable, human-readable)
     │   ├── spec.json           # {kind, children, layout, payload_schema, ...}
     │   ├── encoding.json       # Data-to-visual mappings
@@ -35,6 +36,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
+from scitex_io.bundle._manifest import MANIFEST_FILENAME, create_manifest
 from scitex_io.bundle._storage import Storage, get_storage
 
 if TYPE_CHECKING:
@@ -51,8 +53,12 @@ def save_bundle_components(
     stats: Optional["Stats"] = None,
     data_info: Optional["DataInfo"] = None,
     render: bool = True,
+    copied: Optional[Dict[str, bytes]] = None,
 ) -> None:
     """Save all bundle components to storage.
+
+    ``spec.json`` and ``manifest.json`` are written last: a folder without them is
+    not a finished bundle. A ZIP is replaced in one step.
 
     Uses the new canonical/artifacts/payload/children structure.
 
@@ -64,11 +70,12 @@ def save_bundle_components(
         stats: Statistics (saved to payload/stats.json for kind=stats)
         data_info: Data info metadata (saved to canonical/data_info.json)
         render: Whether to generate exports/cache (default True)
+        copied: Files of another bundle that go along, by their name in it
     """
     storage = get_storage(path)
 
     # Collect all files to write
-    files = {}
+    files = dict(copied or {})
 
     # === ALWAYS create all directories and placeholder files ===
     # Use .keep files as directory markers for ZIP compatibility
@@ -81,9 +88,6 @@ def save_bundle_components(
     files["children/.keep"] = ""
 
     # canonical/ - Source of truth
-    if spec:
-        files["canonical/spec.json"] = json.dumps(spec.to_dict(), indent=2)
-
     if encoding:
         files["canonical/encoding.json"] = encoding.to_json()
 
@@ -94,19 +98,16 @@ def save_bundle_components(
         files["canonical/data_info.json"] = data_info.to_json()
 
     # payload/ - Data files (for leaf kinds)
-    if stats and stats.analyses:
+    if stats and (stats.analyses or (spec and spec.kind == "stats")):
         files["payload/stats.json"] = stats.to_json()
 
-    # Write files, preserving any existing children/ files
-    # For ZIP, we need to merge with existing content
-    if hasattr(storage, "write_all_preserve"):
-        storage.write_all_preserve(files)
-    else:
-        # Fallback: write each file individually (preserves existing)
-        for name, data in files.items():
-            if isinstance(data, str):
-                data = data.encode("utf-8")
-            storage.write(name, data)
+    if spec:
+        for name in ("canonical/spec.json", MANIFEST_FILENAME):
+            files.pop(name, None)  # so that they come last
+        files["canonical/spec.json"] = json.dumps(spec.to_dict(), indent=2)
+        files[MANIFEST_FILENAME] = json.dumps(create_manifest(spec.kind), indent=2)
+
+    storage.write_all_preserve(files)
 
 
 def save_render_outputs(
