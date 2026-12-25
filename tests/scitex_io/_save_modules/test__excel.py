@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import numpy as np
 import openpyxl
 import pandas as pd
+import pytest
 
 import scitex_io as sio
 
@@ -37,6 +39,15 @@ def test_plain_row_numbers_are_not_written_to_excel(tmp_path):
     sio.save(pd.DataFrame({"m": [5, 6]}), path, verbose=False)
     # Assert
     assert list(pd.read_excel(path).columns) == ["m"]
+
+
+def test_a_long_array_in_a_cell_raises(tmp_path):
+    # Arrange
+    table = pd.DataFrame({"trace": [np.arange(2000.0)]})
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="trace"):
+        sio.save(table, str(tmp_path / "l.xlsx"), verbose=False)
 
 
 if __name__ == "__main__":

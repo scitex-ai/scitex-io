@@ -26,20 +26,19 @@ def refuse_same_names(names, what):
         raise ValueError(f"Cannot save a table with {what} of the same name: {same}")
 
 
-def _is_array(x):
-    return isinstance(x, np.ndarray) and x.ndim > 0
+def _n_values(x):
+    """Number of values in an array, tensor or table; 0 for anything else."""
+    shape = getattr(x, "shape", None)
+    return int(np.prod(shape)) if isinstance(shape, tuple) and shape else 0
 
 
-def _refuse_shortened_arrays(table):
-    """Raise if a cell holds an array that NumPy would write with "..." in it."""
+def refuse_shortened_arrays(table):
+    """Raise if a cell holds an array that would be written with "..." in it."""
     longest = np.get_printoptions()["threshold"]
-    for i, name in enumerate(table.columns):
-        column = table.iloc[:, i]
-        if column.dtype == object and any(
-            _is_array(x) and x.size > longest for x in column
-        ):
+    for name, column in table.items() if table.ndim == 2 else [(table.name, table)]:
+        if column.dtype == object and any(_n_values(x) > longest for x in column):
             raise ValueError(
-                f"Cannot save to CSV: column {name!r} holds arrays of more than "
+                f"Cannot save the table: column {name!r} holds arrays of more than "
                 f"{longest} values, and a cell would hold only a few of them. "
                 "Save the arrays as .npz, .pkl or .h5."
             )
@@ -72,28 +71,25 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
     import pandas as pd
 
     # Save the file based on type
-    if isinstance(obj, pd.DataFrame):
-        _refuse_shortened_arrays(obj)
-        table = obj
-    elif isinstance(obj, pd.Series):
+    if isinstance(obj, (pd.Series, pd.DataFrame)):
         table = obj
     elif isinstance(obj, np.ndarray):
         table = pd.DataFrame(obj)
     elif isinstance(obj, (int, float)):
         table = pd.DataFrame([obj])
     elif isinstance(obj, (list, tuple)):
-        if any(_is_array(x) for x in obj):
-            raise ValueError(
-                "Cannot save a list with arrays in it to CSV: each array would "
-                "become the text of one cell. Give a table, such as "
-                "numpy.vstack(arrays), or save the list as .pkl."
-            )
         if all(isinstance(x, (int, float)) for x in obj):
             table = pd.DataFrame(obj)
         elif all(isinstance(x, pd.DataFrame) for x in obj):
             table = pd.concat(obj)
             if all(is_plain_index(x.index) for x in obj):
                 kwargs.setdefault("index", False)
+        elif any(_n_values(x) for x in obj):
+            raise ValueError(
+                "Cannot save a list with arrays or Series in it to CSV: each would "
+                "become the text of one cell. Give a table, such as "
+                "numpy.vstack(arrays), or save the list as .pkl."
+            )
         else:
             table = pd.DataFrame({"data": obj})
     elif isinstance(obj, dict):
@@ -103,10 +99,13 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
         table = obj.to_dataframe()
     else:
         try:
-            pd.DataFrame({"data": [obj]}).to_csv(spath, **{"index": False, **kwargs})
+            table = pd.DataFrame({"data": [obj]})
+            refuse_shortened_arrays(table)
+            table.to_csv(spath, **{"index": False, **kwargs})
         except Exception as e:
             raise ValueError(f"Unable to save type {type(obj)} as CSV") from e
         return
 
+    refuse_shortened_arrays(table)
     kwargs.setdefault("index", not is_plain_index(table.index))
     table.to_csv(spath, **kwargs)

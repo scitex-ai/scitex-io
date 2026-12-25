@@ -15,7 +15,7 @@ Excel saving functionality for scitex.io.save
 
 import numpy as np
 
-from ._csv import is_plain_index
+from ._csv import is_plain_index, refuse_shortened_arrays
 
 
 def _generate_pval_variants():
@@ -210,6 +210,7 @@ def save_excel(obj, spath, style=True, **kwargs):
         )
 
     # Save to Excel
+    refuse_shortened_arrays(df)
     kwargs.setdefault("index", not is_plain_index(df.index))
     if df.index.nlevels > 1:
         # Merged cells would be read back as missing values.

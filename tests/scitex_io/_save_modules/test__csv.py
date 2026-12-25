@@ -519,3 +519,30 @@ def test_an_index_that_does_more_than_count_is_written(tmp_path, index, text):
     sio.save(pd.DataFrame({"m": [5, 6]}, index=index), str(path), verbose=False)
     # Assert
     assert path.read_text() == text
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"name": ["a"], "trace": [np.arange(2000.0)]},
+        pd.Series([np.arange(2000.0)], name="trace"),
+        [pd.Series(range(100)), pd.Series(range(100))],
+    ],
+    ids=["dict", "Series of arrays", "list of Series"],
+)
+def test_arrays_that_would_be_shortened_raise(tmp_path, values):
+    # Arrange
+    path = str(tmp_path / "l.csv")
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="Cannot save"):
+        sio.save(values, path, verbose=False)
+
+
+def test_short_arrays_in_a_table_are_written_whole(tmp_path):
+    # Arrange
+    path = tmp_path / "l.csv"
+    # Act
+    sio.save({"trace": [np.arange(3)]}, str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "trace\n[0 1 2]\n"

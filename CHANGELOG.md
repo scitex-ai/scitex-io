@@ -59,10 +59,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   **Who has to look at old results:** anyone whose CSV files have such columns. The files are right.
 - **Values were lost, since 0.1.0:** a list with arrays in it was saved to CSV with each array as the
   text of one cell, and an array of more than 1000 values as `[0. 1. 2. ... 1998. 1999.]`, without
-  the values in between. Now such a list raises `ValueError`, and so does a table with an array of
-  more than 1000 values in a cell.
-  **Who has to look at old files:** anyone who saved lists of arrays as `.csv`: search the files for
-  `...`. The values that are left out are not in the file.
+  the values in between; the same for such an array in a cell of a table, in CSV and Excel. Now a list
+  with arrays or Series in it raises `ValueError`, and so does a table with an array of more than 1000
+  values in a cell.
+  **Who has to look at old files:** anyone who saved arrays in this way as `.csv` or Excel: search the
+  files for `...`. The values that are left out are not in the file.
 - **Row names were left out, since 0.1.0:** saving a table to `.csv`, Excel or `.json` dropped its index
   without a word, so the result of `df.groupby("group").mean()` was saved without its groups. Now the
   index is written, unless it is a plain 0, 1, 2, ... without a title; then the file is as before.
@@ -92,7 +93,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `na_values=["NA"]`, for such files.
 - CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
   counts columns by position may see more of them than before.
-- CSV: a list with arrays in it raises `ValueError`, also when the arrays are short.
+- CSV: a list with arrays or Series in it raises `ValueError`, also when they are short.
 - Tables whose index has a title or is not 0, 1, 2, ... get one more column (one for each level) at the front in CSV
   and Excel, and one more list in JSON. This is also so for the numbers left after filtering or
   sorting. `save(..., index=False)` leaves them out of CSV and Excel; `df.reset_index(drop=True)`
