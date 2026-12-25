@@ -48,12 +48,26 @@ def _load_yaml(lpath, lower=False):
     return obj
 
 
-def _find_old_booleans(root):
+def find_words_for_flags(lpath):
+    """List "line N, key K: word" where an unquoted yes / no / on / off is the value of a key.
+
+    ``FLAG: no`` is text, and ``if FLAG:`` takes any text for true. A word in a
+    list, or as a key, is not listed.
+    """
+    with open(lpath, encoding="utf-8") as f:
+        text = f.read()
+    if not _OLD_BOOLEAN_WORD.search(text):
+        return []
+    root = YAML(typ="safe", pure=True).compose(text)
+    return _find_old_booleans(root, only_values=True)
+
+
+def _find_old_booleans(root, only_values=False):
     """List "line N, key K: word" for unquoted yes / no / on / off."""
     places = []
     seen = set()
 
-    def visit(node, key):
+    def visit(node, key, is_value=False):
         if node is None or id(node) in seen:
             return
         seen.add(id(node))
@@ -62,11 +76,13 @@ def _find_old_booleans(root):
                 name = str(key_node.value)
                 name = f"{key}.{name}" if key else name
                 visit(key_node, name)
-                visit(value_node, name)
+                visit(value_node, name, is_value=True)
         elif isinstance(node, SequenceNode):
             for i, item in enumerate(node.value):
                 visit(item, f"{key}[{i}]")
         elif isinstance(node, ScalarNode):
+            if only_values and not is_value:
+                return
             if not node.style and node.value.lower() in OLD_BOOLEANS:
                 line = node.start_mark.line + 1
                 places.append(f"line {line}, key {key!r}: {node.value}")

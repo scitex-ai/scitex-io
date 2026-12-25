@@ -18,6 +18,7 @@ import click
 import scitex_logging as slogging
 
 from .._glob import glob
+from .._load_modules._yaml import find_words_for_flags
 from .._utils import DotDict
 from ._load import load
 
@@ -182,6 +183,8 @@ def load_configs(
         (a case collision). Raised at load time, naming the file, the
         mapping path, and both offending keys.
     ConfigLoadError
+        If the value of a key is an unquoted ``yes``, ``no``, ``on`` or
+        ``off``: it is text, which ``if`` takes for true.
         If reading or processing any YAML file under ``config_dir``
         fails for any reason other than a case collision (malformed
         YAML, missing required file under ``categories/``, an
@@ -273,6 +276,12 @@ def load_configs(
         downstream.
         """
         try:
+            if words := find_words_for_flags(lpath):
+                raise ConfigLoadError(
+                    f"load_configs: {lpath}: {'; '.join(words)}. Without quotes "
+                    "this is text, and `if` takes any text for true. Write true or "
+                    "false, or put quotes around the word if it is meant as text."
+                )
             if config := load(lpath):
                 filename = Path(lpath).stem
                 CONFIGS[filename] = apply_debug_values(config, IS_DEBUG)

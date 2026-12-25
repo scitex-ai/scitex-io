@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **`load_configs` refuses `FLAG: no`.** An unquoted `yes`, `no`, `on` or `off` as the value of a key
+  is text since 0.12.0, and `if CONFIG.X.FLAG:` takes any text for true, so `no` switched a thing on.
+  There was only a warning. Now `load_configs` raises `ConfigLoadError` with file, line and key: write
+  `true` or `false`, or quotes if the word is meant (`COUNTRY: "NO"`).
+  **Who has to look at old results:** anyone who loaded such a config with 0.12.0 to 0.15.0. With
+  0.11.1 and earlier `no` was false.
+  Words in a list (`[NO, SE]`) and `load` itself are as before: text, with a warning.
+
 ### Fixed
 - **Save again: every bundle of statistical results (`payload/stats.json`) written with
   `save_stats` of scitex-stats up to 1.5.3, or with `test_result_to_stats` of scitex-io up to
