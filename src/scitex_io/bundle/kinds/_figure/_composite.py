@@ -28,8 +28,8 @@ if TYPE_CHECKING:
     except ImportError:  # optional: pip install scitex-io[scientific]
         MplFigure = None
 
-    from .._bundle._FTS import FTS
-    from ._dataclasses import Theme
+    from ..._Bundle import Bundle as FTS
+    from .._plot._dataclasses import Theme
 
 
 def render_composite(
@@ -231,7 +231,7 @@ def _render_composite_in_axes(
 
     Creates a nested gridspec for the child's children.
     """
-    from .._bundle._children import load_embedded_children
+    from ..._children import load_embedded_children
 
     geometry = {"elements": [], "nested_panels": []}
 
@@ -328,8 +328,8 @@ def check_cache_valid(
     Returns:
         True if cache is valid and can be used
     """
-    from .._bundle._saver import compute_canonical_hash
-    from .._bundle._storage import get_storage
+    from ..._saver import compute_canonical_hash
+    from ..._storage import get_storage
 
     storage = get_storage(child.path)
 
