@@ -63,6 +63,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   more than 1000 values in a cell.
   **Who has to look at old files:** anyone who saved lists of arrays as `.csv`: search the files for
   `...`. The values that are left out are not in the file.
+- **Row names were left out, since 0.1.0:** saving a table to `.csv`, Excel or `.json` dropped its index
+  without a word, so the result of `df.groupby("group").mean()` was saved without its groups. Now the
+  index is written, unless it is a plain 0, 1, 2, ...; then the file is as before.
+  **Who has to look at old files:** anyone who saved a table with names in its index. The names are not
+  in the file.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
@@ -75,6 +80,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
   counts columns by position may see more of them than before.
 - CSV: a list with arrays in it raises `ValueError`, also when the arrays are short.
+- Tables whose index is not 0, 1, 2, ... get one more column (one for each level) at the front in CSV
+  and Excel, and one more list in JSON. This is also so for the numbers left after filtering or
+  sorting. `save(..., index=False)` leaves them out of CSV and Excel; `df.reset_index(drop=True)`
+  works for all. Without a title, `load` names the column `Unnamed: 0`; in JSON it is `index`.
 - YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
   text), `12:30` is text (was 750), and a file that has the same key
   twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around

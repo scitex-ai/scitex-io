@@ -439,3 +439,67 @@ def test_list_of_numpy_numbers_is_saved(tmp_path):
     sio.save([np.float64(1.5), np.int64(2)], path, verbose=False)
     # Assert
     assert sio.load(path).iloc[:, 0].tolist() == [1.5, 2.0]
+
+
+def _groups(name="group"):
+    index = pd.Index(["ctrl", "drug"], name=name)
+    return pd.DataFrame({"m": [1.0, 2.0]}, index=index)
+
+
+def test_row_names_with_a_title_are_written(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(_groups(), str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "group,m\nctrl,1.0\ndrug,2.0\n"
+
+
+def test_row_names_without_a_title_come_back_as_a_column(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.csv")
+    # Act
+    sio.save(_groups(name=None), path, verbose=False)
+    # Assert
+    assert sio.load(path).iloc[:, 0].tolist() == ["ctrl", "drug"]
+
+
+def test_names_of_counts_are_written(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    counts = pd.Series(["a", "b", "a"], name="g").value_counts()
+    # Act
+    sio.save(counts, str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "g,count\na,2\nb,1\n"
+
+
+@pytest.mark.parametrize(
+    "index", [None, pd.Index([0, 1])], ids=["RangeIndex", "integers"]
+)
+def test_plain_row_numbers_are_not_written(tmp_path, index):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}, index=index), str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "m\n5\n6\n"
+
+
+def test_list_of_plain_tables_is_written_without_row_numbers(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    table = pd.DataFrame({"m": [5, 6]})
+    # Act
+    sio.save([table, table], str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "m\n5\n6\n5\n6\n"
+
+
+def test_index_false_leaves_the_names_out(tmp_path):
+    # Arrange
+    path = tmp_path / "i.csv"
+    # Act
+    sio.save(_groups(), str(path), index=False, verbose=False)
+    # Assert
+    assert path.read_text() == "m\n1.0\n2.0\n"

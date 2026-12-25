@@ -1,14 +1,39 @@
-# Smoke test (TODO: real coverage).
-def test_placeholder_true_case():
-    # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert True
+from __future__ import annotations
 
-# Add your tests here
+import pandas as pd
+import pytest
+
+import scitex_io as sio
+
+
+def test_row_names_are_written_to_json(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    index = pd.Index(["ctrl", "drug"], name="group")
+    # Act
+    sio.save(pd.DataFrame({"m": [1.0, 2.0]}, index=index), path, verbose=False)
+    # Assert
+    assert sio.load(path) == {"group": ["ctrl", "drug"], "m": [1.0, 2.0]}
+
+
+def test_dates_as_row_names_are_written_to_json(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    index = pd.to_datetime(["2020-01-01"])
+    # Act
+    sio.save(pd.DataFrame({"m": [1]}, index=index), path, verbose=False)
+    # Assert
+    assert sio.load(path) == {"index": ["2020-01-01 00:00:00"], "m": [1]}
+
+
+def test_plain_row_numbers_are_not_written_to_json(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}), path, verbose=False)
+    # Assert
+    assert sio.load(path) == {"m": [5, 6]}
+
 
 if __name__ == "__main__":
     import os

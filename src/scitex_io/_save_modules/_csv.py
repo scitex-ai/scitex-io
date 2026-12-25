@@ -6,6 +6,13 @@
 import numpy as np
 
 
+def is_plain_index(index):
+    """Whether ``index`` only counts the rows: 0, 1, 2, ..."""
+    import pandas as pd
+
+    return index.nlevels == 1 and index.equals(pd.RangeIndex(len(index)))
+
+
 def _is_array(x):
     return isinstance(x, np.ndarray) and x.ndim > 0
 
@@ -37,6 +44,7 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
         Path where the CSV file will be saved.
     **kwargs : dict
         Additional keyword arguments to pass to the pandas to_csv method.
+        ``index`` is True by default unless the index is a plain 0, 1, 2, ...
 
     Returns
     -------
@@ -50,19 +58,16 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
     # Lazy import to avoid circular import issues
     import pandas as pd
 
-    # Set default index=False if not explicitly specified in kwargs
-    if 'index' not in kwargs:
-        kwargs['index'] = False
-        
     # Save the file based on type
     if isinstance(obj, pd.DataFrame):
         _refuse_shortened_arrays(obj)
-    if isinstance(obj, (pd.Series, pd.DataFrame)):
-        obj.to_csv(spath, **kwargs)
+        table = obj
+    elif isinstance(obj, pd.Series):
+        table = obj
     elif isinstance(obj, np.ndarray):
-        pd.DataFrame(obj).to_csv(spath, **kwargs)
+        table = pd.DataFrame(obj)
     elif isinstance(obj, (int, float)):
-        pd.DataFrame([obj]).to_csv(spath, **kwargs)
+        table = pd.DataFrame([obj])
     elif isinstance(obj, (list, tuple)):
         if any(_is_array(x) for x in obj):
             raise ValueError(
@@ -71,19 +76,24 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
                 "numpy.vstack(arrays), or save the list as .pkl."
             )
         if all(isinstance(x, (int, float)) for x in obj):
-            pd.DataFrame(obj).to_csv(spath, **kwargs)
+            table = pd.DataFrame(obj)
         elif all(isinstance(x, pd.DataFrame) for x in obj):
-            pd.concat(obj).to_csv(spath, **kwargs)
+            table = pd.concat(obj)
+            if all(is_plain_index(x.index) for x in obj):
+                kwargs.setdefault("index", False)
         else:
-            pd.DataFrame({"data": obj}).to_csv(spath, **kwargs)
+            table = pd.DataFrame({"data": obj})
     elif isinstance(obj, dict):
-        pd.DataFrame.from_dict(obj).to_csv(spath, **kwargs)
+        table = pd.DataFrame.from_dict(obj)
+    elif callable(getattr(obj, "to_dataframe", None)):
+        # PaperCollection or similar
+        table = obj.to_dataframe()
     else:
-        # Check if it's a PaperCollection or similar object with to_dataframe method
-        if hasattr(obj, 'to_dataframe') and callable(getattr(obj, 'to_dataframe')):
-            obj.to_dataframe().to_csv(spath, **kwargs)
-        else:
-            try:
-                pd.DataFrame({"data": [obj]}).to_csv(spath, **kwargs)
-            except:
-                raise ValueError(f"Unable to save type {type(obj)} as CSV")
+        try:
+            pd.DataFrame({"data": [obj]}).to_csv(spath, **{"index": False, **kwargs})
+        except Exception as e:
+            raise ValueError(f"Unable to save type {type(obj)} as CSV") from e
+        return
+
+    kwargs.setdefault("index", not is_plain_index(table.index))
+    table.to_csv(spath, **kwargs)
