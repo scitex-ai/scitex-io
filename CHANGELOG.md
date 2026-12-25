@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   change loaded data in place, or use `cache=False`, gave right results.
 - An `.npz` file with named arrays could not be read again after the first one was closed.
 - `load("a.npy", mmap_mode="r")`, `allow_pickle=False` and every other argument for
-  `numpy.load` were ignored without a word unless `cache=False` was given. Now a call with such
-  arguments goes past the cache and hands them to NumPy.
+  `numpy.load` were ignored without a word unless `cache=False` was given. Now they are handed to
+  NumPy.
 - **Lost data in HDF5 files, since 0.1.0 (the first release):** what HDF5 has no type for was left
   out of the file, with only a warning in the log, while `save` reported success. This concerned a
   table with a text column (the whole table was missing), arrays of text, dates or Python objects,
@@ -45,13 +45,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   exponent and no point), an unquoted `yes`, `no`, `on` or `off` meant as text, or a time such as
   `12:30`. The files are right; what was read from them was not.
 - **Names and data did not belong together, since 0.1.0:** `glob("f*.csv")` gives f1, f2, f10, but
-  `load("f*.csv")` gave the data in the order f1, f10, f2. Now the order and
-  the files are the same, also for `**`, which `load` took for a single `*`.
+  `load("f*.csv")` gave the data in the order f1, f10, f2. Now the order and the files are the same,
+  also for `**`, which `load` took for a single `*`.
   **Who has to look at old results:** anyone who paired the two, as in `zip(glob(p), load(p))`, or
   counted on natural order from `load`, with files numbered without leading zeros past 9.
 - **Groups disappeared, since 0.1.0:** the texts `None`, `NA`, `null`, `N/A` and others of this kind in
   a `.csv`, `.tsv` or Excel file were loaded as missing values, so a control group named "None" was
-  dropped by `groupby` without a word. Now only the empty cell, `NaN` and `nan` are missing.
+  dropped by `groupby` without a word. Now only the empty cell, `NaN` and `nan` are missing. (Before
+  0.2.2 only `.csv` is concerned; the other two could not be loaded.)
   **Who has to look at old results:** anyone who loaded a table in which such a word is a name.
 - **Columns were lost, since 0.1.0:** `load` of a `.csv` removed every column without a title and every
   column whose title begins with "Unnamed". Now it removes only a first column without a title that
@@ -94,14 +95,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 - CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
   counts columns by position may see more of them than before.
 - CSV: a list with arrays or Series in it raises `ValueError`, also when they are short.
-- Tables whose index has a title or is not 0, 1, 2, ... get one more column (one for each level) at the front in CSV
-  and Excel, and one more list in JSON. This is also so for the numbers left after filtering or
-  sorting. `save(..., index=False)` leaves them out of CSV and Excel; `df.reset_index(drop=True)`
-  works for all. Without a title, `load` names the column `Unnamed: 0`; in JSON it is `index`.
+- Tables whose index has a title or is not 0, 1, 2, ... get one more column (one for each level) at the
+  front in CSV and Excel, and one more list in JSON. This is also so for the numbers left after
+  filtering or sorting. `save(..., index=False)` leaves them out of CSV and Excel;
+  `df.reset_index(drop=True)` works for all. Without a title, `load` names the column `Unnamed: 0`; in
+  JSON it is `index`. The index of a Series is still left out of JSON.
 - YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
-  text), `12:30` is text (was 750), and a file that has the same key
-  twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around
-  the text `yes`, `no`, `on` and `off`, so that YAML 1.1 readers get it right too.
+  text), `12:30` is text (was 750), and a file that has the same key twice in one mapping raises
+  `yaml.YAMLError` (the last one won before). `save` puts quotes around the text `yes`, `no`, `on` and
+  `off`, so that YAML 1.1 readers get it right too.
 - **`load` has no cache any more:** it reads the file every time. A cache that is safe has to hand
   out copies, and a copy takes as long as reading: for a 100 MB `.npy` file already in the memory of
   the system, a load from the copying cache took 512 ms and `numpy.load` 447 ms on a busy machine
