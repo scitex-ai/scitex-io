@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.1] — 2026-12-25
+
 ### Fixed
 - **Wrong data, since 0.1.0 (the first release):** loading the same `.npy` file twice in one
   process gave the same array object both times. After `x = load("a.npy"); x -= x.mean()`, the
