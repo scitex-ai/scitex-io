@@ -591,6 +591,25 @@ def test_io_list_reading_changes_missing_folder_is_no_success(tmp_path):
     assert r["success"] is False
 
 
+def test_io_list_reading_changes_count_only_names_nothing(tmp_path):
+    # Arrange
+    (tmp_path / "Zebrafish.yaml").write_text("Zebrafish: no\n")
+    # Act
+    r = _tools_extra.io_list_reading_changes(str(tmp_path), count_only=True)
+    # Assert
+    assert (r["n_changes"], "Zebrafish" in str(r)) == (1, False)
+
+
+def test_io_list_reading_changes_count_only_error_names_nothing(tmp_path):
+    # Arrange
+    # Act
+    r = _tools_extra.io_list_reading_changes(
+        str(tmp_path / "Zebrafish"), count_only=True
+    )
+    # Assert
+    assert (r["success"], "Zebrafish" in str(r)) == (False, False)
+
+
 # ---------- io_json2md ----------
 
 

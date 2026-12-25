@@ -271,7 +271,9 @@ def io_has_zarr_key(zarr_path: str, key: str) -> Dict[str, Any]:
 
 
 @mcp.tool()
-def io_list_reading_changes(path: str, max_mb: float = 10) -> Dict[str, Any]:
+def io_list_reading_changes(
+    path: str, max_mb: float = 10, count_only: bool = False
+) -> Dict[str, Any]:
     """List what `load` reads differently since scitex-io 0.12.0 in a folder or file: YAML words and numbers (`no`, `1e-05`, `12:30`), table words that were missing values (`None`, `NA`), left-out columns, Japanese text files, and cells that hold only a few values of a long array. Use when the user asks whether old results rest on the old reading. Only reads the files.
 
     Parameters
@@ -281,11 +283,14 @@ def io_list_reading_changes(path: str, max_mb: float = 10) -> Dict[str, Any]:
     max_mb : float
         YAML, Excel and non-UTF-8 text files above this size (in MB) are left out
         and listed in `not_checked`.
+    count_only : bool
+        Return numbers only: no name of a file, folder, key or column, and no value.
     """
     from scitex_io import list_reading_changes
 
     try:
-        return {"success": True, **list_reading_changes(path, max_mb=max_mb)}
+        result = list_reading_changes(path, max_mb=max_mb, count_only=count_only)
+        return {"success": True, **result}
     except Exception as e:
         return {"success": False, "error": str(e)}
 

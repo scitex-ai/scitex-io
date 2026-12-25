@@ -37,6 +37,8 @@ for change in result["changes"]:          # what load reads differently since 0.
     print(change["file"], change["line"], change["place"], change["message"])
 result["not_checked"]                     # files left out, with the reason
 result["not_visible"]                     # what this function cannot find
+
+list_reading_changes("./data", count_only=True)   # numbers only: no names, no values
 ```
 
 ## ZIP bundle updates

@@ -30,6 +30,7 @@ scitex-io load-configs                    # load ./config/*.yaml and pretty-prin
 scitex-io load-configs -d ./my_configs    # custom config directory
 scitex-io load-configs --json             # JSON output
 scitex-io list-reading-changes ./data     # what load reads differently since 0.12.0
+scitex-io list-reading-changes --count-only ./data   # numbers only: no names, no values
 scitex-io list-reading-changes ./data --json   # exit code 0: nothing, 1: found, 2: wrong call
 ```
 
