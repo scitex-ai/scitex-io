@@ -6,6 +6,25 @@
 import numpy as np
 
 
+def _is_array(x):
+    return isinstance(x, np.ndarray) and x.ndim > 0
+
+
+def _refuse_shortened_arrays(table):
+    """Raise if a cell holds an array that NumPy would write with "..." in it."""
+    longest = np.get_printoptions()["threshold"]
+    for i, name in enumerate(table.columns):
+        column = table.iloc[:, i]
+        if column.dtype == object and any(
+            _is_array(x) and x.size > longest for x in column
+        ):
+            raise ValueError(
+                f"Cannot save to CSV: column {name!r} holds arrays of more than "
+                f"{longest} values, and a cell would hold only a few of them. "
+                "Save the arrays as .npz, .pkl or .h5."
+            )
+
+
 def _save_csv(obj, spath: str, **kwargs) -> None:
     """
     Save data to a CSV file, handling various input types appropriately.
@@ -36,6 +55,8 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
         kwargs['index'] = False
         
     # Save the file based on type
+    if isinstance(obj, pd.DataFrame):
+        _refuse_shortened_arrays(obj)
     if isinstance(obj, (pd.Series, pd.DataFrame)):
         obj.to_csv(spath, **kwargs)
     elif isinstance(obj, np.ndarray):
@@ -43,6 +64,12 @@ def _save_csv(obj, spath: str, **kwargs) -> None:
     elif isinstance(obj, (int, float)):
         pd.DataFrame([obj]).to_csv(spath, **kwargs)
     elif isinstance(obj, (list, tuple)):
+        if any(_is_array(x) for x in obj):
+            raise ValueError(
+                "Cannot save a list with arrays in it to CSV: each array would "
+                "become the text of one cell. Give a table, such as "
+                "numpy.vstack(arrays), or save the list as .pkl."
+            )
         if all(isinstance(x, (int, float)) for x in obj):
             pd.DataFrame(obj).to_csv(spath, **kwargs)
         elif all(isinstance(x, pd.DataFrame) for x in obj):

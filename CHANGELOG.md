@@ -57,6 +57,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   column whose title begins with "Unnamed". Now it removes only a first column without a title that
   counts the rows (0, 1, 2, ...), which `DataFrame.to_csv` writes by default.
   **Who has to look at old results:** anyone whose CSV files have such columns. The files are right.
+- **Values were lost, since 0.1.0:** a list with arrays in it was saved to CSV with each array as the
+  text of one cell, and an array of more than 1000 values as `[0. 1. 2. ... 1998. 1999.]`, without
+  the values in between. Now such a list raises `ValueError`, and so does a table with an array of
+  more than 1000 values in a cell.
+  **Who has to look at old files:** anyone who saved lists of arrays as `.csv`: search the files for
+  `...`. The values that are left out are not in the file.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
@@ -68,6 +74,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `na_values=["NA"]`, for such files.
 - CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
   counts columns by position may see more of them than before.
+- CSV: a list with arrays in it raises `ValueError`, also when the arrays are short.
 - YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
   text), `12:30` is text (was 750), and a file that has the same key
   twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around

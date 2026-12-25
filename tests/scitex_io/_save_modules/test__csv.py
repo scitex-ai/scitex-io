@@ -2,10 +2,14 @@
 """Real-coverage tests for scitex_io._save_modules._csv._save_csv."""
 
 from __future__ import annotations
+import contextlib
 import os
 
 import numpy as np
 import pandas as pd
+import pytest
+
+import scitex_io as sio
 
 from scitex_io._save_modules._csv import _save_csv
 
@@ -392,3 +396,46 @@ class TestSaveCsv:
 # --- _pickle.py ------------------------------------------------------------
 
 
+
+
+@pytest.mark.parametrize(
+    "values",
+    [[np.arange(2000.0)], [np.arange(3), np.arange(4)], (np.zeros((2, 2)), "a")],
+    ids=["long", "two", "table and text"],
+)
+def test_list_of_arrays_raises(tmp_path, values):
+    # Arrange
+    path = str(tmp_path / "l.csv")
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="array"):
+        sio.save(values, path, verbose=False)
+
+
+def test_table_with_a_long_array_in_a_cell_raises(tmp_path):
+    # Arrange
+    table = pd.DataFrame({"name": ["a"], "trace": [np.arange(2000.0)]})
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="trace"):
+        sio.save(table, str(tmp_path / "l.csv"), verbose=False)
+
+
+def test_failed_csv_save_keeps_the_earlier_file(tmp_path):
+    # Arrange
+    path = tmp_path / "l.csv"
+    path.write_text("a\n1\n")
+    # Act
+    with contextlib.suppress(ValueError):
+        sio.save([np.arange(2000.0)], str(path), verbose=False)
+    # Assert
+    assert path.read_text() == "a\n1\n"
+
+
+def test_list_of_numpy_numbers_is_saved(tmp_path):
+    # Arrange
+    path = str(tmp_path / "l.csv")
+    # Act
+    sio.save([np.float64(1.5), np.int64(2)], path, verbose=False)
+    # Assert
+    assert sio.load(path).iloc[:, 0].tolist() == [1.5, 2.0]
