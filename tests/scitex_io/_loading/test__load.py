@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Round-trip tests for scitex_io._loading._load dispatcher."""
 
+import argparse
 import json
 import os
 import pickle
@@ -11,7 +12,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from scitex_io._loading._load import load
+from scitex_io import get_cache_info, load
 
 
 def test_load_csv_list_out_a_1_2_3(tmp_path):
@@ -107,6 +108,122 @@ def test_load_caching_out_equals_v_1(tmp_path):
     # Assert
     # Assert
     assert out == {"v": 1}
+
+
+def test_load_npy_again_gives_the_file_after_the_first_array_was_changed(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, np.arange(3.0))
+    first = load(str(path))
+    first -= 100
+    # Act
+    again = load(str(path))
+    # Assert
+    assert again.tolist() == [0.0, 1.0, 2.0]
+
+
+def test_load_npy_changing_a_cache_hit_does_not_change_the_next_load(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, np.arange(3.0))
+    load(str(path))
+    second = load(str(path))
+    second -= 100
+    # Act
+    third = load(str(path))
+    # Assert
+    assert third.tolist() == [0.0, 1.0, 2.0]
+
+
+def test_load_npz_with_one_array_again_gives_the_file(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npz"
+    np.savez(path, np.arange(3.0))
+    first = load(str(path))
+    first -= 100
+    # Act
+    again = load(str(path))
+    # Assert
+    assert again.tolist() == [0.0, 1.0, 2.0]
+
+
+def test_load_npz_again_works_after_the_first_one_was_closed(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npz"
+    np.savez(path, x=np.arange(3.0), y=np.zeros(1))
+    with load(str(path)) as first:
+        first["x"]
+    # Act
+    again = load(str(path))
+    # Assert
+    assert again["x"].tolist() == [0.0, 1.0, 2.0]
+
+
+def test_load_npy_with_a_dict_inside_again_gives_the_file(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, {"lr": [1, 2]})
+    load(str(path)).item()["lr"].append(99)
+    # Act
+    again = load(str(path))
+    # Assert
+    assert again.item() == {"lr": [1, 2]}
+
+
+def test_load_npy_again_keeps_the_memory_order_of_the_file(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, np.asfortranarray(np.arange(6.0).reshape(2, 3)))
+    load(str(path))
+    # Act
+    again = load(str(path))
+    # Assert
+    assert again.flags["F_CONTIGUOUS"]
+
+
+def test_load_npy_again_is_a_cache_hit(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, np.arange(3.0))
+    load(str(path))
+    hits_before = get_cache_info()["stats"]["hits"]
+    # Act
+    load(str(path))
+    # Assert
+    assert get_cache_info()["stats"]["hits"] == hits_before + 1
+
+
+def test_load_npy_hands_mmap_mode_to_numpy(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, np.arange(3.0))
+    # Act
+    loaded = load(str(path), mmap_mode="r")
+    # Assert
+    assert isinstance(loaded, np.memmap)
+
+
+def test_load_npy_hands_allow_pickle_to_numpy(tmp_path):
+    # Arrange
+    path = tmp_path / "a.npy"
+    np.save(path, {"lr": 1})
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="allow_pickle=False"):
+        load(str(path), allow_pickle=False)
+
+
+def test_load_pickled_object_again_gives_the_file_while_the_first_is_alive(tmp_path):
+    # Arrange
+    path = tmp_path / "model.pkl"
+    with open(path, "wb") as f:
+        pickle.dump(argparse.Namespace(coef=[1.0]), f)
+    model = load(str(path))
+    model.coef[0] = 99.0
+    # Act
+    again = load(str(path))
+    # Assert
+    assert again.coef == [1.0]
 
 
 def test_load_missing_file(tmp_path):

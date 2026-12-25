@@ -19,11 +19,7 @@ from typing import Any, Union
 import scitex_logging as slogging
 
 from .._registry import get_loader  # noqa: F401
-from ._load_cache import (
-    cache_data,
-    get_cached_data,
-    load_npy_cached,
-)
+from ._load_cache import load_npy_cached
 
 log = slogging.getLogger(__name__)
 
@@ -99,7 +95,9 @@ def _load_impl(
     verbose : bool, optional
         If True, print verbose output during loading. Default is False.
     cache : bool, optional
-        If True, enable caching for faster repeated loads. Default is True.
+        If True, keep arrays of .npy / .npz files for faster repeated loads.
+        Every call returns a copy of its own; no other format is cached.
+        Default is True.
     **kwargs : dict
         Additional keyword arguments to be passed to the specific loading function.
 
@@ -193,14 +191,6 @@ def _load_impl(
             except Exception:
                 raise FileNotFoundError(f"File not found: {lpath}")
 
-    # Try to get from cache first
-    if cache:
-        cached_data = get_cached_data(lpath)
-        if cached_data is not None:
-            if verbose:
-                log.info(f"[Cache HIT] Loaded from cache: {lpath}")
-            return cached_data
-
     # Determine extension: use explicit ext parameter or detect from filename
     compound_ext = None
     if ext is not None:
@@ -245,15 +235,7 @@ def _load_impl(
         )
 
     try:
-        result = loader(lpath, **kwargs)
-
-        # Cache the result if caching is enabled
-        if cache:
-            cache_data(lpath, result)
-            if verbose:
-                log.info(f"[Cache STORED] Cached data for: {lpath}")
-
-        return result
+        return loader(lpath, **kwargs)
     except (ValueError, FileNotFoundError) as e:
         raise ValueError(f"Error loading file {lpath}: {str(e)}")
 
