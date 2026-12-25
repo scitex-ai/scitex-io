@@ -19,6 +19,8 @@ pytest.importorskip("zarr")
 import numpy as np
 import pandas as pd
 
+import scitex_io as sio
+
 
 def test_load_csv_basic_round_trips_with_index_col():
     # Arrange
@@ -114,6 +116,52 @@ def test_load_csv_parse_dates_returns_datetime_dtype():
         assert pd.api.types.is_datetime64_any_dtype(loaded_df["date"])
     finally:
         os.unlink(temp_path)
+
+
+WORDS = ["None", "NA", "null", "N/A", "NULL", "n/a"]
+
+
+@pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx"])
+def test_words_for_missing_stay_text(tmp_path, ext):
+    # Arrange
+    path = tmp_path / f"g.{ext}"
+    table = pd.DataFrame({"dose": WORDS})
+    if ext == "xlsx":
+        table.to_excel(path, index=False)
+    else:
+        table.to_csv(path, index=False, sep="," if ext == "csv" else "\t")
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded["dose"].tolist() == WORDS
+
+
+@pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx"])
+def test_empty_cell_nan_and_NaN_are_missing(tmp_path, ext):
+    # Arrange
+    path = tmp_path / f"g.{ext}"
+    table = pd.DataFrame({"v": ["1.5", "", "nan", "NaN"], "n": [1, 2, 3, 4]})
+    if ext == "xlsx":
+        table.to_excel(path, index=False)
+    else:
+        table.to_csv(path, index=False, sep="," if ext == "csv" else "\t")
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded["v"].isna().tolist() == [False, True, True, True]
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"keep_default_na": True}, {"na_values": ["NA"]}], ids=["all", "one"]
+)
+def test_missing_words_of_the_caller_are_used(tmp_path, kwargs):
+    # Arrange
+    path = tmp_path / "g.csv"
+    path.write_text("v\n1\nNA\n")
+    # Act
+    loaded = sio.load(str(path), **kwargs)
+    # Assert
+    assert loaded["v"].isna().tolist() == [False, True]
 
 
 def test_load_csv_invalid_extension_raises_valueerror():

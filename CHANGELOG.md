@@ -49,12 +49,19 @@ versions follow [Semantic Versioning](https://semver.org/).
   the files are the same, also for `**`, which `load` took for a single `*`.
   **Who has to look at old results:** anyone who paired the two, as in `zip(glob(p), load(p))`, or
   counted on natural order from `load`, with files numbered without leading zeros past 9.
+- **Groups disappeared, since 0.1.0:** the texts `None`, `NA`, `null`, `N/A` and others of this kind in
+  a `.csv`, `.tsv` or Excel file were loaded as missing values, so a control group named "None" was
+  dropped by `groupby` without a word. Now only the empty cell, `NaN` and `nan` are missing.
+  **Who has to look at old results:** anyone who loaded a table in which such a word is a name.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
   is then true for `no` as well. One warning per file names line, key and word; write `true` or
   `false`. `load_configs` refuses text for `IS_DEBUG`. There is no setting for the old way.
 - `load` with a pattern returns the files in natural order (1, 2, 10), no longer in text order.
+- CSV, TSV, Excel: a column of numbers in which `NA`, `N/A`, `None` or `null` stands for a missing
+  value (R writes `NA`) is loaded as text now. Give `load(path, keep_default_na=True)`, or
+  `na_values=["NA"]`, for such files.
 - YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
   text), `12:30` is text (was 750), and a file that has the same key
   twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around

@@ -4,6 +4,19 @@
 # File: ./scitex_repo/src/scitex/io/_load_modules/_pandas.py
 
 
+def _set_missing_words(kwargs):
+    """Take only the empty cell, NaN and nan as missing.
+
+    By default pandas also takes None, NA, null, N/A ... for missing, which are
+    names of groups in real tables. A caller who gives ``na_values`` or
+    ``keep_default_na`` gets what pandas makes of them.
+    """
+    if "na_values" not in kwargs and "keep_default_na" not in kwargs:
+        kwargs["na_values"] = ["", "NaN", "nan"]
+        kwargs["keep_default_na"] = False
+    return kwargs
+
+
 def _load_csv(lpath, **kwargs):
     """Load CSV files."""
     # Lazy import to avoid circular import issues
@@ -14,6 +27,7 @@ def _load_csv(lpath, **kwargs):
 
     # Handle index column - default to None to match default index=False in saving
     index_col = kwargs.pop("index_col", None)
+    kwargs = _set_missing_words(kwargs)
     obj = pd.read_csv(lpath, index_col=index_col, **kwargs)
 
     # Remove unnamed columns when the CSV had a text header. `.str` on a
@@ -45,7 +59,7 @@ def _load_tsv(lpath, **kwargs):
 
     if not lpath.endswith(".tsv"):
         raise ValueError("File must have .tsv extension")
-    return pd.read_csv(lpath, sep="\t", **kwargs)
+    return pd.read_csv(lpath, sep="\t", **_set_missing_words(kwargs))
 
 
 def _load_excel(lpath, **kwargs):
@@ -54,7 +68,7 @@ def _load_excel(lpath, **kwargs):
 
     if not lpath.endswith((".xls", ".xlsx", ".xlsm", ".xlsb")):
         raise ValueError("File must have Excel extension")
-    return pd.read_excel(lpath, **kwargs)
+    return pd.read_excel(lpath, **_set_missing_words(kwargs))
 
 
 def _load_parquet(lpath, **kwargs):
