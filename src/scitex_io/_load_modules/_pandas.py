@@ -30,16 +30,11 @@ def _load_csv(lpath, **kwargs):
     kwargs = _set_missing_words(kwargs)
     obj = pd.read_csv(lpath, index_col=index_col, **kwargs)
 
-    # Remove unnamed columns when the CSV had a text header. `.str` on a
-    # non-string Index (e.g. RangeIndex from header=None) raises
-    # AttributeError; we use try/except instead of a dtype check so this
-    # works across pandas versions (object, "string", pyarrow-backed "str").
-    try:
-        unnamed_cols = obj.columns.str.contains("^Unnamed")
-    except (AttributeError, TypeError):
-        unnamed_cols = None
-    if unnamed_cols is not None and unnamed_cols.any():
-        obj = obj.loc[:, ~unnamed_cols]
+    # A first column without title that only counts the rows is the index that
+    # DataFrame.to_csv writes by default. Every other column is data.
+    if len(obj.columns) and obj.columns[0] == "Unnamed: 0":
+        if obj.iloc[:, 0].tolist() == list(range(len(obj))):
+            obj = obj.iloc[:, 1:]
 
     return obj
 

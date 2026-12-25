@@ -53,6 +53,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   a `.csv`, `.tsv` or Excel file were loaded as missing values, so a control group named "None" was
   dropped by `groupby` without a word. Now only the empty cell, `NaN` and `nan` are missing.
   **Who has to look at old results:** anyone who loaded a table in which such a word is a name.
+- **Columns were lost, since 0.1.0:** `load` of a `.csv` removed every column without a title and every
+  column whose title begins with "Unnamed". Now it removes only a first column without a title that
+  counts the rows (0, 1, 2, ...), which `DataFrame.to_csv` writes by default.
+  **Who has to look at old results:** anyone whose CSV files have such columns. The files are right.
 
 ### Changed
 - **YAML: unquoted `yes`, `no`, `on` and `off` are text now, not true or false.** `if CONFIG.X.FLAG:`
@@ -62,6 +66,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - CSV, TSV, Excel: a column of numbers in which `NA`, `N/A`, `None` or `null` stands for a missing
   value (R writes `NA`) is loaded as text now. Give `load(path, keep_default_na=True)`, or
   `na_values=["NA"]`, for such files.
+- CSV: columns without a title are loaded as `Unnamed: <number>`, as pandas names them. Code that
+  counts columns by position may see more of them than before.
 - YAML: `1e-05` and `1e5` are numbers (were text), `010` is 10 (was 8; write `0o10`), `09` is 9 (was
   text), `12:30` is text (was 750), and a file that has the same key
   twice in one mapping raises `yaml.YAMLError` (the last one won before). `save` puts quotes around

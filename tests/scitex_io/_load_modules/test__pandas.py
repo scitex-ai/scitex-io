@@ -58,28 +58,35 @@ def test_load_csv_unnamed_index_column_removed():
         os.unlink(temp_path)
 
 
-def test_load_csv_removes_explicit_unnamed_columns():
+@pytest.mark.parametrize(
+    "table",
+    [
+        {"a": [1, 2], "Unnamed value": [3, 4]},
+        {"A": [1, 2], "Unnamed: 1": [4, 5]},
+        {"Unnamed: 0": ["ctrl", "drug"], "m": [1, 2]},
+        {"Unnamed: 0": [0, 2], "m": [1, 2]},
+        {"a": [1, 2], "Unnamed: 0": [0, 1]},
+    ],
+    ids=["begins with", "second", "names", "numbers", "not first"],
+)
+def test_load_csv_keeps_columns_that_are_no_row_numbers(tmp_path, table):
     # Arrange
-    from scitex_io._load_modules._pandas import _load_csv
+    path = tmp_path / "u.csv"
+    pd.DataFrame(table).to_csv(path, index=False)
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded.to_dict("list") == table
 
-    df = pd.DataFrame(
-        {
-            "A": [1, 2, 3],
-            "Unnamed: 1": [4, 5, 6],
-            "B": [7, 8, 9],
-            "Unnamed: 3": [10, 11, 12],
-        }
-    )
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as f:
-        df.to_csv(f.name, index=False)
-        temp_path = f.name
-    try:
-        # Act
-        loaded_df = _load_csv(temp_path, index_col=None)
-        # Assert
-        assert "Unnamed: 1" not in loaded_df.columns
-    finally:
-        os.unlink(temp_path)
+
+def test_load_csv_keeps_a_column_without_title(tmp_path):
+    # Arrange
+    path = tmp_path / "u.csv"
+    path.write_text("a,,b\n1,2,3\n")
+    # Act
+    loaded = sio.load(str(path))
+    # Assert
+    assert loaded.values.tolist() == [[1, 2, 3]]
 
 
 def test_load_csv_keeps_named_columns():
