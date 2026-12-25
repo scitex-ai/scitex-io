@@ -15,8 +15,6 @@ Excel saving functionality for scitex.io.save
 
 import numpy as np
 
-from ._csv import is_plain_index, refuse_shortened_arrays
-
 
 def _generate_pval_variants():
     connectors = ["", "_", "-"]
@@ -193,6 +191,8 @@ def save_excel(obj, spath, style=True, **kwargs):
     """
     # Lazy import to avoid circular import issues
     import pandas as pd
+
+    from ._csv import is_plain_index, refuse_shortened_arrays
 
     # Convert to DataFrame
     if isinstance(obj, pd.DataFrame):

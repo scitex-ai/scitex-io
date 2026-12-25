@@ -2,8 +2,8 @@
 """Round-trip tests for scitex_io._loading._load dispatcher."""
 
 import argparse
-import json
 import contextlib
+import json
 import os
 import pickle
 from pathlib import Path
