@@ -4,6 +4,7 @@
 # File: /data/gpfs/projects/punim2354/ywatanabe/scitex_repo/src/scitex/io/_save_modules/_json.py
 
 import json
+import warnings
 from typing import Any
 
 from ._csv import is_plain_index, refuse_same_names
@@ -31,19 +32,36 @@ def _row_names(table):
     return names
 
 
-def _convert_to_serializable(obj: Any) -> Any:
+def _warn_of_lost_row_names(lost):
+    """One warning for all Series of a file that lose their row names."""
+    title = "a Series" if lost[0].name is None else f"the Series {lost[0].name!r}"
+    names = ", ".join(repr(x) for x in lost[0].index[:3].tolist())
+    if len(lost[0]) > 3:
+        names += ", ..."
+    others = f" and of {len(lost) - 1} more" if len(lost) > 1 else ""
+    warnings.warn(
+        f"The JSON file has no row names of {title} ({names}){others}; only the "
+        "values are saved. To keep the row names, save series.to_frame() or "
+        "series.to_dict().",
+        UserWarning,
+        stacklevel=3,
+    )
+
+
+def _convert_to_serializable(obj: Any, lost: list) -> Any:
     """
     Convert non-JSON-serializable objects to serializable format.
 
     Handles:
     - DotDict -> dict
     - DataFrame -> dict of lists; row names come first, as a list of their own
+    - Series -> list of its values; one with row names is put in ``lost``
     - numpy arrays -> lists
     - etc.
     """
     # Handle DotDict
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DotDict':
-        return _convert_to_serializable(dict(obj))
+        return _convert_to_serializable(dict(obj), lost)
 
     # Handle pandas DataFrame
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DataFrame':
@@ -51,17 +69,21 @@ def _convert_to_serializable(obj: Any) -> Any:
         names = {} if is_plain_index(obj.index) else _row_names(obj)
         return {**names, **obj.to_dict("list")}
 
+    if hasattr(obj, '__class__') and obj.__class__.__name__ == 'Series':
+        if not is_plain_index(obj.index):
+            lost.append(obj)
+
     # Handle numpy arrays
     if hasattr(obj, 'tolist'):
         return obj.tolist()
 
     # Handle dict recursively
     if isinstance(obj, dict):
-        return {key: _convert_to_serializable(value) for key, value in obj.items()}
+        return {key: _convert_to_serializable(value, lost) for key, value in obj.items()}
 
     # Handle list recursively
     if isinstance(obj, list):
-        return [_convert_to_serializable(item) for item in obj]
+        return [_convert_to_serializable(item, lost) for item in obj]
 
     # Handle tuple
     if isinstance(obj, tuple):
@@ -90,7 +112,10 @@ def _save_json(obj, spath):
     None
     """
     # Convert to serializable format
-    serializable_obj = _convert_to_serializable(obj)
+    lost = []
+    serializable_obj = _convert_to_serializable(obj, lost)
+    if lost:
+        _warn_of_lost_row_names(lost)
 
     with open(spath, "w") as f:
         json.dump(serializable_obj, f, indent=4)

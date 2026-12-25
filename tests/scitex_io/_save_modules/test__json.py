@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+import warnings
+
 import pandas as pd
 import pytest
 
@@ -24,6 +27,79 @@ def test_dates_as_row_names_are_written_to_json(tmp_path):
     sio.save(pd.DataFrame({"m": [1]}, index=index), path, verbose=False)
     # Assert
     assert sio.load(path) == {"index": ["2020-01-01 00:00:00"], "m": [1]}
+
+
+NAMED = pd.Series([3, 1], index=["ctrl", "drug"], name="n")
+ONE_WARNING = {
+    "alone": (NAMED, r"the Series 'n' \('ctrl', 'drug'\); only"),
+    "without a name": (NAMED.rename(None), r"a Series \('ctrl', 'drug'\); only"),
+    "in a dict": ({"a": [NAMED]}, r"the Series 'n' \('ctrl', 'drug'\); only"),
+    "two of them": ({"a": NAMED, "b": NAMED}, r"'drug'\) and of 1 more; only"),
+    "filtered rows": (pd.Series(range(9))[lambda x: x > 4], r"\(5, 6, 7, ...\)"),
+}
+
+
+@pytest.mark.parametrize("case", ONE_WARNING)
+def test_series_that_loses_its_row_names_warns_once(tmp_path, case):
+    # Arrange
+    obj, message = ONE_WARNING[case]
+    # Act
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        sio.save(obj, str(tmp_path / "s.json"), verbose=False)
+    said = [str(w.message) for w in caught if "row names" in str(w.message)]
+    # Assert
+    assert [bool(re.search(message, text)) for text in said] == [True]
+
+
+@pytest.mark.parametrize(
+    "obj",
+    [
+        pd.Series([3, 1]),
+        pd.Series([], dtype=float),
+        NAMED.to_frame(),
+        NAMED.to_dict(),
+        {"a": NAMED.reset_index(drop=True)},
+    ],
+    ids=["plain", "empty", "to_frame", "to_dict", "reset_index"],
+)
+def test_nothing_is_said_when_no_row_name_is_lost(tmp_path, obj):
+    # Arrange
+    path = str(tmp_path / "s.json")
+    # Act
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        sio.save(obj, path, verbose=False)
+    # Assert
+    assert [str(w.message) for w in caught if "row names" in str(w.message)] == []
+
+
+def test_values_of_a_series_are_still_saved_as_a_list(tmp_path):
+    # Arrange
+    path = str(tmp_path / "s.json")
+    # Act
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        sio.save(NAMED, path, verbose=False)
+    # Assert
+    assert sio.load(path) == [3, 1]
+
+
+@pytest.mark.parametrize(
+    "keep, saved",
+    [
+        (pd.Series.to_frame, {"index": ["ctrl", "drug"], "n": [3, 1]}),
+        (pd.Series.to_dict, {"ctrl": 3, "drug": 1}),
+    ],
+    ids=["to_frame", "to_dict"],
+)
+def test_the_named_ways_keep_the_row_names(tmp_path, keep, saved):
+    # Arrange
+    path = str(tmp_path / "s.json")
+    # Act
+    sio.save(keep(NAMED), path, verbose=False)
+    # Assert
+    assert sio.load(path) == saved
 
 
 def test_plain_row_numbers_are_not_written_to_json(tmp_path):
