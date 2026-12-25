@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-25
+
 ### Added
 - `scitex_io.register_info()` returns how to add a format of your own, with examples to copy;
   before, only the MCP tool `io_register_info` did.
