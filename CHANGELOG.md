@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Saving a pandas Series as JSON warns when its row names are more than 0, 1, 2, ...: the file has
+  only the values, as before. `series.to_frame()` or `series.to_dict()` keeps the names. Look at
+  JSON files made from `value_counts()`, `groupby(...)` or a filtered column: the numbers are right,
+  but nothing in the file says which row each belongs to.
+
 ### Fixed
 - **Save again: every bundle of statistical results (`payload/stats.json`) written with
   `save_stats` of scitex-stats up to 1.5.3, or with `test_result_to_stats` of scitex-io up to
