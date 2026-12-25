@@ -28,9 +28,9 @@ BUNDLE_AVAILABLE = True
 
 
 def _scitex_stats():
-    """Return the module of scitex-stats that converts, or raise ``ImportError``.
+    """Return scitex-stats, or raise ``ImportError``.
 
-    Imported at the call: that module imports ``scitex_io.bundle`` itself.
+    Asked for at the call: its conversion imports ``scitex_io.bundle`` itself.
     Versions before 1.6.0 are refused, because they store p = 1.0 and statistic 0
     for a result they cannot read. They are known by their ``StatResult``, which
     has no place for a corrected p-value.
@@ -44,9 +44,7 @@ def _scitex_stats():
             "Bundles of statistical results need scitex-stats 1.6.0 or later. "
             "Install it with `pip install 'scitex-io[stats]'`."
         )
-    from scitex_stats import _bundle_io
-
-    return _bundle_io
+    return try_import_optional("scitex_stats", extra="stats", pkg="scitex-io")
 
 
 def test_result_to_stats(result: dict):
