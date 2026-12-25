@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-25
+
 ### Changed
 - **`load_configs` refuses `FLAG: no`.** An unquoted `yes`, `no`, `on` or `off` as the value of a key
   is text since 0.12.0, and `if CONFIG.X.FLAG:` takes any text for true, so `no` switched a thing on.
