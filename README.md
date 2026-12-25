@@ -144,7 +144,7 @@ flowchart LR
     B -->|.pkl .joblib| F[pickle / joblib]
     B -->|.pt .pth| G[torch]
     B -->|.png .jpg .svg| H[Pillow]
-    B -->|.yaml .json| I[PyYAML / json]
+    B -->|.yaml .json| I[ruamel.yaml / json]
     B -->|.bib .pdf .docx ...| J[30+ handlers]
     B -.->|register_*| K[Custom format]
 ```
