@@ -45,7 +45,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   exponent and no point), an unquoted `yes`, `no`, `on` or `off` meant as text, or a time such as
   `12:30`. The files are right; what was read from them was not.
 - **Names and data did not belong together, since 0.1.0:** `glob("f*.csv")` gives f1, f2, f10, but
-  `load("f*.csv")` gave the data in the order f1, f10, f2. Now `load` uses `glob`, so the order and
+  `load("f*.csv")` gave the data in the order f1, f10, f2. Now the order and
   the files are the same, also for `**`, which `load` took for a single `*`.
   **Who has to look at old results:** anyone who paired the two, as in `zip(glob(p), load(p))`, or
   counted on natural order from `load`, with files numbered without leading zeros past 9.

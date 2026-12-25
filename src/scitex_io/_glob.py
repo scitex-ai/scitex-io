@@ -18,6 +18,11 @@ except ImportError:
     _natsorted = sorted
 
 
+def find_files(pattern: str):
+    """Files that match ``pattern``, in natural order; ``**`` goes into all folders."""
+    return _natsorted(_glob(pattern, recursive="**" in pattern))
+
+
 def glob(expression: Union[str, Path], parse=False, ensure_one=False):
     """Perform a glob operation with natural sorting and extended pattern support.
 
@@ -60,12 +65,10 @@ def glob(expression: Union[str, Path], parse=False, ensure_one=False):
         expression = str(expression)
 
     glob_pattern = _re.sub(r"{[^}]*}", "*", expression)
-    # Enable recursive globbing for ** patterns
-    recursive = "**" in glob_pattern
     try:
-        found_paths = _natsorted(_glob(eval(glob_pattern), recursive=recursive))
+        found_paths = find_files(eval(glob_pattern))
     except:
-        found_paths = _natsorted(_glob(glob_pattern, recursive=recursive))
+        found_paths = find_files(glob_pattern)
 
     if ensure_one:
         assert len(found_paths) == 1

@@ -129,15 +129,19 @@ def test_load_csv_parse_dates_returns_datetime_dtype():
 WORDS = ["None", "NA", "null", "N/A", "NULL", "n/a"]
 
 
+def _write_by_pandas(table, path):
+    if path.suffix == ".xlsx":
+        table.to_excel(path, index=False)
+    else:
+        table.to_csv(path, index=False, sep="\t" if path.suffix == ".tsv" else ",")
+
+
 @pytest.mark.parametrize("ext", ["csv", "tsv", "xlsx"])
 def test_words_for_missing_stay_text(tmp_path, ext):
     # Arrange
     path = tmp_path / f"g.{ext}"
     table = pd.DataFrame({"dose": WORDS})
-    if ext == "xlsx":
-        table.to_excel(path, index=False)
-    else:
-        table.to_csv(path, index=False, sep="," if ext == "csv" else "\t")
+    _write_by_pandas(table, path)
     # Act
     loaded = sio.load(str(path))
     # Assert
@@ -149,10 +153,7 @@ def test_empty_cell_nan_and_NaN_are_missing(tmp_path, ext):
     # Arrange
     path = tmp_path / f"g.{ext}"
     table = pd.DataFrame({"v": ["1.5", "", "nan", "NaN"], "n": [1, 2, 3, 4]})
-    if ext == "xlsx":
-        table.to_excel(path, index=False)
-    else:
-        table.to_csv(path, index=False, sep="," if ext == "csv" else "\t")
+    _write_by_pandas(table, path)
     # Act
     loaded = sio.load(str(path))
     # Assert

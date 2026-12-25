@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import contextlib
 import os
 import pickle
 from pathlib import Path
@@ -272,6 +273,27 @@ def test_load_with_two_stars_finds_the_files_of_glob(tmp_path):
     loaded = load(str(tmp_path / "**" / "*.json"))
     # Assert
     assert sorted(loaded) == [1, 2]
+
+
+def test_load_never_runs_a_pattern_as_python(tmp_path):
+    # Arrange
+    made = tmp_path / "made"
+    pattern = f"[open({str(made)!r}, 'w')]"
+    # Act
+    with contextlib.suppress(FileNotFoundError):
+        load(pattern)
+    # Assert
+    assert not made.exists()
+
+
+def test_load_takes_braces_in_a_pattern_as_they_are(tmp_path):
+    # Arrange
+    (tmp_path / "{a}_1.json").write_text("1")
+    (tmp_path / "b_2.json").write_text("2")
+    # Act
+    loaded = load(str(tmp_path / "{a}_*.json"))
+    # Assert
+    assert loaded == [1]
 
 
 def test_load_glob_no_match(tmp_path):
