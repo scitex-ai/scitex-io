@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `glob` and `parse_glob`: patterns are read as text.
+
 ### Fixed
 - **Bundles can be saved with the default settings.** Until 0.15.0 `Bundle(path, create=True,
   kind=...).save()` ended with an error for every kind of bundle, and so did saving a loaded one and

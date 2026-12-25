@@ -4,6 +4,7 @@
 
 """Tests for the glob and parse_glob functions in scitex.io module."""
 
+import contextlib
 import os
 import tempfile
 from pathlib import Path
@@ -12,6 +13,38 @@ import pytest
 # Required for scitex.io module
 pytest.importorskip("h5py")
 pytest.importorskip("zarr")
+
+
+class TestPatternIsText:
+    """A pattern names files; it means what is written in it."""
+
+    def test_pattern_that_looks_like_code_finds_the_file_of_that_name(self, tmp_path):
+        # Arrange
+        from scitex_io import glob
+
+        (tmp_path / "str(12)").touch()
+        (tmp_path / "12").touch()
+        # Act
+        with contextlib.chdir(tmp_path):
+            result = glob("str(12)")
+        # Assert
+        assert result == ["str(12)"]
+
+    @pytest.mark.parametrize("quoted", ['f"{}"', "f'{}'", '"{}"', "rf'{}'", "{}"])
+    def test_quoted_pattern_of_a_config_file_is_parsed(self, tmp_path, quoted):
+        # Arrange
+        from scitex_io import parse_glob
+
+        (tmp_path / "sub_07").mkdir()
+        (tmp_path / "sub_07" / "run_1.txt").touch()
+        pattern = quoted.replace("{}", str(tmp_path / "sub_{id}" / "run_{run}.txt"))
+        # Act
+        result = parse_glob(pattern)
+        # Assert
+        assert result == (
+            [str(tmp_path / "sub_07" / "run_1.txt")],
+            [{"id": 7, "run": 1}],
+        )
 
 
 class TestGlobBasic:
