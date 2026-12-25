@@ -4,6 +4,7 @@ from __future__ import annotations
 Exercises the SWMR-enabled HDF5 save path with real h5py files in tmp_path.
 """
 
+import contextlib
 import os
 
 import numpy as np
@@ -54,13 +55,13 @@ def test_save_hdf5_key_creates_nested_group_structure(tmp_path):
         assert np.array_equal(f["g1/g2/leaf/arr"][:], np.arange(5))
 
 
-def test_save_hdf5_existing_key_no_override_is_noop(tmp_path):
+def test_save_hdf5_existing_key_no_override_keeps_the_old_data(tmp_path):
     # Arrange
     spath = str(tmp_path / "d.h5")
     _save_hdf5({"arr": np.arange(5)}, spath, key="g1")
     # Act
-    # Without override=True the second call should be a no-op.
-    _save_hdf5({"arr": np.arange(5, 10)}, spath, key="g1", override=False)
+    with contextlib.suppress(ValueError):
+        _save_hdf5({"arr": np.arange(5, 10)}, spath, key="g1", override=False)
     # Assert
     with h5py.File(spath, "r") as f:
         assert np.array_equal(f["g1/arr"][:], np.arange(5))

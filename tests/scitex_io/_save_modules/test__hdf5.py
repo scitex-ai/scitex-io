@@ -87,6 +87,46 @@ def test_failed_save_under_a_key_leaves_the_file_as_it_was(tmp_path):
     assert path.read_bytes() == before
 
 
+def test_saving_again_under_a_key_replaces_it(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    sio.save({"x": np.zeros(3)}, str(path), key="g/h", verbose=False)
+    # Act
+    loaded = _save_and_load({"x": np.ones(3)}, path, key="g/h")
+    # Assert
+    assert loaded["g"]["h"]["x"].tolist() == [1.0, 1.0, 1.0]
+
+
+def test_saving_under_a_key_keeps_the_other_keys(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    sio.save({"x": np.zeros(3)}, str(path), key="g/other", verbose=False)
+    # Act
+    loaded = _save_and_load({"x": np.ones(3)}, path, key="g/h")
+    # Assert
+    assert loaded["g"]["other"]["x"].tolist() == [0.0, 0.0, 0.0]
+
+
+def test_override_false_raises_when_the_key_exists(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    sio.save({"x": 0}, str(path), key="g", verbose=False)
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="already in"):
+        sio.save({"x": 1}, str(path), key="g", override=False, verbose=False)
+
+
+def test_override_false_saves_a_new_key(tmp_path):
+    # Arrange
+    path = tmp_path / "t.h5"
+    sio.save({"x": 0}, str(path), key="g", verbose=False)
+    # Act
+    loaded = _save_and_load({"x": 1}, path, key="h", override=False)
+    # Assert
+    assert loaded["h"]["x"] == 1
+
+
 if __name__ == "__main__":
     import os
 

@@ -132,7 +132,7 @@ def _save_hdf5(
     obj,
     spath,
     key=None,
-    override=False,
+    override=True,
     swmr=True,
     compression="gzip",
     compression_opts=4,
@@ -155,7 +155,8 @@ def _save_hdf5(
     key : str, optional
         Key/group path within HDF5 file
     override : bool
-        Whether to override existing keys
+        Replace what is stored under ``key`` (default). If False, raise when
+        ``key`` exists. Without ``key`` this holds for each name in ``obj``.
     swmr : bool
         Enable SWMR mode (default: True)
     compression : str
@@ -168,7 +169,8 @@ def _save_hdf5(
     Raises
     ------
     ValueError
-        If something in ``obj`` cannot be stored.
+        If something in ``obj`` cannot be stored, or if ``override=False`` and
+        the key exists.
     """
     _require_hdf5_save()
     if not isinstance(obj, dict):
@@ -216,7 +218,7 @@ def _move_into(new_path, spath, names, override, swmr, max_retries):
                         return
                     with h5py.File(new_path, "r") as new_file:
                         with SWMRFile(spath, "a", swmr=swmr) as h5_file:
-                            _replace(new_file, h5_file, names, override)
+                            _replace(new_file, h5_file, names, override, spath)
                             h5_file.flush()
                 finally:
                     fcntl.flock(lock_fd, fcntl.LOCK_UN)
@@ -229,11 +231,14 @@ def _move_into(new_path, spath, names, override, swmr, max_retries):
                 raise
 
 
-def _replace(new_file, h5_file, names, override):
+def _replace(new_file, h5_file, names, override, spath):
     """Copy ``names`` completely before the old ones are removed."""
     existing = [name for name in names if name in h5_file]
     if existing and not override:
-        return
+        raise ValueError(
+            f"{existing} already in {spath}; nothing was saved. "
+            "Use override=True to replace."
+        )
     for name in names:
         if "/" in name:
             h5_file.require_group(name.rsplit("/", 1)[0])

@@ -29,6 +29,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   stored at all, such as a function, raises `ValueError`.
   **Who has to look at old files:** anyone who saved such data as `.h5` or `.hdf5`. The missing part
   is not in the file; save it again from its source.
+- **Old results kept, since 0.1.0:** a second `save(..., "x.h5", key="g")` wrote nothing and said
+  nothing, so the file kept what was saved first. Now it replaces what is under `g`.
+  **Who has to look at old files:** anyone who ran such a save again on an existing file, for
+  example after a script was corrected. The file holds the first result; run the save again.
 - A save under a `key` that fails leaves the HDF5 file exactly as it was.
 
 ### Changed
@@ -37,6 +41,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   to 16 arrays beside the copies, so memory can double for large files; `cache=False` avoids it.
 - Objects other than arrays, `.npz` files with named arrays, and arrays of Python objects are
   no longer cached: they are read from the file each time.
+- HDF5: `override` is `True` by default. The whole content of the key is replaced, not merged with
+  what was there. `override=False` raises `ValueError` when the key exists, instead of doing nothing.
 - HDF5: keys that are not text are stored as text, so `{1: x}` comes back as `{"1": x}`. Two keys
   that are the same as text, such as `1` and `"1"`, raise `ValueError`.
 
