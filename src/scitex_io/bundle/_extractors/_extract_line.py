@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     except ImportError:  # optional: pip install scitex-io[scientific]
         Axes = None
 
-    from ..._fig._dataclasses import TraceEncoding
+    from ..kinds._plot._dataclasses import TraceEncoding
 
 
 def extract_line_data(ax: "Axes", ax_idx: int) -> Dict[str, np.ndarray]:
@@ -53,7 +53,7 @@ def build_line_traces(ax: "Axes", ax_idx: int) -> List["TraceEncoding"]:
     Returns:
         List of TraceEncoding objects
     """
-    from ..._fig._dataclasses import ChannelEncoding, TraceEncoding
+    from ..kinds._plot._dataclasses import ChannelEncoding, TraceEncoding
 
     traces = []
     for line_idx, line in enumerate(ax.get_lines()):

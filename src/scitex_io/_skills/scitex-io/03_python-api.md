@@ -51,8 +51,10 @@ This API edits ZIP members; it does not migrate legacy bundle schemas.
 from scitex_io import (
     list_formats, register_saver, register_loader,
     get_saver, get_loader,
-    unregister_saver, unregister_loader,
+    unregister_saver, unregister_loader, register_info,
 )
+
+register_info()                      # → how to add a format, with examples to copy
 
 list_formats()                       # → {"save": {"builtin": [...], "user": [...]}, "load": {...}}
 

@@ -7,6 +7,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-25
+
+### Added
+- `scitex_io.register_info()` returns how to add a format of your own, with examples to copy;
+  before, only the MCP tool `io_register_info` did.
+
+### Fixed
+- A function whose optional library is not installed (`compress_hdf5`, `migrate_h5_to_zarr`,
+  ... without `h5py`) was `None`, and calling it said `'NoneType' object is not callable`.
+  Now the call says which library is missing.
+- Figure bundles: a composite figure with embedded figures, the traces of line, bar and scatter plots, and
+  `validate_figure_json` stopped with `ModuleNotFoundError`; they imported from modules' former places.
+
+### Changed
+- The tests of a release run on GitHub's machines, with the same driver and private PostgreSQL
+  as before. The package is still built on our own machines, and only after every test passed.
+
 ## [0.10.0] — 2026-12-25
 
 ### Added

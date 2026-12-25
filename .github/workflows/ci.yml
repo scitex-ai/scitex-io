@@ -80,3 +80,10 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/rtd-sphinx-build.yml@cd4e545a20a1e35385ffe88f4a963ae3c500819b
     with:
       runs_on: ${{ vars.CI_CHECKS_RUNS_ON || vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
+
+  # A release workflow names its scripts by sha256; a script changed without its
+  # value stops the release. This finds it in the pull request already.
+  release-script-values:
+    permissions:
+      contents: read
+    uses: scitex-ai/.github/.github/workflows/release-script-values.yml@main
