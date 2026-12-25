@@ -6,6 +6,7 @@
 
 Bundle structure (IDENTICAL for all kinds):
     bundle.zip/
+    ├── manifest.json           # {scitex: {type, version}}
     ├── canonical/              # Source of truth (editable, human-readable)
     │   ├── spec.json           # {kind, children, layout, payload_schema, ...}
     │   ├── encoding.json       # Data-to-visual mappings
@@ -35,6 +36,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
+from scitex_io.bundle._manifest import MANIFEST_FILENAME, create_manifest
 from scitex_io.bundle._storage import Storage, get_storage
 
 if TYPE_CHECKING:
@@ -82,6 +84,7 @@ def save_bundle_components(
 
     # canonical/ - Source of truth
     if spec:
+        files[MANIFEST_FILENAME] = json.dumps(create_manifest(spec.kind), indent=2)
         files["canonical/spec.json"] = json.dumps(spec.to_dict(), indent=2)
 
     if encoding:
@@ -94,7 +97,7 @@ def save_bundle_components(
         files["canonical/data_info.json"] = data_info.to_json()
 
     # payload/ - Data files (for leaf kinds)
-    if stats and stats.analyses:
+    if stats and (stats.analyses or (spec and spec.kind == "stats")):
         files["payload/stats.json"] = stats.to_json()
 
     # Write files, preserving any existing children/ files

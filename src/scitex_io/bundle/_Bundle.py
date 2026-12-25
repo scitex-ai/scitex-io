@@ -12,8 +12,9 @@ Structure (identical for all kinds):
 """
 
 import uuid
+import warnings
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 from scitex_io.bundle._dataclasses import DataInfo, SizeMM, Spec
 from scitex_io.bundle._storage import Storage, get_storage
@@ -36,7 +37,12 @@ try:
 except ImportError:  # noqa: PERF203
 
     class Stats:  # type: ignore[no-redef]
-        """Stub used when scitex_stats is not installed."""
+        """Stub used when scitex_stats is not installed: no results."""
+
+        analyses = ()
+
+        def to_dict(self):
+            return {"analyses": []}
 
         @classmethod
         def from_dict(cls, _data):
@@ -50,6 +56,13 @@ if TYPE_CHECKING:
         from matplotlib.figure import Figure as MplFigure
     except ImportError:  # optional: pip install scitex-io[scientific]
         MplFigure = None
+
+
+def _new_figure(size_mm: Dict[str, float]):
+    """An empty matplotlib figure with one axes, of this size."""
+    import matplotlib.pyplot as plt
+
+    return plt.subplots(figsize=(size_mm["width"] / 25.4, size_mm["height"] / 25.4))
 
 
 class Bundle:
@@ -335,11 +348,6 @@ class Bundle:
 
     def _render_composite(self) -> Optional["MplFigure"]:
         """Render composite figure with children."""
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
-
         size_mm = (
             self._spec.size_mm.to_dict()
             if self._spec.size_mm
@@ -353,9 +361,7 @@ class Bundle:
 
         if not self._spec.children:
             # Empty container - render blank figure with specified size and background
-            fig, ax = splt.subplots(
-                figsize_mm=(size_mm.get("width", 170), size_mm.get("height", 100))
-            )
+            fig, ax = _new_figure(size_mm)
             fig.set_facecolor(bg_color)
             ax.set_facecolor(bg_color)
             ax.set_axis_off()
@@ -378,11 +384,8 @@ class Bundle:
         """Render leaf figure from encoding + payload."""
         if self._encoding is None:
             return None
-
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
+        if self._spec.kind != "plot" and not self._encoding.traces:
+            return None  # a table or statistics, with nothing to draw
 
         size_mm = (
             self._spec.size_mm.to_dict()
@@ -390,10 +393,7 @@ class Bundle:
             else {"width": 85, "height": 85}
         )
 
-        # Use scitex.plt for proper styling (3-4 ticks, etc.)
-        fig, ax = splt.subplots(
-            figsize_mm=(size_mm.get("width", 85), size_mm.get("height", 85))
-        )
+        fig, ax = _new_figure(size_mm)
 
         # Load data from payload
         data = self._load_payload_data()
@@ -434,20 +434,13 @@ class Bundle:
 
     def _render_annotation(self) -> Optional["MplFigure"]:
         """Render annotation (text/shape) from spec parameters."""
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
-
         size_mm = (
             self._spec.size_mm.to_dict()
             if self._spec.size_mm
             else {"width": 85, "height": 85}
         )
 
-        fig, ax = splt.subplots(
-            figsize_mm=(size_mm.get("width", 85), size_mm.get("height", 85))
-        )
+        fig, ax = _new_figure(size_mm)
 
         # Get background color
         bg_color = "#ffffff"
@@ -495,10 +488,6 @@ class Bundle:
 
     def _render_image(self) -> Optional["MplFigure"]:
         """Render image from payload."""
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
         import numpy as np
 
         size_mm = (
@@ -507,9 +496,7 @@ class Bundle:
             else {"width": 85, "height": 85}
         )
 
-        fig, ax = splt.subplots(
-            figsize_mm=(size_mm.get("width", 85), size_mm.get("height", 85))
-        )
+        fig, ax = _new_figure(size_mm)
         ax.set_axis_off()
 
         # Try to find image in payload
@@ -547,10 +534,11 @@ class Bundle:
         if not self._path.exists():
             return errors, warnings  # Can't validate non-existent bundle
 
-        # Check manifest.json exists (required)
+        # No error without one: the spec names the kind too, and save() writes
+        # it. Bundles saved up to 0.15.0 have none.
         manifest_path = "manifest.json"
         if not self.storage.exists(manifest_path):
-            errors.append("Missing required manifest.json")
+            warnings.append("manifest.json is missing")
             return errors, warnings
 
         # Validate manifest structure
@@ -598,7 +586,14 @@ class Bundle:
         -------
             ValidationResult with is_valid property and errors list
         """
+        result, missing = self._check(level)
+        result.errors.extend(f"Missing required payload file: {m}" for m in missing)
+        return result
+
+    def _check(self, level: str) -> Tuple[ValidationResult, List[str]]:
+        """Validate, and name the payload files that are not there beside it."""
         result = ValidationResult(level=level)
+        missing = []
 
         # Manifest validation (returns errors, warnings tuple)
         manifest_errors, manifest_warnings = self._validate_manifest()
@@ -612,7 +607,9 @@ class Bundle:
         # Storage-level validation - check required payload files
         if self._spec and self._spec.is_leaf_kind():
             required_file = self._spec.get_required_payload_file()
-            if required_file:
+            # The statistics are held in memory until save() writes them
+            held = self._spec.kind == "stats" and self._stats is not None
+            if required_file and not held:
                 # Check both new structure (payload/) and legacy structure (data/)
                 # Legacy sio.save() uses data/data.csv, new Bundle uses payload/data.csv
                 legacy_paths = {
@@ -623,9 +620,7 @@ class Bundle:
                 legacy_path = legacy_paths.get(required_file)
                 if not self.storage.exists(required_file):
                     if not legacy_path or not self.storage.exists(legacy_path):
-                        result.errors.append(
-                            f"Missing required payload file: {required_file}"
-                        )
+                        missing.append(required_file)
 
         # NOTE: For composite kinds, do NOT validate payload/ emptiness by listing files.
         # Payload prohibition is enforced purely via payload_schema is None (in Spec.validate).
@@ -634,7 +629,8 @@ class Bundle:
         if self._spec and self._spec.is_composite_kind() and self._spec.children:
             children = self.load_children()
             for child_name, child in children.items():
-                child_result = child.validate(level)
+                child_result, child_missing = child._check(level)
+                missing.extend(f"{m} (in {child_name})" for m in child_missing)
                 result.errors.extend(
                     [f"{child_name}: {e}" for e in child_result.errors]
                 )
@@ -651,7 +647,7 @@ class Bundle:
                         "Composite kinds should not have encoding traces"
                     )
 
-        return result
+        return result, missing
 
     def save(
         self,
@@ -662,23 +658,40 @@ class Bundle:
     ):
         """Save bundle to disk.
 
+        A table or image bundle that holds no data yet is saved with a warning;
+        ``validate()`` calls it an error, and so does a ``validation_level``
+        other than "schema".
+
         Args:
-            path: Override save path
+            path: Save here from now on; the files of the bundle are copied
             validate: Run validation before saving
             validation_level: Validation level
             render: Generate exports/cache (default True).
                     Set False for WIP saves (faster, spec/payload/children only).
         """
+        # Validate before saving
+        if validate:
+            result, missing = self._check(validation_level)
+            if validation_level != "schema":
+                result = self.validate(level=validation_level)
+            if not result.is_valid:
+                raise ValidationError(f"Validation failed: {result.errors}")
+            if missing:
+                warnings.warn(
+                    f"{path or self._path} is saved without data: "
+                    f"{', '.join(missing)} is missing.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+
         if path:
+            source = self.storage
             self._path = Path(path)
             self._is_zip = self._path.suffix == ".zip"
             self._storage = None  # Reset storage
-
-        # Validate before saving
-        if validate:
-            result = self.validate(level=validation_level)
-            if not result.is_valid:
-                raise ValidationError(f"Validation failed: {result.errors}")
+            if source.path.exists() and source.path.resolve() != self._path.resolve():
+                for name in source.list():
+                    self.storage.write(name, source.read(name))
 
         # Update modified timestamp
         if self._spec:

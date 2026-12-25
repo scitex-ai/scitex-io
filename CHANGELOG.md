@@ -8,6 +8,25 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **Bundles can be saved with the default settings.** Until 0.15.0 `Bundle(path, create=True,
+  kind=...).save()` ended with an error for every kind of bundle, and so did saving a loaded one and
+  `from_matplotlib`. No file has to be saved again: what could be written, with `validate=False,
+  render=False`, is complete.
+  - `save` now writes `manifest.json`. A bundle without one is still read and can be saved again.
+  - A table or image bundle without its data is saved with a warning that names the missing file.
+    `validate()` still calls it an error, and so does `save(validation_level="strict")`.
+- **`Bundle.save(other_path)` takes the data and the children of the bundle along.** With
+  `validate=False, render=False` it wrote the new bundle without them and said nothing. Whoever saved
+  a loaded bundle to another path in this way should save it again from the first one.
+- Pictures of bundles are drawn with matplotlib in the size of the bundle; figrecipe is not needed.
+  Bundles other than statistics can be saved without scitex-stats.
+- `embed_child(..., validate=True)` refused every child, also a valid one.
+
+### Changed
+- `scitex_io.bundle.load` on a table, text, shape, image or statistics folder written by
+  `Bundle.save` says to open it with `Bundle(path)`.
+
+### Fixed
 - **Save again: every bundle of statistical results (`payload/stats.json`) written with
   `save_stats` of scitex-stats up to 1.5.3, or with `test_result_to_stats` of scitex-io up to
   0.14.0.** A value the conversion did not find was stored as p = 1.0, statistic 0 or "not
