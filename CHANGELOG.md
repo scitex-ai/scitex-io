@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-25
+
 Many of these repairs concern old results and old files; each says whose.
 
 ### Fixed
