@@ -18,6 +18,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`Bundle.save(other_path)` takes the data and the children of the bundle along.** With
   `validate=False, render=False` it wrote the new bundle without them and said nothing. Whoever saved
   a loaded bundle to another path in this way should save it again from the first one.
+  - If another bundle is at that path, `save` raises `FileExistsError` and changes nothing. Files that
+    belong to no bundle stay there.
+- A bundle whose saving was interrupted is recognized. A `.zip` is replaced in one step; in a folder
+  `canonical/spec.json` and `manifest.json` are written last, and `Bundle(path)` raises
+  `BundleNotFoundError` without the first (before: a bundle without content).
+- `Bundle.load_children` gives only the children the bundle names, not those left in the same folder by
+  an older bundle.
 - Saving a bundle made by `from_matplotlib` again keeps the pictures of the original figure and says
   so: `Bundle.render` draws lines only.
 - Pictures of bundles are drawn with matplotlib in the size of the bundle; figrecipe is not needed.

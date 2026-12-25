@@ -15,6 +15,7 @@ Usage:
 """
 
 import json
+import os
 import zipfile
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -141,6 +142,25 @@ class ZipStorage(Storage):
                 zf.writestr(self._prefixed(name), data)
 
 
+    def write_all_preserve(self, files: dict) -> None:
+        """Write these files and keep the others. The ZIP changes as a whole or not at all."""
+        path = self._path.resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        unfinished = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        try:
+            with zipfile.ZipFile(unfinished, "w", zipfile.ZIP_DEFLATED) as out:
+                if path.exists():
+                    with zipfile.ZipFile(path, "r") as zf:
+                        for item in zf.infolist():
+                            if self._unprefixed(item.filename) not in files:
+                                out.writestr(item, zf.read(item))
+                for name, data in files.items():
+                    out.writestr(self._prefixed(name), data)
+            os.replace(unfinished, path)
+        finally:
+            unfinished.unlink(missing_ok=True)
+
+
 class DirStorage(Storage):
     """Storage implementation for directories."""
 
@@ -173,6 +193,11 @@ class DirStorage(Storage):
             if isinstance(data, str):
                 data = data.encode("utf-8")
             self.write(name, data)
+
+
+    def write_all_preserve(self, files: dict) -> None:
+        """Write these files in their order and keep the others."""
+        self.write_all(files)
 
 
 def get_storage(path: Union[str, Path]) -> Storage:

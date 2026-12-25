@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """Tests for ``scitex_io.bundle._storage`` — Storage backend abstraction."""
 
+import contextlib
+
 import pytest
 
 from scitex_io.bundle._storage import DirStorage, Storage, ZipStorage, get_storage
@@ -53,3 +55,21 @@ def test_storage_is_abstract_and_cannot_be_instantiated_directly(tmp_path):
     # Assert
     with pytest.raises(TypeError):
         Storage(target)
+
+
+def test_zip_is_unchanged_when_writing_stops_in_the_middle(tmp_path):
+    # Arrange
+    storage = get_storage(tmp_path / "b.zip")
+    storage.write_all_preserve({"a": b"1"})
+    # Act
+    with contextlib.suppress(TypeError):
+        storage.write_all_preserve({"a": b"2", "b": object()})
+    # Assert
+    assert (storage.read("a"), storage.list(), list(tmp_path.iterdir())) == (
+        b"1",
+        ["a"],
+        [tmp_path / "b.zip"],
+    )
+
+
+# EOF

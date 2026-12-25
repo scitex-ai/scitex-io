@@ -2,8 +2,10 @@
 # -*- coding: utf-8 -*-
 """Bundles of every kind can be saved and loaded with the default settings."""
 
+import contextlib
 import io
 import warnings
+import zipfile
 
 import matplotlib
 import pandas as pd
@@ -20,6 +22,7 @@ from scitex_io.bundle import (  # noqa: E402
     from_matplotlib,
 )
 from scitex_io.bundle._children import ValidationError, embed_child  # noqa: E402
+from scitex_io.bundle._storage import get_storage  # noqa: E402
 
 TABLE = b"x,y\n1,2\n3,4\n"
 KINDS = ["figure", "plot", "table", "stats", "text", "shape", "image"]
@@ -168,6 +171,111 @@ def test_saving_to_another_path_takes_the_data_along(tmp_path, kind):
     bundle.save(tmp_path / "two")
     # Assert
     assert _content(Bundle(tmp_path / "two")) == _content(Bundle(tmp_path / "one.zip"))
+
+
+def _another_bundle(path, tmp_path):
+    """A bundle at ``path`` with a child and a payload file."""
+    bundle = Bundle(path, create=True, kind="figure")
+    _fill(bundle, tmp_path)
+    bundle.storage.write("payload/table.csv", b"old\n")
+    bundle.save()
+    return bundle
+
+
+def _files(path):
+    storage = get_storage(path)
+    return {n: storage.read(n) for n in storage.list()}
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_another_bundle_at_the_new_path_is_refused_by_name(tmp_path, suffix):
+    # Arrange
+    old = _another_bundle(tmp_path / f"old{suffix}", tmp_path)
+    child = old.spec.children[0]
+    bundle = Bundle(tmp_path / f"new{suffix}", create=True, kind="figure")
+    # Act
+    save = bundle.save
+    # Assert
+    with pytest.raises(
+        FileExistsError, match=rf"\(children/{child}, payload/table.csv\): delete it"
+    ):
+        save(old.path)
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_refused_saving_changes_no_file_and_not_the_path(tmp_path, suffix):
+    # Arrange
+    old = _another_bundle(tmp_path / f"old{suffix}", tmp_path)
+    before = _files(old.path)
+    bundle = Bundle(tmp_path / f"new{suffix}", create=True, kind="figure")
+    # Act
+    with contextlib.suppress(FileExistsError):
+        bundle.save(old.path)
+    # Assert
+    assert (_files(old.path), bundle.path) == (before, tmp_path / f"new{suffix}")
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_other_files_at_the_new_path_are_kept(tmp_path, suffix):
+    # Arrange
+    target = get_storage(tmp_path / f"there{suffix}")
+    target.write("notes.txt", b"mine")
+    bundle = _new(tmp_path / "new", "table", tmp_path)
+    # Act
+    bundle.save(target.path)
+    # Assert
+    assert (target.read("notes.txt"), target.read("payload/table.csv")) == (
+        b"mine",
+        TABLE,
+    )
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"], ids=["folder", "zip"])
+def test_saving_the_same_bundle_there_again_is_allowed(tmp_path, suffix):
+    # Arrange
+    bundle = _new(tmp_path / "one", "figure", tmp_path)
+    bundle.save()
+    Bundle(tmp_path / "one").save(tmp_path / f"two{suffix}")
+    bundle.spec.name = "renamed"
+    # Act
+    bundle.save(tmp_path / f"two{suffix}")
+    # Assert
+    assert Bundle(tmp_path / f"two{suffix}").spec.name == "renamed"
+
+
+def test_half_written_folder_is_not_taken_for_a_bundle(tmp_path):
+    # Arrange: a file named children stops the saving in the middle
+    bundle = _new(tmp_path / "one", "figure", tmp_path)
+    (tmp_path / "two").mkdir()
+    (tmp_path / "two" / "children").write_text("")
+    with contextlib.suppress(OSError):
+        bundle.save(tmp_path / "two")
+    # Act
+    load = Bundle
+    # Assert
+    with pytest.raises(BundleNotFoundError, match="may have been interrupted"):
+        load(tmp_path / "two")
+
+
+def test_manifest_and_spec_are_written_last(tmp_path):
+    # Arrange
+    path = tmp_path / "new.zip"
+    _new(path, "figure", tmp_path).save(render=False)
+    # Act
+    with zipfile.ZipFile(path) as zf:
+        names = zf.namelist()
+    # Assert
+    assert names[-2:] == ["new/canonical/spec.json", "new/manifest.json"]
+
+
+def test_child_of_an_older_bundle_is_not_loaded_as_a_child(tmp_path):
+    # Arrange: a new bundle is created where another one was
+    old = _another_bundle(tmp_path / "old", tmp_path)
+    Bundle(old.path, create=True, kind="figure").save()
+    # Act
+    children = Bundle(old.path).load_children()
+    # Assert
+    assert children == {}
 
 
 def test_plot_is_drawn_in_the_size_of_the_bundle(tmp_path):

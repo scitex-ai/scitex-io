@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 from scitex_io.bundle._dataclasses import DataInfo, SizeMM, Spec
 from scitex_io.bundle._storage import Storage, get_storage
+from scitex_io.bundle._types import BundleNotFoundError
 from scitex_io.bundle._validation import ValidationResult
 
 from ._children import ValidationError, embed_child, load_embedded_children
@@ -275,6 +276,11 @@ class Bundle:
             self._stats,
             self._data_info,
         ) = load_bundle_components(self._path)
+        if self._spec is None:
+            raise BundleNotFoundError(
+                f"{self._path} holds no bundle: canonical/spec.json is missing. "
+                "It is written last, so saving may have been interrupted."
+            )
 
     def add_child(
         self,
@@ -335,7 +341,8 @@ class Bundle:
 
     def load_children(self) -> Dict[str, "Bundle"]:
         """Load embedded children. Returns dict: child_name -> Bundle."""
-        return load_embedded_children(self._path)
+        found = load_embedded_children(self._path)
+        return {name: found[name] for name in self._spec.children if name in found}
 
     def render(self) -> Optional["MplFigure"]:
         """Render figure. Composite renders children, leaf renders from encoding."""
@@ -668,6 +675,31 @@ class Bundle:
 
         return result, missing
 
+    def _refuse_another_bundle(self, target: Storage, own: Dict[str, bytes]) -> None:
+        """Raise if files of another bundle in ``target`` would mix with ``own``."""
+        specs = [
+            target.read_json(name)
+            for name in ("canonical/spec.json", "spec.json", "node.json")
+        ]
+        another = any(
+            s.get("id", self._spec.id) != self._spec.id
+            for s in specs
+            if isinstance(s, dict)
+        )
+        left = [
+            n
+            for n in sorted(target.list())
+            if n.startswith(("payload/", "children/"))
+            and not n.endswith(".keep")
+            and n not in own
+        ]
+        if another or left:
+            holds = f" ({', '.join(left)})" if left else ""
+            raise FileExistsError(
+                f"{target.path} already holds another bundle{holds}: "
+                "delete it first or save to another path."
+            )
+
     def save(
         self,
         path: Optional[Union[str, Path]] = None,
@@ -682,7 +714,8 @@ class Bundle:
         other than "schema".
 
         Args:
-            path: Save here from now on; the files of the bundle are copied
+            path: Save here from now on; the files of the bundle are copied.
+                    Refused with FileExistsError if another bundle is there.
             validate: Run validation before saving
             validation_level: Validation level
             render: Generate exports/cache (default True).
@@ -704,14 +737,11 @@ class Bundle:
                     stacklevel=2,
                 )
 
-        if path:
-            source = self.storage
-            self._path = Path(path)
-            self._is_zip = self._path.suffix == ".zip"
-            self._storage = None  # Reset storage
-            if source.path.exists() and source.path.resolve() != self._path.resolve():
-                for name in source.list():
-                    self.storage.write(name, source.read(name))
+        copied = {}
+        if path and Path(path).resolve() != self._path.resolve():
+            if self._path.exists():
+                copied = {n: self.storage.read(n) for n in self.storage.list()}
+            self._refuse_another_bundle(get_storage(path), copied)
 
         # Update modified timestamp
         if self._spec:
@@ -719,14 +749,19 @@ class Bundle:
 
         # Save canonical files
         save_bundle_components(
-            self._path,
+            Path(path or self._path),
             spec=self._spec,
             encoding=self._encoding,
             theme=self._theme,
             stats=self._stats,
             data_info=self._data_info,
             render=render,
+            copied=copied,
         )
+        if path:
+            self._path = Path(path)
+            self._is_zip = self._path.suffix == ".zip"
+            self._storage = None  # Reset storage
 
         # Render and save exports/cache (optional)
         if render:
