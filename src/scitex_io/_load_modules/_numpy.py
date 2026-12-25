@@ -19,12 +19,12 @@ def _load_npy(lpath: str, **kwargs) -> Any:
 
 def __load_npy(lpath: str, **kwargs) -> Any:
     """Load NPY file."""
-    return np.load(lpath, allow_pickle=True, **kwargs)
+    return np.load(lpath, **{"allow_pickle": True, **kwargs})
 
 
 def __load_npz(lpath: str, **kwargs) -> Any:
     """Load NPZ file."""
-    obj = np.load(lpath, allow_pickle=True)
+    obj = np.load(lpath, **{"allow_pickle": True, **kwargs})
 
     # Check if it's a single array saved with default key
     if len(obj.files) == 1 and obj.files[0] == "arr_0":

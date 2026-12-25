@@ -10,10 +10,12 @@ Provides intelligent caching with file modification detection.
 
 import hashlib
 import os
+import threading
 import weakref
-from functools import lru_cache
+from collections import OrderedDict
 from typing import Any, Dict, Optional, Tuple
 
+import numpy as np
 import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
@@ -21,7 +23,8 @@ log = slogging.getLogger(__name__)
 # Cache for file metadata (path -> (mtime, size, hash))
 _file_metadata_cache: Dict[str, Tuple[float, int, str]] = {}
 
-# Weak reference cache for actual data
+# Weak reference cache behind cache_data() / get_cached_data(). load() does not
+# use it: it would hand out one shared object, which the caller may change.
 _file_data_cache = weakref.WeakValueDictionary()
 
 # Cache statistics
@@ -184,8 +187,8 @@ def clear_cache() -> None:
     """Clear all cached data."""
     _file_metadata_cache.clear()
     _file_data_cache.clear()
-    _numpy_cache_keys.clear()
-    _cached_load_npy.cache_clear()  # Clear LRU cache
+    with _npy_lock:
+        _npy_arrays.clear()
     _cache_stats["hits"] = 0
     _cache_stats["misses"] = 0
     _cache_stats["evictions"] = 0
@@ -208,14 +211,11 @@ def invalidate(file_path: str) -> None:
         del _file_data_cache[abs_path]
     except KeyError:
         pass
-    # The numpy LRU keys on (path, mtime, size), so it has the same
-    # same-size-same-mtime blind spot. lru_cache can't evict a single key;
-    # if this path was cached there, drop its keys and clear the LRU
-    # (correctness over a rare full npy-cache reset on overwrite).
-    stale_keys = {k for k in _numpy_cache_keys if k and k[0] == abs_path}
-    if stale_keys:
-        _numpy_cache_keys.difference_update(stale_keys)
-        _cached_load_npy.cache_clear()
+    # The array cache keys on (path, mtime, size), so it has the same
+    # same-size-same-mtime blind spot.
+    with _npy_lock:
+        for key in [k for k in _npy_arrays if k[0] == abs_path]:
+            del _npy_arrays[key]
     _cache_stats["evictions"] += 1
 
 
@@ -261,74 +261,62 @@ def configure_cache(
         _cache_config["verbose"] = verbose
 
 
-# Track numpy cache separately
-_numpy_cache_keys = set()
-
-
-# Specialized cache for numpy arrays (using LRU cache)
-@lru_cache(maxsize=16)
-def _cached_load_npy(file_key: Tuple[str, float, int]) -> Any:
-    """
-    Cached numpy loader using LRU cache.
-
-    Parameters
-    ----------
-    file_key : Tuple[str, float, int]
-        Cache key (path, mtime, size)
-
-    Returns
-    -------
-    Any
-        Loaded numpy array
-    """
-    file_path = file_key[0]
-    # Import here to avoid circular imports
-    from .._load_modules._numpy import _load_npy
-
-    result = _load_npy(file_path)
-
-    # Track that we've cached this key
-    _numpy_cache_keys.add(file_key)
-
-    return result
+# Arrays as they are in the file. Private to this module: callers get copies.
+_npy_arrays: "OrderedDict[Tuple[str, float, int], np.ndarray]" = OrderedDict()
+_npy_lock = threading.Lock()
+_NPY_MAX_FILES = 16
 
 
 def load_npy_cached(file_path: str, **kwargs) -> Any:
     """
     Load numpy file with caching.
 
+    The caller owns the result: a cached array is handed out as a copy, so
+    changing it changes neither the cache nor a later load. Arrays of Python
+    objects and ``.npz`` files with named arrays are not cached.
+
     Parameters
     ----------
     file_path : str
         Path to numpy file
     **kwargs
-        Additional arguments for numpy.load
+        Additional arguments for numpy.load. When any is given, the file is
+        read with them and the cache is not used.
 
     Returns
     -------
     Any
         Loaded numpy array
     """
-    if not _cache_config["enabled"]:
-        from .._load_modules._numpy import _load_npy
+    from .._load_modules._numpy import _load_npy
 
+    if kwargs or not _cache_config["enabled"]:
         return _load_npy(file_path, **kwargs)
 
-    # Check if we have a cache hit
     file_key = get_file_key(file_path)
+    with _npy_lock:
+        cached = _npy_arrays.get(file_key)
+        if cached is not None:
+            _npy_arrays.move_to_end(file_key)
 
-    # Check if this key is already cached
-    if file_key in _numpy_cache_keys:
+    if cached is not None:
         _cache_stats["hits"] += 1
         if _cache_config["verbose"]:
             log.info(f"[Cache HIT] Loaded from cache: {file_path}")
-    else:
-        _cache_stats["misses"] += 1
-        if _cache_config["verbose"]:
-            log.info(f"[Cache MISS] Loading from disk: {file_path}")
+        return cached.copy(order="K")
 
-    # Use LRU cache for numpy files
-    return _cached_load_npy(file_key)
+    _cache_stats["misses"] += 1
+    if _cache_config["verbose"]:
+        log.info(f"[Cache MISS] Loading from disk: {file_path}")
+    result = _load_npy(file_key[0])
+    if not isinstance(result, np.ndarray) or result.dtype.hasobject:
+        return result
+
+    with _npy_lock:
+        _npy_arrays[file_key] = result
+        while len(_npy_arrays) > _NPY_MAX_FILES:
+            _npy_arrays.popitem(last=False)
+    return result.copy(order="K")
 
 
 # EOF
