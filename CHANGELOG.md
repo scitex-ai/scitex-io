@@ -35,6 +35,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `scitex_io.bundle.load` on a table, text, shape, image or statistics folder written by
   `Bundle.save` says to open it with `Bundle(path)`.
 
+## [0.15.0] — 2026-12-25
+
 ### Fixed
 - **Save again: every bundle of statistical results (`payload/stats.json`) written with
   `save_stats` of scitex-stats up to 1.5.3, or with `test_result_to_stats` of scitex-io up to
