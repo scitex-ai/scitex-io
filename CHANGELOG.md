@@ -7,6 +7,60 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-25
+
+### Changed
+- **`load_configs` refuses `FLAG: no`.** An unquoted `yes`, `no`, `on` or `off` as the value of a key
+  is text since 0.12.0, and `if CONFIG.X.FLAG:` takes any text for true, so `no` switched a thing on.
+  There was only a warning. Now `load_configs` raises `ConfigLoadError` with file, line and key: write
+  `true` or `false`, or quotes if the word is meant (`COUNTRY: "NO"`).
+  **Who has to look at old results:** anyone who loaded such a config with 0.12.0 to 0.15.0. With
+  0.11.1 and earlier `no` was false.
+  Words in a list (`[NO, SE]`) and `load` itself are as before: text, with a warning.
+
+### Changed
+- Saving a pandas Series as JSON warns when its row names are more than 0, 1, 2, ...: the file has
+  only the values, as before. `series.to_frame()` or `series.to_dict()` keeps the names. Look at
+  JSON files made from `value_counts()`, `groupby(...)` or a filtered column: the numbers are right,
+  but nothing in the file says which row each belongs to.
+
+### Changed
+- `glob` and `parse_glob`: patterns are read as text.
+
+### Fixed
+- **Bundles can be saved with the default settings.** Until 0.15.0 `Bundle(path, create=True,
+  kind=...).save()` ended with an error for every kind of bundle, and so did saving a loaded one and
+  `from_matplotlib`. No file has to be saved again: what could be written, with `validate=False,
+  render=False`, is complete.
+  - `save` now writes `manifest.json`. A bundle without one is still read and can be saved again.
+  - A table or image bundle without its data is saved with a warning that names the missing file.
+    `validate()` still calls it an error, and so does `save(validation_level="strict")`.
+- **`Bundle.save(other_path)` takes the data and the children of the bundle along.** With
+  `validate=False, render=False` it wrote the new bundle without them and said nothing. Whoever saved
+  a loaded bundle to another path in this way should save it again from the first one.
+  - If another bundle is at that path, `save` raises `FileExistsError` and changes nothing. Files that
+    belong to no bundle stay there.
+- A bundle whose saving was interrupted is recognized. A `.zip` is replaced in one step; in a folder
+  `canonical/spec.json` and `manifest.json` are written last, and `Bundle(path)` raises
+  `BundleNotFoundError` without the first (before: a bundle without content).
+- `Bundle.load_children` gives only the children the bundle names, not those left in the same folder by
+  an older bundle.
+- **A new bundle no longer takes the data of an older one at the same path for its own.**
+  `Bundle(path, create=True).save()` over another bundle leaves its payload files there and now names
+  those that were not written again. Such a file is not drawn, not copied to another path, and does not
+  count as data: a new table without data is reported as one. Nothing is refused or deleted,
+  also when the new bundle is of another kind (before: `Type mismatch`).
+  `save()` draws it anew instead of keeping the picture of an older `from_matplotlib` bundle.
+- Saving a bundle made by `from_matplotlib` again keeps the pictures of the original figure and says
+  so: `Bundle.render` draws lines only.
+- Pictures of bundles are drawn with matplotlib in the size of the bundle; figrecipe is not needed.
+  Bundles other than statistics can be saved without scitex-stats.
+- `embed_child(..., validate=True)` refused every child, also a valid one.
+
+### Changed
+- `scitex_io.bundle.load` on a table, text, shape, image or statistics folder written by
+  `Bundle.save` says to open it with `Bundle(path)`.
+
 ## [0.15.0] — 2026-12-25
 
 ### Fixed

@@ -150,10 +150,10 @@ def render_child_in_axes(
     """
     geometry = {"elements": []}
 
-    if child.node.is_leaf_kind():
+    if child.spec.is_leaf_kind():
         # Leaf node: render from encoding + payload
         geometry = _render_leaf_in_axes(ax, child, theme)
-    elif child.node.is_composite_kind():
+    elif child.spec.is_composite_kind():
         # Composite: recursive render (nested figure)
         geometry = _render_composite_in_axes(ax, child, theme)
 
@@ -210,7 +210,7 @@ def _render_leaf_in_axes(
     ax.text(
         0.5,
         0.5,
-        f"[{child.node.name or child.node.id[:8]}]",
+        f"[{child.spec.name or child.spec.id[:8]}]",
         ha="center",
         va="center",
         transform=ax.transAxes,
@@ -241,7 +241,7 @@ def _render_composite_in_axes(
         ax.text(
             0.5,
             0.5,
-            f"[Empty: {child.node.name or child.node.id[:8]}]",
+            f"[Empty: {child.spec.name or child.spec.id[:8]}]",
             ha="center",
             va="center",
             transform=ax.transAxes,
@@ -249,7 +249,7 @@ def _render_composite_in_axes(
         return geometry
 
     # Get child's layout
-    child_layout = child.node.layout or {"rows": 1, "cols": 1, "panels": []}
+    child_layout = child.spec.layout or {"rows": 1, "cols": 1, "panels": []}
 
     # For nested figures, we need to subdivide the axes
     # This is a simplified approach - full implementation would use inset axes
@@ -273,7 +273,7 @@ def _render_composite_in_axes(
         geometry["nested_panels"].append(
             {
                 "child": grandchild_name,
-                "child_id": grandchild.node.id if grandchild.node else None,
+                "child_id": grandchild.spec.id if grandchild.spec else None,
                 "elements": grandchild_geometry.get("elements", []),
             }
         )

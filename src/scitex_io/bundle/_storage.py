@@ -15,6 +15,7 @@ Usage:
 """
 
 import json
+import os
 import zipfile
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -26,6 +27,7 @@ class Storage(ABC):
 
     def __init__(self, path: Path):
         self._path = path
+        self.written = set()  # names of the files written through this object
 
     @property
     def path(self) -> Path:
@@ -50,6 +52,11 @@ class Storage(ABC):
     @abstractmethod
     def list(self) -> List[str]:
         """List all files in storage."""
+        pass
+
+    @abstractmethod
+    def state(self, name: str) -> tuple:
+        """A value that changes when the file is written by other means."""
         pass
 
     def read_json(self, name: str) -> Optional[dict]:
@@ -107,8 +114,16 @@ class ZipStorage(Storage):
                 return zf.read(prefixed)
             return zf.read(name)
 
+    def state(self, name: str) -> tuple:
+        # No time: adding one file to a ZIP writes the others again
+        with zipfile.ZipFile(self._path, "r") as zf:
+            prefixed = self._prefixed(name)
+            info = zf.getinfo(prefixed if prefixed in zf.namelist() else name)
+            return info.CRC, info.file_size
+
     def write(self, name: str, data: bytes) -> None:
         # ZIP files need special handling - read existing, add/update, rewrite
+        self.written.add(name)
         existing = {}
         prefixed_name = self._prefixed(name)
         if self._path.exists():
@@ -134,11 +149,32 @@ class ZipStorage(Storage):
 
         Files are stored under a top-level directory matching the bundle name.
         """
+        self.written.update(files)
         with zipfile.ZipFile(self._path, "w", zipfile.ZIP_DEFLATED) as zf:
             for name, data in files.items():
                 if isinstance(data, str):
                     data = data.encode("utf-8")
                 zf.writestr(self._prefixed(name), data)
+
+
+    def write_all_preserve(self, files: dict) -> None:
+        """Write these files and keep the others. The ZIP changes as a whole or not at all."""
+        self.written.update(files)
+        path = self._path.resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        unfinished = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        try:
+            with zipfile.ZipFile(unfinished, "w", zipfile.ZIP_DEFLATED) as out:
+                if path.exists():
+                    with zipfile.ZipFile(path, "r") as zf:
+                        for item in zf.infolist():
+                            if self._unprefixed(item.filename) not in files:
+                                out.writestr(item, zf.read(item))
+                for name, data in files.items():
+                    out.writestr(self._prefixed(name), data)
+            os.replace(unfinished, path)
+        finally:
+            unfinished.unlink(missing_ok=True)
 
 
 class DirStorage(Storage):
@@ -151,7 +187,12 @@ class DirStorage(Storage):
         with open(self._path / name, "rb") as f:
             return f.read()
 
+    def state(self, name: str) -> tuple:
+        found = (self._path / name).stat()
+        return found.st_mtime_ns, found.st_size, found.st_ino
+
     def write(self, name: str, data: bytes) -> None:
+        self.written.add(name)
         file_path = self._path / name
         file_path.parent.mkdir(parents=True, exist_ok=True)
         with open(file_path, "wb") as f:
@@ -173,6 +214,11 @@ class DirStorage(Storage):
             if isinstance(data, str):
                 data = data.encode("utf-8")
             self.write(name, data)
+
+
+    def write_all_preserve(self, files: dict) -> None:
+        """Write these files in their order and keep the others."""
+        self.write_all(files)
 
 
 def get_storage(path: Union[str, Path]) -> Storage:

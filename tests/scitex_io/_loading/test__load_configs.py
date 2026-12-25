@@ -20,6 +20,7 @@ real ``glob`` + ``load`` collaborators.
 """
 
 import os
+import warnings
 
 import pytest
 import yaml
@@ -893,3 +894,66 @@ def test_requested_display_survives_logging_threshold_and_disabled_logger(config
         module.log.disabled = previous[1]
     # Assert: exact requested stdout payload and newline, independent of logger.
     assert actual == "DEBUG_param -> param\n"
+
+
+def _config_of(config_dir, text):
+    """A config directory with one file, written as a person writes it."""
+    os.makedirs(config_dir)
+    with open(os.path.join(config_dir, "run.yaml"), "w") as f:
+        f.write(text)
+    return config_dir
+
+
+@pytest.mark.parametrize("word", ["no", "NO", "off", "Off", "yes", "on"])
+def test_unquoted_word_for_a_flag_is_refused(config_dir, word):
+    # Arrange
+    _config_of(config_dir, f"N: 3\nPLOT:\n  SAVE: {word}  # a comment\n")
+    # Act
+    load = load_configs
+    # Assert
+    with pytest.raises(ConfigLoadError, match=f"line 3, key 'PLOT.SAVE': {word}\\."):
+        load(config_dir=config_dir)
+
+
+def test_every_refused_word_of_a_file_is_named(config_dir):
+    # Arrange
+    _config_of(config_dir, "A: no\nB: [{C: on}]\n")
+    # Act
+    load = load_configs
+    # Assert
+    with pytest.raises(ConfigLoadError, match=r"key 'A': no; .*key 'B\[0\]\.C': on"):
+        load(config_dir=config_dir)
+
+
+@pytest.mark.parametrize(
+    "written, value",
+    [
+        ("false", False),
+        ("true", True),
+        ('"no"', "no"),
+        ("'NO'", "NO"),
+        ("no smoking", "no smoking"),
+        ("null", None),
+        ('["NO", "SE"]', ["NO", "SE"]),
+    ],
+)
+def test_value_that_says_what_it_is_is_loaded(config_dir, written, value):
+    # Arrange
+    _config_of(config_dir, f"X: {written}\n")
+    # Act
+    config = load_configs(config_dir=config_dir)
+    # Assert
+    assert config.RUN.X == value
+
+
+def test_words_in_a_list_are_still_text_with_a_warning(config_dir):
+    # Arrange
+    _config_of(config_dir, "COUNTRIES: [NO, SE]\n")
+    # Act
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        config = load_configs(config_dir=config_dir)
+    said = any("Read as text now" in str(w.message) for w in caught)
+    # Assert
+    assert (config.RUN.COUNTRIES, said) == (["NO", "SE"], True)
+

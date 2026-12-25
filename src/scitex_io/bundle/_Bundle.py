@@ -12,11 +12,14 @@ Structure (identical for all kinds):
 """
 
 import uuid
+import warnings
+import zipfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 from scitex_io.bundle._dataclasses import DataInfo, SizeMM, Spec
 from scitex_io.bundle._storage import Storage, get_storage
+from scitex_io.bundle._types import BundleNotFoundError
 from scitex_io.bundle._validation import ValidationResult
 
 from ._children import ValidationError, embed_child, load_embedded_children
@@ -26,6 +29,7 @@ from ._saver import (
     compute_theme_hash,
     save_bundle_components,
     save_render_outputs,
+    writes_stats,
 )
 from .kinds._plot import Encoding, Theme
 
@@ -36,12 +40,21 @@ try:
 except ImportError:  # noqa: PERF203
 
     class Stats:  # type: ignore[no-redef]
-        """Stub used when scitex_stats is not installed."""
+        """Stub used when scitex_stats is not installed: no results."""
+
+        analyses = ()
+
+        def to_dict(self):
+            return {"analyses": []}
+
+        def to_json(self):
+            return self.from_dict(None)
 
         @classmethod
         def from_dict(cls, _data):
             raise ImportError(
-                "scitex_stats is not installed; install it to use stats bundles"
+                "Bundles of statistical results need scitex-stats. "
+                "Install it with `pip install 'scitex-io[stats]'`."
             )
 
 
@@ -50,6 +63,24 @@ if TYPE_CHECKING:
         from matplotlib.figure import Figure as MplFigure
     except ImportError:  # optional: pip install scitex-io[scientific]
         MplFigure = None
+
+
+SPEC_FILES = ("canonical/spec.json", "spec.json", "node.json")
+# Bundles of older versions hold their payload in data/ and stats/
+PAYLOAD_FOLDERS = ("payload/", "data/", "stats/")
+
+
+def _new_figure(size_mm: Dict[str, float]):
+    """An empty matplotlib figure with one axes, of this size."""
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as e:
+        raise ImportError(
+            "Drawing a bundle needs matplotlib. "
+            "Install it with `pip install 'scitex-io[scientific]'`."
+        ) from e
+
+    return plt.subplots(figsize=(size_mm["width"] / 25.4, size_mm["height"] / 25.4))
 
 
 class Bundle:
@@ -93,6 +124,10 @@ class Bundle:
         self._data_info: Optional[DataInfo] = None
         self._dirty = False
         self._storage: Optional[Storage] = None
+        # Payload files of the bundle that was at this path before create=True
+        self._older_id: Optional[str] = None
+        self._older_files: Dict[str, tuple] = {}
+        self._replaces_older = False  # True until the first save
 
         # Handle legacy node_type parameter
         if node_type is not None:
@@ -239,6 +274,54 @@ class Bundle:
         self._theme = Theme()
         self._stats = Stats()
         self._dirty = True
+        self._remember_older_files()
+
+    def _remember_older_files(self) -> None:
+        """Note the payload files of a bundle that is at this path already."""
+        try:
+            names = self.storage.list()
+            specs = [n for n in SPEC_FILES if n in names]
+            if not specs:
+                return  # no bundle: the files were put there for this one
+            self._replaces_older = True
+            self._older_files = {
+                n: self.storage.state(n)
+                for n in names
+                if n.startswith(PAYLOAD_FOLDERS) and not n.endswith(".keep")
+            }
+            self._older_id = self.storage.read_json(specs[0]).get("id")
+        except (OSError, ValueError, AttributeError, zipfile.BadZipFile):
+            pass  # not readable as a bundle: its id stays unknown
+
+    def _left_over(self) -> List[str]:
+        """Payload files of the older bundle that were not written since."""
+        if self._spec and self._spec.id == self._older_id:
+            self._older_files = {}
+        self._older_files = {
+            n: state
+            for n, state in self._older_files.items()
+            if n not in self.storage.written
+            and self.storage.exists(n)
+            and self.storage.state(n) == state
+        }
+        return sorted(self._older_files)
+
+    def _warn_of_left_over(self) -> List[str]:
+        """Name these files in a warning at the caller's caller."""
+        left = self._left_over()
+        if left:
+            warnings.warn(
+                f"{self._path} still holds files of the bundle that was there "
+                f"before: {', '.join(left)}. They are not data of the new one: "
+                "write them again or delete them.",
+                UserWarning,
+                stacklevel=3,
+            )
+        return left
+
+    def _holds(self, name: str) -> bool:
+        """Whether this file is there and belongs to this bundle."""
+        return self.storage.exists(name) and name not in self._left_over()
 
     def _load(self):
         """Load existing bundle."""
@@ -252,6 +335,11 @@ class Bundle:
             self._stats,
             self._data_info,
         ) = load_bundle_components(self._path)
+        if self._spec is None:
+            raise BundleNotFoundError(
+                f"{self._path} holds no bundle: canonical/spec.json is missing. "
+                "It is written last, so saving may have been interrupted."
+            )
 
     def add_child(
         self,
@@ -312,7 +400,8 @@ class Bundle:
 
     def load_children(self) -> Dict[str, "Bundle"]:
         """Load embedded children. Returns dict: child_name -> Bundle."""
-        return load_embedded_children(self._path)
+        found = load_embedded_children(self._path)
+        return {name: found[name] for name in self._spec.children if name in found}
 
     def render(self) -> Optional["MplFigure"]:
         """Render figure. Composite renders children, leaf renders from encoding."""
@@ -333,13 +422,17 @@ class Bundle:
 
         return None
 
+    def _has_pictures_of_a_figure(self) -> bool:
+        """Whether ``from_matplotlib`` made the pictures.
+
+        ``render()`` knows lines only, so its picture of, say, a scatter plot
+        would show something else. Its own pictures have a ``canonical_hash``.
+        """
+        made = self.storage.read_json("artifacts/cache/render_manifest.json")
+        return made is not None and "canonical_hash" not in made
+
     def _render_composite(self) -> Optional["MplFigure"]:
         """Render composite figure with children."""
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
-
         size_mm = (
             self._spec.size_mm.to_dict()
             if self._spec.size_mm
@@ -353,9 +446,7 @@ class Bundle:
 
         if not self._spec.children:
             # Empty container - render blank figure with specified size and background
-            fig, ax = splt.subplots(
-                figsize_mm=(size_mm.get("width", 170), size_mm.get("height", 100))
-            )
+            fig, ax = _new_figure(size_mm)
             fig.set_facecolor(bg_color)
             ax.set_facecolor(bg_color)
             ax.set_axis_off()
@@ -378,11 +469,8 @@ class Bundle:
         """Render leaf figure from encoding + payload."""
         if self._encoding is None:
             return None
-
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
+        if self._spec.kind != "plot" and not self._encoding.traces:
+            return None  # a table or statistics, with nothing to draw
 
         size_mm = (
             self._spec.size_mm.to_dict()
@@ -390,10 +478,7 @@ class Bundle:
             else {"width": 85, "height": 85}
         )
 
-        # Use scitex.plt for proper styling (3-4 ticks, etc.)
-        fig, ax = splt.subplots(
-            figsize_mm=(size_mm.get("width", 85), size_mm.get("height", 85))
-        )
+        fig, ax = _new_figure(size_mm)
 
         # Load data from payload
         data = self._load_payload_data()
@@ -424,7 +509,7 @@ class Bundle:
 
         # Try new path first, then legacy
         for path in ["payload/data.csv", "data/data.csv"]:
-            if self.storage.exists(path):
+            if self._holds(path):
                 csv_bytes = self.storage.read(path)
                 # Handle empty CSV files
                 if not csv_bytes.strip():
@@ -434,20 +519,13 @@ class Bundle:
 
     def _render_annotation(self) -> Optional["MplFigure"]:
         """Render annotation (text/shape) from spec parameters."""
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
-
         size_mm = (
             self._spec.size_mm.to_dict()
             if self._spec.size_mm
             else {"width": 85, "height": 85}
         )
 
-        fig, ax = splt.subplots(
-            figsize_mm=(size_mm.get("width", 85), size_mm.get("height", 85))
-        )
+        fig, ax = _new_figure(size_mm)
 
         # Get background color
         bg_color = "#ffffff"
@@ -495,10 +573,6 @@ class Bundle:
 
     def _render_image(self) -> Optional["MplFigure"]:
         """Render image from payload."""
-        try:
-            import figrecipe as splt
-        except ImportError:  # optional: pip install scitex-io[all]
-            splt = None
         import numpy as np
 
         size_mm = (
@@ -507,15 +581,13 @@ class Bundle:
             else {"width": 85, "height": 85}
         )
 
-        fig, ax = splt.subplots(
-            figsize_mm=(size_mm.get("width", 85), size_mm.get("height", 85))
-        )
+        fig, ax = _new_figure(size_mm)
         ax.set_axis_off()
 
         # Try to find image in payload
         for ext in ["png", "jpg", "jpeg", "gif", "bmp"]:
             path = f"payload/image.{ext}"
-            if self.storage.exists(path):
+            if self._holds(path):
                 from io import BytesIO
 
                 try:
@@ -546,11 +618,14 @@ class Bundle:
         # Check if bundle path exists
         if not self._path.exists():
             return errors, warnings  # Can't validate non-existent bundle
+        if self._replaces_older:
+            return errors, warnings  # It is of the older bundle; save() replaces it
 
-        # Check manifest.json exists (required)
+        # No error without one: the spec names the kind too, and save() writes
+        # it. Bundles saved up to 0.15.0 have none.
         manifest_path = "manifest.json"
         if not self.storage.exists(manifest_path):
-            errors.append("Missing required manifest.json")
+            warnings.append("manifest.json is missing")
             return errors, warnings
 
         # Validate manifest structure
@@ -598,7 +673,14 @@ class Bundle:
         -------
             ValidationResult with is_valid property and errors list
         """
+        result, missing = self._check(level)
+        result.errors.extend(f"Missing required payload file: {m}" for m in missing)
+        return result
+
+    def _check(self, level: str) -> Tuple[ValidationResult, List[str]]:
+        """Validate, and name the payload files that are not there beside it."""
         result = ValidationResult(level=level)
+        missing = []
 
         # Manifest validation (returns errors, warnings tuple)
         manifest_errors, manifest_warnings = self._validate_manifest()
@@ -612,7 +694,9 @@ class Bundle:
         # Storage-level validation - check required payload files
         if self._spec and self._spec.is_leaf_kind():
             required_file = self._spec.get_required_payload_file()
-            if required_file:
+            # The statistics are held in memory until save() writes them
+            held = self._spec.kind == "stats" and self._stats is not None
+            if required_file and not held:
                 # Check both new structure (payload/) and legacy structure (data/)
                 # Legacy sio.save() uses data/data.csv, new Bundle uses payload/data.csv
                 legacy_paths = {
@@ -621,11 +705,9 @@ class Bundle:
                     "payload/stats.json": "stats/stats.json",
                 }
                 legacy_path = legacy_paths.get(required_file)
-                if not self.storage.exists(required_file):
-                    if not legacy_path or not self.storage.exists(legacy_path):
-                        result.errors.append(
-                            f"Missing required payload file: {required_file}"
-                        )
+                if not self._holds(required_file):
+                    if not legacy_path or not self._holds(legacy_path):
+                        missing.append(required_file)
 
         # NOTE: For composite kinds, do NOT validate payload/ emptiness by listing files.
         # Payload prohibition is enforced purely via payload_schema is None (in Spec.validate).
@@ -634,7 +716,8 @@ class Bundle:
         if self._spec and self._spec.is_composite_kind() and self._spec.children:
             children = self.load_children()
             for child_name, child in children.items():
-                child_result = child.validate(level)
+                child_result, child_missing = child._check(level)
+                missing.extend(f"{m} (in {child_name})" for m in child_missing)
                 result.errors.extend(
                     [f"{child_name}: {e}" for e in child_result.errors]
                 )
@@ -651,7 +734,29 @@ class Bundle:
                         "Composite kinds should not have encoding traces"
                     )
 
-        return result
+        return result, missing
+
+    def _refuse_another_bundle(self, target: Storage, own: Dict[str, bytes]) -> None:
+        """Raise if files of another bundle in ``target`` would mix with ``own``."""
+        specs = [target.read_json(name) for name in SPEC_FILES]
+        another = any(
+            s.get("id", self._spec.id) != self._spec.id
+            for s in specs
+            if isinstance(s, dict)
+        )
+        left = [
+            n
+            for n in sorted(target.list())
+            if n.startswith(("payload/", "children/"))
+            and not n.endswith(".keep")
+            and n not in own
+        ]
+        if another or left:
+            holds = f" ({', '.join(left)})" if left else ""
+            raise FileExistsError(
+                f"{target.path} already holds another bundle{holds}: "
+                "delete it first or save to another path."
+            )
 
     def save(
         self,
@@ -662,23 +767,53 @@ class Bundle:
     ):
         """Save bundle to disk.
 
+        A table or image bundle that holds no data yet is saved with a warning;
+        ``validate()`` calls it an error, and so does a ``validation_level``
+        other than "schema".
+
+        If another bundle was at this path, its payload files stay there. A
+        warning names those that were not written for this bundle.
+
         Args:
-            path: Override save path
+            path: Save here from now on; the files of the bundle are copied.
+                    Refused with FileExistsError if another bundle is there.
             validate: Run validation before saving
             validation_level: Validation level
             render: Generate exports/cache (default True).
                     Set False for WIP saves (faster, spec/payload/children only).
         """
-        if path:
-            self._path = Path(path)
-            self._is_zip = self._path.suffix == ".zip"
-            self._storage = None  # Reset storage
-
         # Validate before saving
         if validate:
-            result = self.validate(level=validation_level)
+            if validation_level == "schema":
+                result, missing = self._check(validation_level)
+            else:
+                result, missing = self.validate(level=validation_level), []
             if not result.is_valid:
                 raise ValidationError(f"Validation failed: {result.errors}")
+            if missing:
+                warnings.warn(
+                    f"{path or self._path} is saved without data: "
+                    f"{', '.join(missing)} is missing.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+
+        if writes_stats(self._spec, self._stats):
+            self._older_files.pop("payload/stats.json", None)
+        left = self._warn_of_left_over()
+        older_pictures = self._replaces_older and (
+            "artifacts/cache/render_manifest.json" not in self.storage.written
+        )
+
+        copied = {}
+        if path and Path(path).resolve() != self._path.resolve():
+            if self._path.exists():
+                copied = {
+                    n: self.storage.read(n)
+                    for n in self.storage.list()
+                    if n not in left
+                }
+            self._refuse_another_bundle(get_storage(path), copied)
 
         # Update modified timestamp
         if self._spec:
@@ -686,16 +821,44 @@ class Bundle:
 
         # Save canonical files
         save_bundle_components(
-            self._path,
+            Path(path or self._path),
             spec=self._spec,
             encoding=self._encoding,
             theme=self._theme,
             stats=self._stats,
             data_info=self._data_info,
             render=render,
+            copied=copied,
         )
+        self._replaces_older = False
+        if path:
+            if Path(path).resolve() != self._path.resolve():
+                self._older_files = {}  # they stay at the first path
+            self._path = Path(path)
+            self._is_zip = self._path.suffix == ".zip"
+            self._storage = None  # Reset storage
 
         # Render and save exports/cache (optional)
+        if render:
+            try:
+                import matplotlib  # noqa: F401
+            except ImportError:  # optional: pip install scitex-io[scientific]
+                warnings.warn(
+                    f"{self._path} is saved without pictures: matplotlib is missing.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+                render = False
+
+        if render and not older_pictures and self._has_pictures_of_a_figure():
+            warnings.warn(
+                f"{self._path} keeps the pictures of the figure it was made from. "
+                "To draw them from its data, delete artifacts/ first.",
+                UserWarning,
+                stacklevel=2,
+            )
+            render = False
+
         if render:
             fig = self.render()
             if fig:

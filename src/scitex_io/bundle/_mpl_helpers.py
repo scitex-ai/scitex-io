@@ -468,9 +468,10 @@ def from_matplotlib(
         "artifacts/cache/render_manifest.json", json.dumps(manifest, indent=2).encode()
     )
 
+    bundle._warn_of_left_over()
     save_bundle_components(
         path,
-        node=bundle._node,
+        spec=bundle._spec,
         encoding=bundle._encoding,
         theme=bundle._theme,
         render=False,
