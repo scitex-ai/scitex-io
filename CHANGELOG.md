@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   JSON files made from `value_counts()`, `groupby(...)` or a filtered column: the numbers are right,
   but nothing in the file says which row each belongs to.
 
+## [0.15.0] — 2026-12-25
+
 ### Fixed
 - **Save again: every bundle of statistical results (`payload/stats.json`) written with
   `save_stats` of scitex-stats up to 1.5.3, or with `test_result_to_stats` of scitex-io up to
