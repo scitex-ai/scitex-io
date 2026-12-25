@@ -14,12 +14,12 @@ __DIR__ = os.path.dirname(__FILE__)
 import contextvars
 import glob
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, Optional, Union
 
 import scitex_logging as slogging
 
 from .._registry import get_loader  # noqa: F401
-from ._load_cache import load_npy_cached
+from ._load_cache import warn_no_cache
 
 log = slogging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def load(
     ext: str = None,
     show: bool = False,
     verbose: bool = False,
-    cache: bool = True,
+    cache: Optional[bool] = None,
     **kwargs,
 ) -> Any:
     """Public wrapper around :func:`_load_impl` that fires post-load hooks.
@@ -38,10 +38,12 @@ def load(
     a single-file load fires here; a glob load fires once per matched
     file (the per-file recursion re-enters ``load``) and never for the
     pattern itself. Hooks receive the file's realpath.
+
+    ``cache`` has no effect any more and warns once per process.
     """
-    result = _load_impl(
-        lpath, ext=ext, show=show, verbose=verbose, cache=cache, **kwargs
-    )
+    if cache is not None:
+        warn_no_cache()
+    result = _load_impl(lpath, ext=ext, show=show, verbose=verbose, **kwargs)
     if not _is_glob(lpath):
         from .._observers import fire_post_load
 
@@ -74,13 +76,12 @@ def _load_impl(
     ext: str = None,
     show: bool = False,
     verbose: bool = False,
-    cache: bool = True,
     **kwargs,
 ) -> Any:
     """
     Load data from various file formats.
 
-    This function supports loading data from multiple file formats with optional caching.
+    The file is read on every call.
 
     Parameters
     ----------
@@ -94,10 +95,6 @@ def _load_impl(
         If True, display additional information during loading. Default is False.
     verbose : bool, optional
         If True, print verbose output during loading. Default is False.
-    cache : bool, optional
-        If True, keep arrays of .npy / .npz files for faster repeated loads.
-        Every call returns a copy of its own; no other format is cached.
-        Default is True.
     **kwargs : dict
         Additional keyword arguments to be passed to the specific loading function.
 
@@ -159,7 +156,6 @@ def _load_impl(
                         ext=ext,
                         show=show,
                         verbose=verbose,
-                        cache=cache,
                         **kwargs,
                     )
                 )
@@ -207,10 +203,6 @@ def _load_impl(
                 compound_ext = _compound
                 break
         detected_ext = lpath.split(".")[-1] if "." in lpath else ""
-
-    # Special handling for numpy files with caching
-    if cache and detected_ext in ["npy", "npz"]:
-        return load_npy_cached(lpath, **kwargs)
 
     # Registry lookup (normalized with dot). Compound exts win.
     if compound_ext is not None:

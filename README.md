@@ -352,7 +352,7 @@ and [the native release contract](docs/native-release.md).
 ### 6. Etc.
 
 <details>
-<summary><b>Glob, parse, cache</b></summary>
+<summary><b>Glob, parse</b></summary>
 
 <br>
 
@@ -363,7 +363,6 @@ paths, parsed = sio.parse_glob("sub_{id}/ses_{session}/*.vhdr")
 # parsed = [{'id': 1, 'session': 'pre'}, ...]          # all-digit values are int
 
 dfs = sio.load("results/*.csv")                          # list of DataFrames
-arr = sio.load("large.npy"); arr = sio.load("large.npy")  # 2nd call: cache hit (.npy/.npz)
 ```
 
 </details>

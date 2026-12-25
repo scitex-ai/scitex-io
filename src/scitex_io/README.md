@@ -223,28 +223,6 @@ with ZarrExplorer("data.zarr") as zarr:
     data = zarr["array"]
 ```
 
-## Advanced Caching
-
-The module provides a sophisticated caching system for expensive I/O operations:
-
-```python
-from scitex.io import configure_cache, get_cache_info, clear_load_cache
-
-# Configure cache settings
-configure_cache(enabled=True, verbose=True)
-
-# Load with caching (default: enabled; .npy and single-array .npz only)
-data = scitex.io.load("large_file.npy")  # First: disk read
-data = scitex.io.load("large_file.npy")  # Second: a copy of the cached array
-
-# Check cache status
-info = get_cache_info()
-print(f"Hits: {info['stats']['hits']}, misses: {info['stats']['misses']}")
-
-# Clear cache when needed
-clear_load_cache()
-```
-
 ## Decorator-Based Caching
 
 ```python
@@ -275,7 +253,7 @@ scitex.io/
 ├── _load.py              # Universal load function
 ├── _save.py              # Universal save function
 ├── _cache.py             # Caching decorator
-├── _load_cache.py        # Load caching system
+├── _load_cache.py        # Former load cache, no effect
 ├── _load_configs.py      # Config file loading
 ├── _glob.py              # Pattern matching
 ├── _reload.py            # Module reloading

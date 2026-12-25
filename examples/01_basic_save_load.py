@@ -27,22 +27,22 @@ def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
         os.path.join(OUT_DIR, "config.json"),
         verbose=False,
     )
-    print(f"JSON: {load(os.path.join(OUT_DIR, 'config.json'), cache=False)}")
+    print(f"JSON: {load(os.path.join(OUT_DIR, 'config.json'))}")
 
     df = pd.DataFrame({"x": np.linspace(0, 1, 5), "y": np.random.randn(5)})
     save(df, os.path.join(OUT_DIR, "data.csv"), verbose=False)
-    print(f"CSV: {load(os.path.join(OUT_DIR, 'data.csv'), cache=False).shape}")
+    print(f"CSV: {load(os.path.join(OUT_DIR, 'data.csv')).shape}")
 
     arr = np.random.randn(10, 3)
     save(arr, os.path.join(OUT_DIR, "array.npy"), verbose=False)
-    print(f"NPY: shape={load(os.path.join(OUT_DIR, 'array.npy'), cache=False).shape}")
+    print(f"NPY: shape={load(os.path.join(OUT_DIR, 'array.npy')).shape}")
 
     save(
         {"lr": 0.001, "epochs": 100},
         os.path.join(OUT_DIR, "config.yaml"),
         verbose=False,
     )
-    print(f"YAML: {load(os.path.join(OUT_DIR, 'config.yaml'), cache=False)}")
+    print(f"YAML: {load(os.path.join(OUT_DIR, 'config.yaml'))}")
 
     print(f"\nAll saved to: {OUT_DIR}")
     return 0

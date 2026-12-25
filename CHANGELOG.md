@@ -39,11 +39,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   stays in place until the new one is whole; until then both need disk space.
 
 ### Changed
-- `load` of a `.npy` file copies the array, on the first call and on every repeated one. That
-  takes time in proportion to its size; before, a repeated call took none. The cache holds up
-  to 16 arrays beside the copies, so memory can double for large files; `cache=False` avoids it.
-- Objects other than arrays, `.npz` files with named arrays, and arrays of Python objects are
-  no longer cached: they are read from the file each time.
+- **`load` has no cache any more:** it reads the file every time. A cache that is safe has to hand
+  out copies, and a copy takes as long as reading: for a 100 MB `.npy` file already in the memory of
+  the system, a load from the copying cache took 512 ms and `numpy.load` 447 ms on a busy machine
+  (39-61 ms and 53-80 ms at a quieter time), while the first load took twice as long. Without the
+  cache every load takes as long as `numpy.load` (442 and 462 ms). From a slow disk or network,
+  loading the same file again now takes the time of reading it; keep the array in a variable.
+- The argument `cache=` and `configure_cache`, `get_cache_info` and `clear_load_cache` still work
+  but have no effect. The first use in a process gives one `DeprecationWarning`.
+- A loader you register for `.npy` or `.npz` is now used; before, only with `cache=False`.
 - HDF5: `override` is `True` by default. The whole content of the key is replaced, not merged with
   what was there. `override=False` raises `ValueError` when the key exists, instead of doing nothing.
 - HDF5: keys that are not text are stored as text, so `{1: x}` comes back as `{"1": x}`. Two keys

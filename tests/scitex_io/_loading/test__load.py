@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from scitex_io import get_cache_info, load
+from scitex_io import load
 
 
 def test_load_csv_list_out_a_1_2_3(tmp_path):
@@ -122,7 +122,7 @@ def test_load_npy_again_gives_the_file_after_the_first_array_was_changed(tmp_pat
     assert again.tolist() == [0.0, 1.0, 2.0]
 
 
-def test_load_npy_changing_a_cache_hit_does_not_change_the_next_load(tmp_path):
+def test_load_npy_changing_the_second_array_does_not_change_the_third(tmp_path):
     # Arrange
     path = tmp_path / "a.npy"
     np.save(path, np.arange(3.0))
@@ -181,16 +181,18 @@ def test_load_npy_again_keeps_the_memory_order_of_the_file(tmp_path):
     assert again.flags["F_CONTIGUOUS"]
 
 
-def test_load_npy_again_is_a_cache_hit(tmp_path):
+def test_load_npy_again_reads_a_file_changed_with_the_same_size_and_time(tmp_path):
     # Arrange
     path = tmp_path / "a.npy"
-    np.save(path, np.arange(3.0))
+    np.save(path, np.zeros(3))
+    times = path.stat()
     load(str(path))
-    hits_before = get_cache_info()["stats"]["hits"]
+    np.save(path, np.ones(3))
+    os.utime(path, ns=(times.st_atime_ns, times.st_mtime_ns))
     # Act
-    load(str(path))
+    again = load(str(path))
     # Assert
-    assert get_cache_info()["stats"]["hits"] == hits_before + 1
+    assert again.tolist() == [1.0, 1.0, 1.0]
 
 
 def test_load_npy_hands_mmap_mode_to_numpy(tmp_path):
