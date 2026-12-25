@@ -152,15 +152,14 @@ def load(
     ext=None,
     show=False,
     verbose=False,
-    cache=True,
+    cache=None,
     **kwargs,
 ) -> Any:
 ```
 
 - Glob patterns (`*`, `?`, `[`) load all matches as list
 - `ext=` overrides extension detection
-- `cache=True` (default) caches by path + mtime + size; which types are really
-  cached: [13_cache](13_cache.md)
+- `cache=` has no effect any more: [13_cache](13_cache.md)
 - Symlinks resolved automatically
 
 ```python

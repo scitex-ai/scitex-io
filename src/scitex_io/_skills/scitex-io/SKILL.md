@@ -5,7 +5,7 @@ description: |
   Parquet, Feather, NumPy .npy/.npz, pickle, YAML, JSON, HDF5, Zarr,
   MATLAB .mat, images, matplotlib figures, PyTorch .pt, EEG .edf/.vhdr,
   video. Also YAML config loading with UPPER_CASE normalisation,
-  figure metadata embedding, load-time caching, natural-sorted glob.
+  figure metadata embedding, natural-sorted glob.
   [WHEN] reading or writing any data file — as a drop-in replacement
   for pd.read_csv, np.load, pickle.load, json.load, fig.savefig,
   torch.save. Trigger phrases: "load", "save", "read", "write", "open
@@ -73,7 +73,7 @@ rule and the empirical verification table.
 * [10_save-and-load](10_save-and-load.md) — Core save/load API, registry, custom formats
 * [11_centralized-config](11_centralized-config.md) — `load_configs()` and DotDict
 * [12_metadata-embedding](12_metadata-embedding.md) — Provenance in PNG/JPEG/SVG/PDF
-* [13_cache](13_cache.md) — Load caching, reload, flush
+* [13_cache](13_cache.md) — cache(), reload, flush; load has no cache
 * [14_glob](14_glob.md) — Pattern matching with natural sort
 * [15_supported-formats](15_supported-formats.md) — All 30+ format tables
 * [16_path-resolution](16_path-resolution.md) — Auto save-path, scitex.path utilities
@@ -91,7 +91,7 @@ rule and the empirical verification table.
 | `io_list_formats` / `io_get_saver` / `io_get_loader` | Discover registered handlers |
 | `io_register_info` | How to add a format of your own (Python: `register_info()`) |
 | `io_glob` / `io_parse_glob` | Natural-sorted globbing with placeholder parsing |
-| `io_get_cache_info` / `io_clear_load_cache` / `io_configure_cache` | Load-cache management |
+| `io_get_cache_info` / `io_clear_load_cache` / `io_configure_cache` | Deprecated, no effect |
 | `io_embed_metadata` / `io_read_metadata` / `io_has_metadata` | Figure provenance |
 | `io_explore_h5` / `io_explore_zarr` | Group / dataset trees |
 | `io_has_h5_key` / `io_has_zarr_key` | Cheap existence checks |

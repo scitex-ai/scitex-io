@@ -57,8 +57,8 @@ Registry
 .. autofunction:: scitex_io.unregister_loader
    :no-index:
 
-Cache Control
--------------
+Former Load Cache (no effect)
+-----------------------------
 
 .. autofunction:: scitex_io.get_cache_info
    :no-index:

@@ -80,7 +80,7 @@ Format Table
      - ``.yaml``, ``.yml``
      - Yes
      - Yes
-     - PyYAML
+     - ruamel.yaml (YAML 1.2)
    * - **Text**
      - ``.txt``, ``.md``, ``.log``, ``.event``, ``.py``, ``.sh``
      - Yes (not ``.event``)

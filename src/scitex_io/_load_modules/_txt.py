@@ -8,6 +8,7 @@ __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
+import re
 import warnings
 
 # # UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8a in position 30173: invalid start byte
@@ -77,11 +78,12 @@ import warnings
 #     return content
 
 
-def _load_txt(lpath, strip=True, as_lines=True):
+def _load_txt(lpath, strip=True, as_lines=True, encoding=None):
     """
     Load text file and return its content.
     - Warn if extension is unexpected.
-    - Try UTF-8 first, then default encoding.
+    - Without ``encoding``, try UTF-8, then Shift-JIS (cp932), EUC-JP and Latin-1;
+      a warning names the encoding when it is not UTF-8.
     - If strip=True, strip whitespace from each line.
     - If as_lines=True, return list of lines.
     """
@@ -93,13 +95,15 @@ def _load_txt(lpath, strip=True, as_lines=True):
     if not lpath.endswith((".txt", ".log", ".event", ".py", ".sh", ".tex", ".bib")):
         warnings.warn(f"Unexpected extension for file: {lpath}")
 
-    try:
-        with open(lpath, "r", encoding="utf-8") as file:
-            content = file.read()
-    except UnicodeDecodeError:
+    if encoding is None:
         encoding = _check_encoding(lpath)
-        with open(lpath, "r", encoding=encoding) as file:
-            content = file.read()
+        if encoding != "utf-8":
+            warnings.warn(
+                f"{lpath} is not UTF-8; read as {encoding}. "
+                "Give encoding= if that is wrong."
+            )
+    with open(lpath, "r", encoding=encoding) as file:
+        content = file.read()
 
     if as_lines:
         raw_lines = content.splitlines()
@@ -113,18 +117,30 @@ def _load_txt(lpath, strip=True, as_lines=True):
 
 
 def _check_encoding(file_path):
-    """Check file encoding by trying common encodings."""
-    encodings = ["utf-8", "latin1", "cp1252", "iso-8859-1", "ascii"]
+    """Find the encoding of a text file by trying the common ones."""
+    with open(file_path, "rb") as f:
+        raw = f.read()
 
-    for encoding in encodings:
+    for encoding in ("utf-8", "cp932", "euc_jp"):
         try:
-            with open(file_path, "r", encoding=encoding) as f:
-                f.read()
-            return encoding
+            text = raw.decode(encoding)
         except UnicodeDecodeError:
             continue
+        if encoding == "utf-8" or _looks_japanese(text):
+            return encoding
+    return "latin1"  # accepts every byte
 
-    raise ValueError(f"Unable to determine encoding for {file_path}")
+
+def _looks_japanese(text):
+    """Whether text decoded as Japanese can be meant.
+
+    Western text can be valid Shift-JIS, but then gives single kanji between
+    ASCII letters; EUC-JP read as Shift-JIS gives half-width katakana.
+    """
+    runs = re.findall(r"[^\x00-\x7f]+", text)
+    n_wide = sum(len(run) for run in runs)
+    n_half_width = len(re.findall("[\uff61-\uff9f]", text))
+    return n_wide >= 2 * len(runs) and n_wide >= 2 * n_half_width
 
 
 # def _check_encoding(file_path):

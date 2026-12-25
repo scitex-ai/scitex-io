@@ -71,13 +71,6 @@ from scitex_io import glob
 # Load all CSVs matching a pattern
 files = glob("/data/experiments/*.csv")
 ```
-
-## Load Cache (.npy / .npz only)
-```python
-from scitex_io import load
-arr = load("/tmp/data.npy")               # cached until the file changes
-arr = load("/tmp/data.npy", cache=False)  # force re-read
-```
 """
 
 FORMATS = """\

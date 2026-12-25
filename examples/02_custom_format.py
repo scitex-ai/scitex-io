@@ -41,7 +41,7 @@ def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
     )
     data = [[1, 2, 3], [4, 5, 6]]
     save(data, os.path.join(OUT_DIR, "custom.tsv3"), verbose=False)
-    print(f"Custom .tsv3: {load(os.path.join(OUT_DIR, 'custom.tsv3'), cache=False)}")
+    print(f"Custom .tsv3: {load(os.path.join(OUT_DIR, 'custom.tsv3'))}")
     return 0
 
 

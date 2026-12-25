@@ -1,57 +1,23 @@
 ---
 description: |
   [TOPIC] Cache
-  [DETAILS] Load caching with mtime + size invalidation, clear_load_cache,
-  and per-call cache=False override.
+  [DETAILS] load() has no cache any more: it reads the file on every call.
+  cache() keeps variables between runs.
 tags: [scitex-io-cache, scitex-io, scitex-package]
 ---
 
 # Cache
 
-`sio.load()` caches by default (`cache=True`). Invalidation uses file mtime + size.
+`sio.load()` reads the file on every call, and the result is yours to change.
 
-## Usage
-
-```python
-import scitex_io as sio
-
-arr = sio.load("data.npy")               # disk read
-arr = sio.load("data.npy")               # cache hit: a copy of its own, free to edit
-arr = sio.load("data.npy", cache=False)  # force re-read
-sio.clear_load_cache()                   # clear all caches
-```
-
-Only arrays from `.npy` and single-array `.npz` files are cached. Everything
-else (`.csv`, `.json`, `.pkl`, images, `.npz` with named arrays, arrays of
-Python objects, ...) is read from the file on every `load()`.
+Up to 0.11 it kept arrays of `.npy` / `.npz` files. The argument `cache=` and
+`configure_cache()`, `get_cache_info()` and `clear_load_cache()` still work, but
+have no effect; the first use in a process gives a `DeprecationWarning`.
 
 `sio.reload(module)` re-imports a Python module and `sio.flush()` flushes
-stdout / stderr and syncs the disk; neither touches this cache.
+stdout / stderr and syncs the disk.
 
-## Configuration
-
-```python
-sio.configure_cache(
-    enabled=True,       # enable/disable caching
-    max_size=32,        # files tracked by cache_data() (FIFO eviction)
-    verbose=False,      # log cache hits
-)
-
-info = sio.get_cache_info()
-# → {"stats": {"hits": 5, "misses": 2, "evictions": 0},
-#    "config": {"enabled": True, "max_size": 32, "verbose": False},
-#    "metadata_size": 0, "data_size": 0}
-```
-
-## Implementation details
-
-- LRU cache of 16 files, keyed by `(abs_path, mtime, size)`; the cache keeps its
-  own array and hands out copies. Memory can double for large files;
-  `cache=False` avoids it
-- With arguments for `numpy.load` (`mmap_mode="r"`, ...) the cache is not used
-- `max_size` applies to files tracked by `cache_data()`, not to these 16
-
-## Low-level cache()
+## cache()
 
 ```python
 from scitex_io import cache

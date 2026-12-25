@@ -3,22 +3,76 @@
 # Time-stamp: "2024-11-14 07:41:37 (ywatanabe)"
 # File: ./scitex_repo/src/scitex/io/_load_modules/_yaml.py
 
+import re
+import warnings
+
 import yaml
+from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
+from ruamel.yaml.nodes import MappingNode, ScalarNode, SequenceNode
+
+# YAML 1.1 reads these words as true / false when they stand without quotes;
+# YAML 1.2 reads them as text.
+OLD_BOOLEANS = {"yes", "no", "on", "off"}
+_OLD_BOOLEAN_WORD = re.compile(r"\b(yes|no|on|off)\b", re.IGNORECASE)
 
 
-def _load_yaml(lpath, **kwargs):
+def _load_yaml(lpath, lower=False):
     """Load YAML file with optional key lowercasing.
+
+    Read as YAML 1.2, by the library that writes it. An unquoted ``yes``,
+    ``no``, ``on`` or ``off`` is text; one warning per file names each of them.
 
     Extension validation is handled by load() function, not here.
     This allows loading files without extensions when ext='yaml' is specified.
     """
-    lower = kwargs.pop("lower", False)
-    with open(lpath) as f:
-        obj = yaml.safe_load(f, **kwargs)
+    with open(lpath, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        obj = YAML(typ="safe").load(text)
+    except YAMLError as e:
+        # Callers catch the error class of PyYAML, which read these files before.
+        raise yaml.YAMLError(f"{lpath}: {e}") from e
+
+    if _OLD_BOOLEAN_WORD.search(text):
+        places = _find_old_booleans(YAML(typ="safe", pure=True).compose(text))
+        if places:
+            warnings.warn(
+                f"{lpath}: {'; '.join(places)}. "
+                "Read as text now; write true or false.",
+                stacklevel=2,
+            )
 
     if lower:
         obj = {k.lower(): v for k, v in obj.items()}
     return obj
+
+
+def _find_old_booleans(root):
+    """List "line N, key K: word" for unquoted yes / no / on / off."""
+    places = []
+    seen = set()
+
+    def visit(node, key):
+        if node is None or id(node) in seen:
+            return
+        seen.add(id(node))
+        if isinstance(node, MappingNode):
+            for key_node, value_node in node.value:
+                name = str(key_node.value)
+                name = f"{key}.{name}" if key else name
+                visit(key_node, name)
+                visit(value_node, name)
+        elif isinstance(node, SequenceNode):
+            for i, item in enumerate(node.value):
+                visit(item, f"{key}[{i}]")
+        elif isinstance(node, ScalarNode):
+            if not node.style and node.value.lower() in OLD_BOOLEANS:
+                line = node.start_mark.line + 1
+                places.append(f"line {line}, key {key!r}: {node.value}")
+
+    visit(root, "")
+    return places
 
 
 # EOF

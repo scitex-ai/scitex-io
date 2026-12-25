@@ -1,14 +1,81 @@
-# Smoke test (TODO: real coverage).
-def test_placeholder_true_case():
-    # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    assert True
+from __future__ import annotations
 
-# Add your tests here
+import pandas as pd
+import pytest
+
+import scitex_io as sio
+
+
+def test_row_names_are_written_to_json(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    index = pd.Index(["ctrl", "drug"], name="group")
+    # Act
+    sio.save(pd.DataFrame({"m": [1.0, 2.0]}, index=index), path, verbose=False)
+    # Assert
+    assert sio.load(path) == {"group": ["ctrl", "drug"], "m": [1.0, 2.0]}
+
+
+def test_dates_as_row_names_are_written_to_json(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    index = pd.to_datetime(["2020-01-01"])
+    # Act
+    sio.save(pd.DataFrame({"m": [1]}, index=index), path, verbose=False)
+    # Assert
+    assert sio.load(path) == {"index": ["2020-01-01 00:00:00"], "m": [1]}
+
+
+def test_plain_row_numbers_are_not_written_to_json(tmp_path):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    # Act
+    sio.save(pd.DataFrame({"m": [5, 6]}), path, verbose=False)
+    # Assert
+    assert sio.load(path) == {"m": [5, 6]}
+
+
+def test_two_columns_of_the_same_name_raise(tmp_path):
+    # Arrange
+    table = pd.DataFrame([[1, 2]], columns=["a", "a"])
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="same name"):
+        sio.save(table, str(tmp_path / "d.json"), verbose=False)
+
+
+@pytest.mark.parametrize(
+    "table, saved",
+    [
+        (
+            pd.DataFrame({"index": [1, 2]}, index=[5, 7]),
+            {"level_0": [5, 7], "index": [1, 2]},
+        ),
+        (
+            pd.DataFrame({"g": ["x", "y"]}).set_index("g", drop=False),
+            {"g": ["x", "y"]},
+        ),
+    ],
+    ids=["title is taken", "names are a column as well"],
+)
+def test_row_names_beside_a_column_of_that_title(tmp_path, table, saved):
+    # Arrange
+    path = str(tmp_path / "i.json")
+    # Act
+    sio.save(table, path, verbose=False)
+    # Assert
+    assert sio.load(path) == saved
+
+
+def test_row_names_and_another_column_of_the_same_title_raise(tmp_path):
+    # Arrange
+    index = pd.Index(["x", "y"], name="g")
+    table = pd.DataFrame({"g": [1, 2]}, index=index)
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="row names"):
+        sio.save(table, str(tmp_path / "i.json"), verbose=False)
+
 
 if __name__ == "__main__":
     import os

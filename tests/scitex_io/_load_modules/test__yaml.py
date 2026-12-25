@@ -10,6 +10,7 @@ which handles loading YAML files with validation and optional key lowercasing.
 
 import os
 import tempfile
+import warnings
 
 import pytest
 
@@ -285,6 +286,83 @@ def test_load_yaml_empty_file_returns_none():
         assert loaded_data is None
     finally:
         os.unlink(temp_path)
+
+
+def _write(tmp_path, text):
+    path = tmp_path / "c.yaml"
+    path.write_text(text)
+    return str(path)
+
+
+def test_load_yaml_reads_numbers_words_and_times_by_yaml_1_2(tmp_path):
+    # Arrange
+    from scitex_io._load_modules._yaml import _load_yaml
+
+    path = _write(tmp_path, "lr: 1e-05\nt: 12:30\nn: 010\n")
+    # Act
+    loaded = _load_yaml(path)
+    # Assert
+    assert loaded == {"lr": 1e-05, "t": "12:30", "n": 10}
+
+
+@pytest.mark.parametrize("word", ["yes", "No", "ON", "off"])
+def test_load_yaml_unquoted_word_is_text_and_warns(tmp_path, word):
+    # Arrange
+    from scitex_io._load_modules._yaml import _load_yaml
+
+    path = _write(tmp_path, f"a: 1\nmodel:\n  flag: {word}\n")
+    # Act
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        loaded = _load_yaml(path)
+    # Assert
+    assert (loaded["model"]["flag"], [str(w.message) for w in caught]) == (
+        word,
+        [
+            f"{path}: line 3, key 'model.flag': {word}. "
+            "Read as text now; write true or false."
+        ],
+    )
+
+
+def test_load_yaml_many_words_give_one_warning(tmp_path):
+    # Arrange
+    from scitex_io._load_modules._yaml import _load_yaml
+
+    path = _write(tmp_path, "a: yes\nb: [on, 1, off]\nno: 1\n")
+    # Act
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _load_yaml(path)
+    # Assert
+    assert [str(w.message).partition(": ")[2] for w in caught] == [
+        "line 1, key 'a': yes; line 2, key 'b[0]': on; line 2, key 'b[2]': off; "
+        "line 3, key 'no': no. Read as text now; write true or false."
+    ]
+
+
+def test_load_yaml_quoted_words_and_comments_do_not_warn(tmp_path):
+    # Arrange
+    from scitex_io._load_modules._yaml import _load_yaml
+
+    path = _write(tmp_path, "a: 'no'  # on or off\nb: yes we can\nc: |\n  no\n")
+    # Act
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        _load_yaml(path)
+    # Assert
+    assert caught == []
+
+
+def test_load_yaml_same_key_twice_raises(tmp_path):
+    # Arrange
+    from scitex_io._load_modules._yaml import _load_yaml
+
+    path = _write(tmp_path, "a: 1\na: 2\n")
+    # Act
+    # Assert
+    with pytest.raises(yaml.YAMLError):
+        _load_yaml(path)
 
 
 def test_load_yaml_unicode_japanese_value():
