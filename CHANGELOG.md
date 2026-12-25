@@ -7,6 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **`load_configs` refuses `FLAG: no`.** An unquoted `yes`, `no`, `on` or `off` as the value of a key
+  is text since 0.12.0, and `if CONFIG.X.FLAG:` takes any text for true, so `no` switched a thing on.
+  There was only a warning. Now `load_configs` raises `ConfigLoadError` with file, line and key: write
+  `true` or `false`, or quotes if the word is meant (`COUNTRY: "NO"`).
+  **Who has to look at old results:** anyone who loaded such a config with 0.12.0 to 0.15.0. With
+  0.11.1 and earlier `no` was false.
+  Words in a list (`[NO, SE]`) and `load` itself are as before: text, with a warning.
+
+### Changed
+- Saving a pandas Series as JSON warns when its row names are more than 0, 1, 2, ...: the file has
+  only the values, as before. `series.to_frame()` or `series.to_dict()` keeps the names. Look at
+  JSON files made from `value_counts()`, `groupby(...)` or a filtered column: the numbers are right,
+  but nothing in the file says which row each belongs to.
+
+### Changed
+- `glob` and `parse_glob`: patterns are read as text.
+
 ### Fixed
 - **Bundles can be saved with the default settings.** Until 0.15.0 `Bundle(path, create=True,
   kind=...).save()` ended with an error for every kind of bundle, and so did saving a loaded one and

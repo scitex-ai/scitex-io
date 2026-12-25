@@ -46,6 +46,12 @@ CONFIG.MODEL.HIDDEN_DIM  # → 32 (DEBUG_ prefix stripped, value promoted)
 
 If `IS_DEBUG=None`: reads from `IS_DEBUG.yaml` or `CI` env var.
 
+## Flags are true or false
+
+`FLAG: no` is refused with file, line and key, and so are `yes`, `on` and `off`: without quotes they
+are text, and `if CONFIG.RUN.FLAG:` takes any text for true. Write `FLAG: false`. If the word itself
+is meant, use quotes: `COUNTRY: "NO"`.
+
 ## DotDict
 
 ```python
