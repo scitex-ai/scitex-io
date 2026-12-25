@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-25
+
 ### Added
 - `scitex-io list-reading-changes PATHS` lists what `load` reads differently since 0.12.0 in the
   YAML, CSV, TSV, Excel and text files of a folder: file, line, key or column, old and new value. It
