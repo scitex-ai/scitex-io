@@ -20,6 +20,7 @@ real ``glob`` + ``load`` collaborators.
 """
 
 import os
+import warnings
 
 import pytest
 import yaml
@@ -949,8 +950,10 @@ def test_words_in_a_list_are_still_text_with_a_warning(config_dir):
     # Arrange
     _config_of(config_dir, "COUNTRIES: [NO, SE]\n")
     # Act
-    with pytest.warns(UserWarning, match="Read as text now"):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         config = load_configs(config_dir=config_dir)
+    said = any("Read as text now" in str(w.message) for w in caught)
     # Assert
-    assert config.RUN.COUNTRIES == ["NO", "SE"]
+    assert (config.RUN.COUNTRIES, said) == (["NO", "SE"], True)
 
