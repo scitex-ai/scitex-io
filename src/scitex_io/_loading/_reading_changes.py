@@ -3,7 +3,8 @@
 """List what ``load`` reads differently since scitex-io 0.12.0.
 
 The new reading is asked from the loaders of this package. The old reading, that
-of 0.11.1 and earlier, follows from a few rules:
+of 0.11.1 and earlier, follows from a few rules. It was compared with the real 0.9.1
+and 0.11.1, which read all these files in the same way:
 
 - YAML was read by ``yaml.safe_load``, which is YAML 1.1.
 - In CSV, TSV and Excel the words in ``OLD_MISSING_WORDS`` were missing values.
@@ -16,9 +17,12 @@ Files are only read: nothing is written, run or unpickled.
 
 import codecs
 import csv
+import io
 import os
 import re
+import stat
 import warnings
+from collections import Counter
 from pathlib import Path
 
 DEFAULT_MAX_MB = 10
@@ -36,6 +40,7 @@ YAML_EXTS = {"yaml", "yml"}
 EXCEL_EXTS = {"xls", "xlsx", "xlsm", "xlsb"}
 TABLE_EXTS = {"csv", "tsv"} | EXCEL_EXTS
 HDF5_EXTS = {"h5", "hdf5"}
+OLD_EXCEL_START = bytes.fromhex("d0cf11e0a1b11ae1")  # .xls, also under another name
 # The files that 0.11.1 read as text; "" is a name without extension.
 TEXT_EXTS = set(
     " txt tex log mmd dot gv def cfg ini toml sh bash zsh rst py css js event".split(
@@ -62,7 +67,7 @@ NOT_VISIBLE = [
 ENCODING_NAMES = {"cp932": "Shift-JIS", "euc_jp": "EUC-JP"}
 
 
-def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB):
+def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB, count_only=False):
     """List the places that ``load`` reads differently since scitex-io 0.12.0.
 
     Compares ``load(file)`` without options as it is now with 0.11.1 and earlier,
@@ -76,6 +81,10 @@ def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB):
     max_mb : float
         YAML, Excel and non-UTF-8 text files above this size (in MB) are left out
         and listed in ``not_checked``. CSV and TSV files of any size are read.
+    count_only : bool
+        Return numbers only. No file, folder, key, column or value is named in the
+        result, in a warning or in an error, so that they can be shown to somebody
+        who may not see the files.
 
     Returns
     -------
@@ -83,10 +92,13 @@ def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB):
         ``changes``: list of dicts with ``file``, ``kind``, ``line``, ``place``,
         ``old``, ``new``, ``count`` and ``message``;
         ``n_checked``: number of files compared;
-        ``not_checked``: list of dicts with ``file`` and ``reason``;
+        ``not_checked``: list of dicts with ``file``, ``kind`` and ``reason``;
         ``skipped_folders``: folders that were not entered;
         ``hdf5_files``: files that may lack data, which cannot be seen in them;
         ``not_visible``: what this function cannot find.
+        With ``count_only``: ``n_checked``, ``n_changed`` (files with a change),
+        ``n_changes`` (places), ``changes_by_kind``, ``not_checked_by_kind``,
+        ``n_skipped_folders``, ``n_hdf5_files`` and ``not_visible``.
 
     Examples
     --------
@@ -96,6 +108,34 @@ def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB):
     """
     if isinstance(paths, (str, os.PathLike)):
         paths = [paths]
+    if not count_only:
+        return _list_changes(paths, max_mb)
+    # Raised outside of `except`, so that the first error, which may name a file, is
+    # not kept in the new one.
+    result, error = _try(lambda: _list_changes(paths, max_mb))
+    if isinstance(error, FileNotFoundError):
+        raise FileNotFoundError("One of the given files or folders does not exist")
+    if error:
+        raise RuntimeError(f"Counting stopped with an error: {type(error).__name__}")
+    return _count_changes(result)
+
+
+def _count_changes(result):
+    """The numbers in ``result``, without any name or value from the files."""
+    changes = result["changes"]
+    return {
+        "n_checked": result["n_checked"],
+        "n_changed": len({change["file"] for change in changes}),
+        "n_changes": len(changes),
+        "changes_by_kind": dict(Counter(change["kind"] for change in changes)),
+        "not_checked_by_kind": dict(Counter(x["kind"] for x in result["not_checked"])),
+        "n_skipped_folders": len(result["skipped_folders"]),
+        "n_hdf5_files": len(result["hdf5_files"]),
+        "not_visible": result["not_visible"],
+    }
+
+
+def _list_changes(paths, max_mb):
     result = {
         "changes": [],
         "n_checked": 0,
@@ -116,13 +156,16 @@ def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 if ext != ext.lower() and ext.lower() in TABLE_EXTS:
-                    raise _NotChecked(f"load takes only .{ext.lower()}, not .{ext}")
+                    raise _NotChecked(
+                        "extension in capital letters",
+                        f"load takes only .{ext.lower()}, not .{ext}",
+                    )
                 changes = find_changes(path, max_mb) if path.stat().st_size else []
         except Exception as error:
             reason = str(error).strip() or type(error).__name__
             if not isinstance(error, _NotChecked):
                 reason = f"cannot be read: {reason}"
-            result["not_checked"].append({"file": str(path), "reason": reason})
+            _add_not_checked(result, path, _get_error_kind(error), reason)
             continue
         result["n_checked"] += 1
         result["changes"] += [{"file": str(path), **change} for change in changes]
@@ -130,52 +173,78 @@ def list_reading_changes(paths, max_mb=DEFAULT_MAX_MB):
 
 
 class _NotChecked(Exception):
-    """A file is left out; the message says why."""
+    """A file is left out; the message says why, the kind says it without names."""
+
+    def __init__(self, kind, message):
+        super().__init__(message)
+        self.kind = kind
+
+
+def _get_error_kind(error):
+    if isinstance(error, _NotChecked):
+        return error.kind
+    if isinstance(error, UnicodeDecodeError):
+        return "not UTF-8"
+    if isinstance(error, PermissionError):
+        return "no permission"
+    if isinstance(error, ImportError):
+        return "library missing"
+    return "load cannot read it"
+
+
+def _add_not_checked(result, path, kind, reason):
+    result["not_checked"].append({"file": str(path), "kind": kind, "reason": reason})
 
 
 def _find_files(paths, result):
     """Yield every file once, in order, without following links out of a folder."""
-    seen = set()
-    for top in map(Path, paths):
-        if not top.exists():
+    paths = [Path(path) for path in paths]
+    for top in paths:
+        if not os.path.exists(top):
             raise FileNotFoundError(f"No such file or folder: {top}")
-        if not top.is_dir():
-            found = [top]
-        else:
-            found = _walk(top, result)
-        for path in found:
-            real = path.resolve()
+    seen = set()
+    for top in paths:
+        for path in _walk(top, result) if os.path.isdir(top) else [top]:
+            real = os.path.realpath(path)
             if real not in seen:
                 seen.add(real)
                 yield path
 
 
 def _walk(top, result):
-    root = top.resolve()
+    # os.path, not Path: in a folder that may not be read, Path raises an error.
+    root = Path(os.path.realpath(top))
 
     def note_error(error):
+        kind = _get_error_kind(error)
         reason = f"cannot be read: {error.strerror}"
-        result["not_checked"].append({"file": str(error.filename), "reason": reason})
+        _add_not_checked(result, error.filename, kind, reason)
 
     def is_own(path):
         """A link inside the folder leads to a file that is found anyway."""
-        if not path.is_symlink():
+        if not os.path.islink(path):
             return True
-        if not path.exists():
-            reason = "is a link to nothing"
-        elif not path.resolve().is_relative_to(root):
+        if not os.path.exists(path):
+            _add_not_checked(result, path, "link to nothing", "is a link to nothing")
+        elif not Path(os.path.realpath(path)).is_relative_to(root):
             reason = "is a link that leads out of the folder"
-        else:
-            return False
-        result["not_checked"].append({"file": str(path), "reason": reason})
+            _add_not_checked(result, path, "link out of the folder", reason)
         return False
+
+    def is_file(path):
+        try:
+            return stat.S_ISREG(os.stat(path).st_mode)
+        except OSError as error:
+            note_error(error)
+            return False
 
     for folder, subfolders, names in os.walk(top, onerror=note_error):
         folder = Path(folder)
         skipped = {
             name
             for name in subfolders
-            if name in SKIPPED_FOLDERS or (folder / name / "pyvenv.cfg").exists()
+            if name in SKIPPED_FOLDERS
+            or os.path.exists(folder / name / "pyvenv.cfg")
         }
         result["skipped_folders"] += [str(folder / name) for name in sorted(skipped)]
         subfolders[:] = [
@@ -184,7 +253,7 @@ def _walk(top, result):
             if name not in skipped and is_own(folder / name)
         ]
         for name in sorted(names):
-            if is_own(folder / name) and (folder / name).is_file():
+            if is_own(folder / name) and is_file(folder / name):
                 yield folder / name
 
 
@@ -203,7 +272,8 @@ def _get_finder(ext):
 def _refuse_large(path, max_mb):
     size = path.stat().st_size / 1e6
     if size > max_mb:
-        raise _NotChecked(f"has {size:.1f} MB, more than the limit of {max_mb:g} MB")
+        reason = f"has {size:.1f} MB, more than the limit of {max_mb:g} MB"
+        raise _NotChecked("too large", reason)
 
 
 def _change(kind, line, place, old, new, message, count=1):
@@ -236,7 +306,10 @@ def _find_in_yaml(path, max_mb):
     old, old_error = _try(lambda: yaml.safe_load(text))
     new, new_error = _try(lambda: _load_yaml(str(path)))
     if old_error and new_error:
-        raise _NotChecked(f"load cannot read it, before or now: {_describe(old_error)}")
+        raise _NotChecked(
+            "load cannot read it",
+            f"load cannot read it, before or now: {_describe(old_error)}",
+        )
     if old_error:
         old, new = "an error", "read"
         why = _describe(old_error)
@@ -400,13 +473,12 @@ def _find_in_csv(path, max_mb):
     # read as `load` reads it, to see whether it counts the rows.
     first = "Unnamed: 0" if is_csv and titles[:1] == ["Unnamed: 0"] else None
     types = {title: str for title in titles if title != first}
-    chunks = pd.read_csv(path, dtype=types, chunksize=ROWS_PER_CHUNK, **options)
 
     n_names = _count_row_names(path, options["sep"], len(titles))
     columns = {}
     counts_rows = first is not None
     n_rows = 0
-    for chunk in chunks:
+    for chunk in _read_chunks(path, dtype=types, **options):
         # Without row names pandas counts the rows; names that count them are no words.
         if not isinstance(chunk.index, pd.RangeIndex):
             for i in range(chunk.index.nlevels):
@@ -509,6 +581,14 @@ def _count(n, noun):
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
 
 
+def _read_chunks(path, **options):
+    import pandas as pd
+
+    # `with` closes the file also after an error; Python would warn with its name.
+    with pd.read_csv(path, chunksize=ROWS_PER_CHUNK, **options) as chunks:
+        yield from chunks
+
+
 def _count_row_names(path, sep, n_titles):
     """How many cells the first row has more than the title line.
 
@@ -560,8 +640,13 @@ def _find_in_excel(path, max_mb):
     import pandas as pd
 
     _refuse_large(path, max_mb)
+    options = {}
+    with open(path, "rb") as f:
+        if f.read(8) == OLD_EXCEL_START:
+            # xlrd prints its warnings to stdout, which may be JSON.
+            options = {"engine": "xlrd", "engine_kwargs": {"logfile": io.StringIO()}}
     table = pd.read_excel(
-        path, dtype=object, na_values=STILL_MISSING, keep_default_na=False
+        path, dtype=object, na_values=STILL_MISSING, keep_default_na=False, **options
     )
     columns = {}
     for i, title in enumerate(table.columns):

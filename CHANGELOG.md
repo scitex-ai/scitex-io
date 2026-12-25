@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `scitex-io list-reading-changes --count-only` prints numbers only: files compared, files with a
+  difference, places by kind, files not compared by kind of reason, folders skipped, HDF5 files. It
+  names no file, folder, key, column or value, also not in `--json`, warnings or errors, so the
+  result can be shown to somebody who may not see the files. Also `count_only=True` in
+  `scitex_io.list_reading_changes` and in the MCP tool `io_list_reading_changes`.
+- `list-reading-changes`: every entry in `not_checked` has a `kind` beside its `reason`.
+- The documentation says which versions `list-reading-changes` was compared with: 0.9.1 and 0.11.1
+  read all these files in the same way, so its result holds for files that came from 0.9.1, too.
+
+### Fixed
+- `list-reading-changes` stopped with an error at a folder that may not be read and at a file whose
+  name is not UTF-8. Now the first is named as not compared, and the second is read.
+- `list-reading-changes --json` on an `.xls` file could print a warning of the library that reads it
+  before the JSON.
+
 ## [0.13.0] — 2026-12-25
 
 ### Added

@@ -115,6 +115,29 @@ YAML, Excel and non-UTF-8 text files above ``--max-mb`` (default 10) are left ou
 this is named in the output, and so is what the command cannot see, such as a text
 column that is missing in an HDF5 file.
 
+Files that came from 0.9.1 need no other command: 0.9.1 and 0.11.1 read all these files in
+the same way. This was compared with the real 0.9.1, 0.11.1 and 0.13.0.
+
+To show the result to somebody who may not see the files, ask for numbers only. No name of
+a file, folder, key or column and no value is printed, also not in ``--json``, in a warning
+or in an error:
+
+.. code-block:: bash
+
+   scitex-io list-reading-changes --count-only -- ./data
+
+.. code-block:: text
+
+   Files compared: 7
+   Files with a difference: 2
+   Places found: 3
+     missing value: 1
+     yaml value: 2
+   Not compared: 1
+     too large: 1
+   Folders skipped: 1
+   HDF5 files: 0
+
 Exit code: 0 when no such place was found, 1 when at least one was found, 2 when the
 command was called in a wrong way. Files that were not compared do not change it.
 

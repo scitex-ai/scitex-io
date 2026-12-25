@@ -395,7 +395,13 @@ def test_link_out_of_the_folder_is_not_followed_but_named(tmp_path):
     # Assert
     assert (result["n_checked"], result["not_checked"]) == (
         0,
-        [{"file": str(link), "reason": "is a link that leads out of the folder"}],
+        [
+            {
+                "file": str(link),
+                "kind": "link out of the folder",
+                "reason": "is a link that leads out of the folder",
+            }
+        ],
     )
 
 
@@ -453,3 +459,39 @@ def test_new_reading_is_what_load_gives(tmp_path):
     new = list_reading_changes(path)["changes"][0]["new"]
     # Assert
     assert new == f"number {load(str(path))['a']}"
+
+
+def test_count_only_gives_numbers(tmp_path):
+    # Arrange
+    write(tmp_path / "a.yaml", "a: no\nb: 12:30\n")
+    write(tmp_path / "b.csv", "a\nx\n")
+    write(tmp_path / "c.h5", "")
+    write(tmp_path / ".venv" / "d.yaml", "a: no\n")
+    # Act
+    counts = list_reading_changes(tmp_path, count_only=True)
+    # Assert
+    assert counts == {
+        "n_checked": 2,
+        "n_changed": 1,
+        "n_changes": 2,
+        "changes_by_kind": {"yaml value": 2},
+        "not_checked_by_kind": {},
+        "n_skipped_folders": 1,
+        "n_hdf5_files": 1,
+        "not_visible": list_reading_changes(tmp_path)["not_visible"],
+    }
+
+
+def test_count_only_error_names_nothing_and_keeps_no_other_error(tmp_path):
+    # Arrange
+    path = tmp_path / "Zebrafish"
+    # Act
+    try:
+        list_reading_changes(path, count_only=True)
+    except FileNotFoundError as error:
+        seen = (str(error), error.__context__)
+    # Assert
+    assert seen == (
+        "One of the given files or folders does not exist",
+        None,
+    )
