@@ -1,165 +1,266 @@
 name: release
 
-# Company runners are admitted before checkout or SIF execution. The test suite
-# runs on GitHub's machines (release-tests.yml); the build does not. The release
-# source must already be promoted to main; its tag, version and commit are fixed
-# once, then verified again before publication. Publisher identity is unchanged.
+# The shared qualification workflow has read-only permissions. Trusted
+# Publishing stays in this registered top-level workflow behind pypi.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Existing vX.Y.Z tag to publish'
+        description: Existing vX.Y.Z tag to qualify from main
         required: true
         type: string
+      publish:
+        description: Request operator approval for PyPI after qualification
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 concurrency:
-  group: io-release-${{ inputs.version || github.ref_name }}
+  group: scitex-io-release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
+
 env:
-  RELEASE_TAG: ${{ inputs.version || github.ref_name }}
+  RELEASE_PROJECT: scitex-io
 
 jobs:
-  admission:
-    uses: scitex-ai/.github/.github/workflows/runner-admission.yml@8c646081e9f1352077d3d8674052cce7ec75a1b7
-    with:
-      runs_on: '["self-hosted","Linux","X64","scitex-org-cpu"]'
-
   preflight:
-    needs: admission
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      tag: ${{ steps.identity.outputs.tag }}
-      commit: ${{ steps.identity.outputs.commit }}
-      version: ${{ steps.identity.outputs.version }}
-    steps:
-      - name: Require confirmed organization membership
-        env:
-          AUTHORIZED: ${{ needs.admission.outputs.native_authorized }}
-        run: test "$AUTHORIZED" = true
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install the declared release-boundary fixture builder
-        run: python -m pip install 'build>=1.0' hatchling
-      - name: Check the release identity and archive refusal controls
-        run: python .github/ci/test_release_identity.py
-      - id: identity
-        name: Resolve the existing tag and promoted project version
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python .github/ci/release-identity.py resolve --tag "$RELEASE_TAG"
-
-  test:
-    # The complete suite on GitHub's own machines: the same driver as before, on the
-    # commit preflight resolved. It gets no secret and hands nothing to the build.
-    needs: [admission, preflight]
-    if: needs.admission.outputs.native_authorized == 'true'
+    if: github.repository == 'scitex-ai/scitex-io'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
-    uses: ./.github/workflows/release-tests.yml
+      actions: read
+    outputs:
+      tag: ${{ steps.identity.outputs.tag }}
+      version: ${{ steps.identity.outputs.version }}
+      commit: ${{ steps.identity.outputs.commit }}
+      runner: ${{ steps.identity.outputs.runner }}
+      publish: ${{ steps.identity.outputs.publish }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: identity
+        uses: scitex-ai/.github/.github/actions/qualified-release@f994d418c59c7269a7b315a253f9bf2f3a7527c0
+        with:
+          operation: resolve
+          project: scitex-io
+          tag: ${{ inputs.version || github.ref_name }}
+          publish: ${{ github.event_name == 'push' || inputs.publish }}
+
+  admission:
+    needs: preflight
+    if: needs.preflight.outputs.runner == 'organization'
+    uses: scitex-ai/.github/.github/workflows/runner-admission.yml@f994d418c59c7269a7b315a253f9bf2f3a7527c0
+    permissions: {}
     with:
+      runs_on: ${{ vars.CI_RUNS_ON }}
+
+  route:
+    needs: [preflight, admission]
+    if: >-
+      ${{ !cancelled() && needs.preflight.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    outputs:
+      runs_on: ${{ steps.runner.outputs.runs_on }}
+    steps:
+      - id: runner
+        name: Require an admitted organization route when selected
+        env:
+          MODE: ${{ needs.preflight.outputs.runner }}
+          ADMISSION: ${{ needs.admission.result }}
+          NATIVE_AUTHORIZED: ${{ needs.admission.outputs.native_authorized }}
+          NATIVE_RUNS_ON: ${{ needs.admission.outputs.runs_on }}
+        run: |
+          if [[ "$MODE" == github && "$ADMISSION" == skipped ]]; then
+            echo 'runs_on=["ubuntu-24.04"]' >> "$GITHUB_OUTPUT"
+          elif [[ "$MODE" == organization && "$ADMISSION" == success && "$NATIVE_AUTHORIZED" == true ]]; then
+            jq -ce 'select(.group == "Organization" and (.labels | index("self-hosted") != null))' \
+              <<< "$NATIVE_RUNS_ON" | sed 's/^/runs_on=/' >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Requested release runner was not admitted."
+            exit 1
+          fi
+
+  hosted-qualify:
+    needs: [preflight, route]
+    if: needs.preflight.outputs.runner == 'github'
+    uses: scitex-ai/.github/.github/workflows/release-qualify.yml@f994d418c59c7269a7b315a253f9bf2f3a7527c0
+    with:
+      project: scitex-io
+      source_commit: ${{ needs.preflight.outputs.commit }}
+      tag: ${{ needs.preflight.outputs.tag }}
+
+  test-native:
+    needs: [preflight, route]
+    if: needs.preflight.outputs.runner == 'organization'
+    uses: scitex-ai/.github/.github/workflows/leaf-release-sif.yml@103621f4449a39079d66216b01191e581aad53d7
+    with:
+      operation: test
       source_commit: ${{ needs.preflight.outputs.commit }}
       release_tag: ${{ needs.preflight.outputs.tag }}
 
-  build:
-    # Registered shared leaf executor, pinned to an immutable central revision,
-    # operation build, on our own machines. Keeps the original position
-    # after preflight+test and the admission gate. Artifact chain verified in
-    # the defining body: operation build uploads io-dist-<source_commit>,
-    # the exact name the leaf publisher downloads (source_commit IS the
-    # preflight commit); checkout is inputs.source_commit, closing the
-    # github.sha divergence.
-    # A failed, skipped or cancelled test is not a passed test.
-    needs: [admission, preflight, test]
-    if: needs.admission.outputs.native_authorized == 'true' && needs.test.result == 'success'
+  build-native:
+    needs: [preflight, route, test-native]
+    if: needs.preflight.outputs.runner == 'organization'
     uses: scitex-ai/.github/.github/workflows/leaf-release-sif.yml@103621f4449a39079d66216b01191e581aad53d7
     with:
       operation: build
       source_commit: ${{ needs.preflight.outputs.commit }}
       release_tag: ${{ needs.preflight.outputs.tag }}
 
+  verify:
+    needs: [preflight, route, hosted-qualify, build-native]
+    if: >-
+      ${{ !cancelled() && needs.preflight.result == 'success' && needs.route.result == 'success' &&
+        ((needs.preflight.outputs.runner == 'github' && needs.hosted-qualify.result == 'success' && needs.build-native.result == 'skipped')
+          || (needs.preflight.outputs.runner == 'organization' && needs.build-native.result == 'success' && needs.hosted-qualify.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ needs.preflight.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm the pinned release checkout
+        env:
+          RELEASE_COMMIT: ${{ needs.preflight.outputs.commit }}
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+      - name: Receive immutable hosted build
+        if: needs.preflight.outputs.runner == 'github'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.hosted-qualify.outputs.artifact_id }}
+          path: incoming
+      - name: Receive admitted SIF build from this run
+        if: needs.preflight.outputs.runner == 'organization'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: io-dist-${{ needs.preflight.outputs.commit }}
+          path: incoming
+      - name: Verify the existing archive identity proof
+        env:
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.preflight.outputs.commit }}
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          python3 -I .github/ci/release-identity.py verify-proof \
+            --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --dist incoming
+      - name: Stage only the two expected archives and the tagged notes
+        env:
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          mkdir -p release-bundle/dist
+          cp -- "incoming/scitex_io-$RELEASE_VERSION-py3-none-any.whl" "incoming/scitex_io-$RELEASE_VERSION.tar.gz" release-bundle/dist/
+          awk -v v="$RELEASE_VERSION" '
+            $0 ~ "^## \[" v "\]" {p=1; next}
+            p && /^## \[/ {exit}
+            p
+          ' CHANGELOG.md > release-bundle/release-notes.md
+          if [[ ! -s release-bundle/release-notes.md ]]; then
+            printf 'Release %s. See CHANGELOG.md for details.\n' "$RELEASE_TAG" > release-bundle/release-notes.md
+          fi
+      - uses: scitex-ai/.github/.github/actions/qualified-release@f994d418c59c7269a7b315a253f9bf2f3a7527c0
+        with:
+          operation: seal
+          project: scitex-io
+          tag: ${{ needs.preflight.outputs.tag }}
+          commit: ${{ needs.preflight.outputs.commit }}
+          attempt: ${{ github.run_attempt }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: artifact
+        with:
+          name: qualified-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-bundle/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Show the exact artifact for review
+        env:
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+        run: |
+          {
+            printf 'Qualified artifact: %s\n\nArchive digest: %s\n\n' "$ARTIFACT_URL" "$ARTIFACT_DIGEST"
+            cat release-bundle/release-manifest.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
   publish:
-    needs: [admission, preflight, build]
-    if: needs.admission.outputs.native_authorized == 'true'
-    runs-on: ubuntu-latest
+    needs: [preflight, verify]
+    if: needs.preflight.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
       name: pypi
       url: https://pypi.org/p/scitex-io
     permissions:
       contents: read
+      actions: read
       id-token: write
-    env:
-      RELEASE_COMMIT: ${{ needs.preflight.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Require the operator's approval and a still-promoted tag
+        uses: scitex-ai/.github/.github/actions/qualified-release@f994d418c59c7269a7b315a253f9bf2f3a7527c0
         with:
-          ref: ${{ needs.preflight.outputs.commit }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
+          operation: approved
+          project: scitex-io
+          tag: ${{ needs.preflight.outputs.tag }}
+          commit: ${{ needs.preflight.outputs.commit }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@v7
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          path: release-bundle
+      - uses: scitex-ai/.github/.github/actions/qualified-release@f994d418c59c7269a7b315a253f9bf2f3a7527c0
         with:
-          # A cache can be written by jobs that run test code; never publish from one.
-          enable-cache: false
-      - name: Select the hosted interpreter for the owned publisher
-        run: echo "PUBLISH_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+          operation: verify
+          project: scitex-io
+          tag: ${{ needs.preflight.outputs.tag }}
+          commit: ${{ needs.preflight.outputs.commit }}
+          attempt: ${{ needs.verify.outputs.attempt }}
+      - name: Publish only the verified distributions using PyPI OIDC
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         with:
-          name: io-dist-${{ needs.preflight.outputs.commit }}
-          path: dist
-      - name: Verify bytes and tag before the existing OIDC publisher
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bash .github/ci/publish-in-sif.sh 3.12
+          packages-dir: release-bundle/dist/
+          skip-existing: false
 
   release:
-    needs: [preflight, build, publish]
-    runs-on: ubuntu-latest
+    needs: [preflight, verify, publish]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          ref: ${{ needs.preflight.outputs.commit }}
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          path: release-bundle
+      - uses: scitex-ai/.github/.github/actions/qualified-release@f994d418c59c7269a7b315a253f9bf2f3a7527c0
         with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: io-dist-${{ needs.preflight.outputs.commit }}
-          path: dist
-      - name: Verify release assets and extract notes
-        env:
-          RELEASE_COMMIT: ${{ needs.preflight.outputs.commit }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          python .github/ci/release-identity.py verify-proof --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --revalidate
-          VERSION="${RELEASE_TAG#v}"
-          awk -v v="$VERSION" '
-            $0 ~ "^## \\[" v "\\]" {p=1; next}
-            p && /^## \[/ {exit}
-            p
-          ' CHANGELOG.md > release-notes.md
-          test -s release-notes.md
-      - name: Create GitHub Release from the verified two assets
-        uses: softprops/action-gh-release@v2
+          operation: verify
+          project: scitex-io
+          tag: ${{ needs.preflight.outputs.tag }}
+          commit: ${{ needs.preflight.outputs.commit }}
+          attempt: ${{ needs.verify.outputs.attempt }}
+      - name: Create the GitHub Release after PyPI succeeds
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           tag_name: ${{ needs.preflight.outputs.tag }}
           name: ${{ needs.preflight.outputs.tag }}
-          body_path: release-notes.md
+          body_path: release-bundle/release-notes.md
           files: |
-            dist/*.whl
-            dist/*.tar.gz
+            release-bundle/dist/*.whl
+            release-bundle/dist/*.tar.gz
           fail_on_unmatched_files: true

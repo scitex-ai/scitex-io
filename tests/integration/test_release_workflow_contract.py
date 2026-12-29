@@ -1,26 +1,71 @@
-"""The release runs its tests on GitHub's machines and builds on our own.
-
-Four conditions belong to that split:
-
-1. the test job gets no secret and can only read the repository;
-2. nothing it makes reaches the build or the publication;
-3. the publication needs the build, the build needs a test that passed;
-4. no build or publish job restores a cache that a test job could have written.
-"""
+"""The leaf keeps approvals and publication outside shared qualification."""
 
 from pathlib import Path
 
 import pytest
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-WORKFLOWS = ROOT / ".github/workflows"
-RELEASE = "pypi-publish-and-github-release-on-tag.yml"
-SEALED = (
-    "scitex-ai/.github/.github/workflows/leaf-release-sif.yml"
-    "@103621f4449a39079d66216b01191e581aad53d7"
+WORKFLOW = (
+    Path(__file__).resolve().parents[2]
+    / ".github/workflows/pypi-publish-and-github-release-on-tag.yml"
 )
-AUTHORIZED = "needs.admission.outputs.native_authorized == 'true'"
+
+
+def workflow():
+    return yaml.safe_load(WORKFLOW.read_text())
+
+
+def test_the_existing_release_triggers_and_dry_run_default_are_kept():
+    data = workflow()
+    triggers = data.get("on", data.get(True))
+    assert triggers["push"]["tags"] == ["v*"]
+    assert triggers["workflow_dispatch"]["inputs"]["publish"]["default"] is False
+
+
+def test_qualified_hosted_source_and_admitted_native_fallback_are_distinct():
+    jobs = workflow()["jobs"]
+    hosted = jobs["hosted-qualify"]
+    assert "scitex-ai/.github/.github/workflows/release-qualify.yml@" in hosted["uses"]
+    assert hosted["with"]["source_commit"] == "${{ needs.preflight.outputs.commit }}"
+    assert hosted["with"]["tag"] == "${{ needs.preflight.outputs.tag }}"
+    assert hosted["if"] == "needs.preflight.outputs.runner == 'github'"
+    assert jobs["admission"]["with"]["runs_on"] == "${{ vars.CI_RUNS_ON }}"
+    assert jobs["admission"]["permissions"] == {}
+    assert jobs["build-native"]["if"] == "needs.preflight.outputs.runner == 'organization'"
+    assert "test-native" in jobs["build-native"]["needs"]
+
+
+def test_failed_or_skipped_selected_build_cannot_feed_publication():
+    jobs = workflow()["jobs"]
+    verify = jobs["verify"]
+    assert set(verify["needs"]) == {"preflight", "route", "hosted-qualify", "build-native"}
+    assert "!cancelled()" in verify["if"]
+    for name in ("hosted-qualify", "build-native"):
+        assert f"needs.{name}.result == 'success'" in verify["if"]
+        assert f"needs.{name}.result == 'skipped'" in verify["if"]
+    assert set(jobs["publish"]["needs"]) == {"preflight", "verify"}
+    assert jobs["publish"]["if"] == "needs.preflight.outputs.publish == 'true'"
+    assert "publish" in jobs["release"]["needs"]
+
+
+def test_only_approved_leaf_receives_oidc_and_its_input_is_the_verified_artifact():
+    data = workflow()
+    jobs = data["jobs"]
+    publish = jobs["publish"]
+    assert data["permissions"] == {"contents": "read"}
+    assert [name for name, job in jobs.items()
+            if job.get("permissions", {}).get("id-token") == "write"] == ["publish"]
+    assert publish["environment"]["name"] == "pypi"
+    assert publish["runs-on"] == "ubuntu-24.04"
+    approved, download, identity, upload = publish["steps"]
+    assert approved["with"]["operation"] == "approved"
+    assert download["with"]["artifact-ids"] == "${{ needs.verify.outputs.artifact_id }}"
+    assert identity["with"]["operation"] == "verify"
+    assert upload["uses"].startswith("pypa/gh-action-pypi-publish@")
+    assert upload["with"] == {"packages-dir": "release-bundle/dist/", "skip-existing": False}
+
+WORKFLOWS = WORKFLOW.parent
+RELEASE = WORKFLOW.name
 
 
 def _jobs(name=RELEASE):
@@ -58,7 +103,7 @@ def test_the_release_tests_cover_every_released_python_on_a_hosted_machine():
 
 def test_the_release_tests_check_out_the_commit_of_the_tag():
     # Arrange
-    called = _jobs()["test"]["with"]["source_commit"]
+    called = _jobs()["hosted-qualify"]["with"]["source_commit"]
     # Act
     checkout, verify = _suite()["steps"][:2]
     # Assert
@@ -83,15 +128,11 @@ def test_every_skipped_test_is_listed_with_its_reason():
 
 def test_the_test_job_is_called_with_read_permission_and_without_secrets():
     # Arrange
-    job = _jobs()["test"]
+    job = _jobs()["hosted-qualify"]
     # Act
-    given = (job["uses"], job["permissions"], "secrets" in job)
-    # Assert
-    assert given == (
-        "./.github/workflows/release-tests.yml",
-        {"contents": "read"},
-        False,
-    )
+    assert job["uses"].split("@")[0] == "scitex-ai/.github/.github/workflows/release-qualify.yml"
+    assert "secrets" not in job
+    assert workflow()["permissions"] == {"contents": "read"}
 
 
 def test_the_test_workflow_can_only_read_and_names_no_secret():
@@ -141,59 +182,17 @@ def test_the_test_workflow_uses_only_actions_that_keep_nothing():
     }
 
 
-@pytest.mark.parametrize("name", ["build", "publish", "release"])
+@pytest.mark.parametrize("name", ["verify", "publish", "release"])
 def test_no_later_job_reads_an_output_of_the_tests(name):
     # Arrange
     job = _jobs()[name]
     # Act
-    reads = "needs.test.outputs" in yaml.safe_dump(job, width=10_000)
+    reads = "needs.test-native.outputs" in yaml.safe_dump(job, width=10_000)
     # Assert
     assert not reads
 
 
 # --- 3. no publication without a build, no build without a passed test ----------
-
-
-def test_the_build_runs_on_our_own_machines_only_after_a_passed_test():
-    # Arrange
-    job = _jobs()["build"]
-    # Act
-    gate = (job["uses"], job["needs"], job["if"])
-    # Assert
-    assert gate == (
-        SEALED,
-        ["admission", "preflight", "test"],
-        f"{AUTHORIZED} && needs.test.result == 'success'",
-    )
-
-
-def test_the_publication_needs_the_build():
-    # Arrange
-    job = _jobs()["publish"]
-    # Act
-    gate = (job["needs"], job["if"])
-    # Assert
-    assert gate == (["admission", "preflight", "build"], AUTHORIZED)
-
-
-def test_the_github_release_needs_the_publication():
-    # Arrange
-    job = _jobs()["release"]
-    # Act
-    gate = (job["needs"], "if" in job)
-    # Assert
-    assert gate == (["preflight", "build", "publish"], False)
-
-
-@pytest.mark.parametrize("function", ["always(", "failure(", "cancelled("])
-def test_no_release_job_replaces_the_implicit_success_check(function):
-    # Arrange
-    # GitHub adds `success() &&` to a condition that names no status function.
-    conditions = [str(job.get("if", "")) for job in _jobs().values()]
-    # Act
-    replaced = any(function in condition for condition in conditions)
-    # Assert
-    assert not replaced
 
 
 def test_a_failed_test_step_cannot_be_ignored():
@@ -238,3 +237,21 @@ def test_the_tests_write_no_cache():
     enabled = uv["with"]["enable-cache"]
     # Assert
     assert enabled is False
+
+
+def test_fallback_keeps_both_operations_on_the_pinned_native_executor():
+    jobs = workflow()["jobs"]
+    for name, mode in (("test-native", "test"), ("build-native", "build")):
+        job = jobs[name]
+        assert job["uses"] == "scitex-ai/.github/.github/workflows/leaf-release-sif.yml@103621f4449a39079d66216b01191e581aad53d7"
+        assert job["with"]["operation"] == mode
+        assert job["with"]["source_commit"] == "${{ needs.preflight.outputs.commit }}"
+        assert job["with"]["release_tag"] == "${{ needs.preflight.outputs.tag }}"
+
+
+def test_artifact_proof_is_verified_without_publishing_credentials():
+    job = workflow()["jobs"]["verify"]
+    verify = next(s for s in job["steps"] if s.get("name") == "Verify the existing archive identity proof")
+    assert ".github/ci/release-identity.py verify-proof" in verify["run"]
+    assert "--dist incoming" in verify["run"]
+    assert "permissions" not in job
