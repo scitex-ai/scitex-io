@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-st = pytest.importorskip("scitex_stats", minversion="1.6.0")
+st = pytest.importorskip("scitex_stats", minversion="1.7.0")
 
 A = [4.1, 5.0, 3.8, 4.6, 5.3, 4.4, 4.9, 4.0]
 B = [5.9, 5.1, 6.4, 5.5, 6.8, 6.0, 5.2, 6.1]
@@ -52,7 +52,8 @@ def _given(result):
     adjusted = result.get("pvalue_adjusted")
     shown = p if adjusted is None else adjusted
     return {
-        "statistic": result.get("statistic"),
+        # a pair of a post-hoc test has its own name for it; Tukey's pair has none
+        "statistic": result.get("statistic", result.get("t_statistic")),
         "df": result.get("df"),
         "p_value": p,
         "pvalue_adjusted": adjusted,
