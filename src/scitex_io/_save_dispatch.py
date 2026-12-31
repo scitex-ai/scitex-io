@@ -132,6 +132,35 @@ def _preflight_save_handler(handler, spath, kwargs):
         _get_save_image()  # resolve imports only; never render as a readiness check
 
 
+# Our savers that write one file and nothing else.
+_ONE_FILE_SAVERS = {
+    f"{__package__}._save_modules._{name}"
+    for name in (
+        "bibtex", "catboost", "csv", "excel", "feather", "html", "joblib", "json",
+        "matlab", "numpy", "parquet", "pickle", "tex", "text", "torch", "yaml",
+    )
+}
+
+
+def _writes_one_whole_file(handler, spath, kwargs):
+    """True if ``handler`` can write elsewhere first and then replace ``spath``."""
+    module = getattr(handler, "__module__", None)
+    if module not in _ONE_FILE_SAVERS:
+        return False
+    if _os.path.exists(spath) and not _os.path.isfile(spath):
+        return False  # a folder; a pipe or a device is written into, not replaced
+    if hasattr(handler, "__wrapped__"):
+        return False  # a wrapper of ours or the caller's may report the path
+    if module.endswith("._csv") and _os.path.exists(spath):
+        if not _os.access(spath, _os.W_OK):
+            return False  # refused, as before
+    return (
+        not kwargs.get("append")
+        and str(kwargs.get("mode", "w")).startswith("w")
+        and kwargs.get("include_plotlyjs") != "directory"  # a second file
+    )
+
+
 def _execute_save_handler(
     handler,
     /,
@@ -158,6 +187,14 @@ def _execute_save_handler(
             _symlink_to_fn=_symlink_to,
             **kwargs,
         )
+    elif _writes_one_whole_file(handler, spath, kwargs):
+        from ._path_modules._old_file import new_beside
+
+        # Readers and other savers of this file see the earlier or the new one,
+        # never a part. As before, only CSV is written through a link.
+        is_csv = handler.__module__.endswith("._csv")
+        with new_beside(spath, follow_links=is_csv) as new:
+            handler(obj, new, **kwargs)
     else:
         handler(obj, spath, **kwargs)
 

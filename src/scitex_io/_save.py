@@ -42,6 +42,7 @@ from ._registry import get_saver  # noqa: F401
 from ._save_dispatch import (  # noqa: F401 — re-exported dispatch layer
     _IMAGE_EXTS,
     _execute_save_handler,
+    _writes_one_whole_file,
     _preflight_save_handler,
     _resolve_save_handler,
     _save,
@@ -404,19 +405,25 @@ def save(
         from ._observers._capture import capture_writes
         from ._path_modules._old_file import old_file_kept
 
-        # A failed save gives the earlier file back. CSV is written in place.
-        # Nothing is set aside where the earlier content stays anyway: our HDF5
-        # handler replaces the file when the new one is whole, and CSV with
+        # A failed save gives the earlier file back. Nothing is set aside where
+        # the earlier content stays anyway: savers of one file and our HDF5
+        # handler replace it when the new one is whole, and CSV with
         # ``mode="a"`` only adds rows.
         is_csv = spath_final.lower().endswith(".csv")
         module = getattr(handler, "__module__", None)
-        if module == "scitex_io._save_modules._hdf5" or (
-            is_csv and str(kwargs.get("mode", "w")).startswith("a")
+        is_zarr = module == "scitex_io._save_modules._zarr"
+        store_type = kwargs.get("store_type", "auto")
+        is_zip = store_type == "zip" or (
+            store_type == "auto" and spath_final.lower().endswith(".zip")
+        )
+        if (
+            module == "scitex_io._save_modules._hdf5"
+            or _writes_one_whole_file(handler, spath_final, kwargs)
+            or (is_csv and str(kwargs.get("mode", "w")).startswith("a"))
+            or (is_zarr and is_zip)  # replaced when the new archive is whole
         ):
             earlier = nullcontext()
         else:
-            # A Zarr store in a ZIP file keeps its other groups.
-            is_zarr = module == "scitex_io._save_modules._zarr"
             adds = bool(kwargs.get("append"))  # such as entries to a .bib file
             in_place = is_csv or is_zarr or adds
             earlier = old_file_kept(spath_final, in_place=in_place)
