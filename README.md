@@ -2,14 +2,14 @@
 
 <p align="center">
   <a href="https://scitex.ai">
-    <img src="docs/scitex-icon-navy-inverted.png" alt="SciTeX" width="80">
+    <img src="https://raw.githubusercontent.com/scitex-ai/scitex-io/v0.16.0/docs/scitex-icon-navy-inverted.png" alt="SciTeX" width="80">
   </a>
 </p>
 
 <p align="center"><b>Universal scientific data I/O with plugin registry</b></p>
 
 <p align="center">
-  <a href="https://scitex-io.readthedocs.io/">Full Documentation</a> · <code>uv pip install "scitex-io[all]"</code>
+  <a href="https://scitex-io.readthedocs.io/">Full Documentation</a> · <code>python -m pip install scitex-io</code>
 </p>
 
 <!-- scitex-badges:start -->
@@ -37,6 +37,9 @@
 
 ## Quick Start
 
+Save this as `quickstart.py` and run `python quickstart.py`. Pass the paths
+returned by `save()` to `load()` to read the files back from `quickstart_out/`.
+
 ```python
 import scitex_io as sio
 import pandas as pd
@@ -48,14 +51,14 @@ arr_orig = np.array([1, 2, 3])
 params_orig = {"lr": 1e-3, "epochs": 10}
 
 # Unified Saving API
-sio.save(df_orig, "data.csv")
-sio.save(arr_orig, "data.npy")
-sio.save(params_orig, "config.yaml")
+csv_path = sio.save(df_orig, "data.csv")
+npy_path = sio.save(arr_orig, "data.npy")
+yaml_path = sio.save(params_orig, "config.yaml")
 
 # Unified Loading API
-df_loaded = sio.load("data.csv")
-arr_loaded = sio.load("data.npy")
-params_loaded = sio.load("config.yaml")
+df_loaded = sio.load(csv_path)
+arr_loaded = sio.load(npy_path)
+params_loaded = sio.load(yaml_path)
 
 # Round-trip check
 assert df_loaded.equals(df_orig)
@@ -70,7 +73,7 @@ Use `scitex_io.bundle.ZipBundle` to update an existing ZIP bundle with
 `mode="a"`. Untouched payloads, member metadata and archive comments are retained.
 Changes commit on successful context exit; an exception or explicit `close()`
 discards pending changes. `mode="w"` intentionally replaces the archive contents.
-See the [runnable ZIP example](docs/sphinx/quickstart.rst#editing-zip-bundles).
+See the [runnable ZIP example](https://github.com/scitex-ai/scitex-io/blob/develop/docs/sphinx/quickstart.rst#editing-zip-bundles).
 
 <details>
 <summary><b>Supported Formats (30+) and Customization</b></summary>
@@ -99,18 +102,20 @@ Need a format not listed above? Register a custom handler with
 will dispatch to it by extension just like a built-in.
 
 ```python
-from scitex_io import register_saver, register_loader
+import scitex_io as sio
 
-@register_saver(".custom")
-def save_custom(obj, path, **kw):
-    open(path, "w").write(str(obj))
+@sio.register_saver(".custom")
+def save_custom(obj, path, **kwargs):
+    with open(path, "w", encoding="utf-8") as stream:
+        stream.write(str(obj))
 
-@register_loader(".custom")
-def load_custom(path, **kw):
-    return open(path).read()
+@sio.register_loader(".custom")
+def load_custom(path, **kwargs):
+    with open(path, encoding="utf-8") as stream:
+        return stream.read()
 
-sio.save("hello", "data.custom")
-assert sio.load("data.custom") == "hello"
+path = sio.save("hello", "data.custom")
+assert sio.load(path) == "hello"
 ```
 
 </details>
@@ -118,12 +123,13 @@ assert sio.load("data.custom") == "hello"
 ## Installation
 
 ```bash
-uv pip install "scitex-io[all]"
+python -m pip install scitex-io
 ```
 
-Requires Python >= 3.11. A plain `uv pip install scitex-io` covers the
-common formats; `[all]` adds the optional readers and writers (HDF5, zarr,
-EEG, figure and database bundles) and the MCP server.
+Python 3.11 or later is required. The base package covers the Quick Start.
+Use `python -m pip install "scitex-io[mcp]"` for the MCP server.
+The `scitex-io[all]` extra also installs optional format, development, and
+documentation dependencies.
 
 ## How it works
 
@@ -282,56 +288,10 @@ scitex-dev linter list-rules-all --category io        # live rule definitions
 ```
 
 The full rule list is in the
-[linting-rules skill](src/scitex_io/_skills/scitex-io/21_linting-rules.md).
+[linting-rules skill](https://github.com/scitex-ai/scitex-io/blob/develop/src/scitex_io/_skills/scitex-io/21_linting-rules.md).
 
-<details>
-<summary><b>Claude Code Integration as a Hook</b></summary>
-
-<br>
-
-Wire `scitex-io`'s lint rules into Claude Code so every `Edit` / `Write`
-to a Python file is checked automatically — errors block the turn,
-warnings surface as feedback.
-
-> Reference implementation:
-> [`examples/scitex_io_lint.sh`](./examples/scitex_io_lint.sh) — a
-> self-contained PostToolUse hook (~15 lines) that you can copy into
-> `~/.claude/hooks/post-tool-use/` (or into your project's
-> `.claude/hooks/`).
-
-**1. Install the hook script**:
-
-```bash
-cp examples/scitex_io_lint.sh ~/.claude/hooks/post-tool-use/
-chmod +x ~/.claude/hooks/post-tool-use/scitex_io_lint.sh
-```
-
-**2. Wire it up** — add to `~/.claude/settings.json` (or
-`<project>/.claude/settings.json` for project-scoped):
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          { "type": "command",
-            "command": "~/.claude/hooks/post-tool-use/scitex_io_lint.sh" }
-        ]
-      }
-    ]
-  }
-}
-```
-
-After that, every time Claude Code edits a `.py` file, an IO-category
-`error` blocks the turn and Claude
-sees the rule message inline — agents converge on the canonical
-`sio.save() / sio.load()` patterns instead of `np.save / pd.read_csv /
-pickle.dump / …`.
-
-</details>
+The [Claude Code hook setup](https://github.com/scitex-ai/scitex-io/blob/develop/docs/claude-code-hook.md)
+runs the I/O linter after Python file edits.
 
 ### 5. Provenance hooks
 
@@ -346,8 +306,8 @@ Provenance loss is loud: if an observer hook raises, the failure is counted in
 `scitex_io.observer_failures()` and logged as a WARNING (once per kind, with
 the traceback). Set `SCITEX_IO_STRICT_PROVENANCE=1` to raise
 `scitex_io.ProvenanceError` instead. See
-[17_provenance-hooks](src/scitex_io/_skills/scitex-io/17_provenance-hooks.md)
-and [the native release contract](docs/native-release.md).
+[17_provenance-hooks](https://github.com/scitex-ai/scitex-io/blob/develop/src/scitex_io/_skills/scitex-io/17_provenance-hooks.md)
+and [the native release contract](https://github.com/scitex-ai/scitex-io/blob/develop/docs/native-release.md).
 
 ### 6. Etc.
 
@@ -507,5 +467,5 @@ The SciTeX system follows the Four Freedoms for Scientific Research below, inspi
 ---
 
 <p align="center">
-  <a href="https://scitex.ai" target="_blank"><img src="docs/scitex-icon-navy-inverted.png" alt="SciTeX" width="40"/></a>
+  <a href="https://scitex.ai" target="_blank"><img src="https://raw.githubusercontent.com/scitex-ai/scitex-io/v0.16.0/docs/scitex-icon-navy-inverted.png" alt="SciTeX" width="40"/></a>
 </p>
