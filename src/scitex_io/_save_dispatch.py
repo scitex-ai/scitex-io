@@ -145,8 +145,10 @@ _ONE_FILE_SAVERS = {
 def _writes_one_whole_file(handler, spath, kwargs):
     """True if ``handler`` can write elsewhere first and then replace ``spath``."""
     module = getattr(handler, "__module__", None)
-    if module not in _ONE_FILE_SAVERS or _os.path.isdir(spath):
+    if module not in _ONE_FILE_SAVERS:
         return False
+    if _os.path.exists(spath) and not _os.path.isfile(spath):
+        return False  # a folder; a pipe or a device is written into, not replaced
     if hasattr(handler, "__wrapped__"):
         return False  # a wrapper of ours or the caller's may report the path
     if module.endswith("._csv") and _os.path.exists(spath):

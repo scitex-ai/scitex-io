@@ -700,6 +700,22 @@ def test_file_saved_where_a_folder_stands_leaves_the_folder(tmp_path):
     assert (error is not None, (folder / "mine.txt").read_text()) == (True, "mine")
 
 
+def test_named_pipe_is_written_into(tmp_path):
+    # Arrange
+    path = tmp_path / "x.json"
+    os.mkfifo(path)
+    reader = subprocess.Popen(["cat", str(path)], stdout=subprocess.PIPE)
+    # Act
+    sio.save({"a": 1}, str(path), verbose=False)
+    try:
+        received = reader.communicate(timeout=10)[0]
+    except subprocess.TimeoutExpired:
+        reader.kill()
+        received = b"nothing"
+    # Assert
+    assert (b'"a": 1' in received, path.is_fifo()) == (True, True)
+
+
 def _writer(path, number, start):
     start.wait()
     for turn in range(15):

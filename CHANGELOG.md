@@ -12,8 +12,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Several threads or programs saving the same file at once could leave a file mixed from two saves,
   and a reader could find half a file or none. Files with one part (`.json`, `.yaml`, `.csv`, `.npy`,
   `.npz`, `.pkl`, `.txt`, `.xlsx`, `.bib` and so on) are now written beside and replaced in one step:
-  everyone sees the earlier or the new file. Not yet so: pictures, bundles, `.zarr`, `.mp4`, and
-  adding to a `.csv` or `.bib` file. The new file keeps the permissions of the earlier one.
+  everyone sees the earlier or the new file. Not yet so: pictures, bundles, `.mp4`, and adding to a
+  `.csv` or `.bib` file.
+  - The new file keeps the permissions of the earlier one.
+  - A `.csv` with a second name (hard link) no longer changes under the other name.
+- Several threads or programs adding groups to one `.zarr` in a ZIP file lost groups, without an
+  error. They now wait for each other. **Affected: 0.16.4 and earlier.**
+  A new `.zarr` folder can be begun by several at once, too; some of them got an error.
 - `.zarr` saved without `key=` into a store that exists: after an error or on a full disk, some of the
   new arrays could stay, one of them half written. Now all are written first and then moved in, and
   a name that exists is refused before anything is written. Interrupted while they are moved, some

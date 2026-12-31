@@ -1,5 +1,8 @@
 """Saving to a .zarr store without ``key=``: all of it, or nothing."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pytest
 
@@ -97,6 +100,55 @@ def test_failed_save_leaves_no_new_zip_store(tmp_path):
     )
     # Assert
     assert (error, list(tmp_path.iterdir())) == ("TypeError", [])
+
+
+def _save_at_once(jobs):
+    """Run all saves at the same moment; the names of their errors."""
+    start = threading.Barrier(len(jobs))
+
+    def run(job):
+        start.wait()
+        return _error(job)
+
+    with ThreadPoolExecutor(len(jobs)) as pool:
+        return list(pool.map(run, jobs))
+
+
+@pytest.mark.parametrize("store_type", ["zip", "directory"])
+def test_groups_added_by_several_savers_are_all_there(tmp_path, store_type):
+    # Arrange
+    path = str(tmp_path / "x.zarr")
+    options = {"store_type": store_type, "verbose": False}
+    jobs = [
+        lambda n=n: sio.save({"a": np.arange(9)}, path, key=f"g{n}", **options)
+        for n in range(6)
+    ]
+    # Act
+    errors = _save_at_once(jobs)
+    store = zarr.storage.ZipStore(path, mode="r") if store_type == "zip" else path
+    groups = sorted(zarr.open_group(store, mode="r").group_keys())
+    # Assert
+    assert (errors, groups) == ([None] * 6, [f"g{n}" for n in range(6)])
+
+
+def test_one_name_added_by_several_savers_is_saved_once(tmp_path):
+    # Arrange
+    path = str(tmp_path / "x.zarr")
+    sio.save({"first": np.arange(3)}, path, verbose=False)
+    saved = []
+    # Act
+    for turn in range(8):
+        jobs = [
+            lambda n=n: sio.save(
+                {f"a{turn}": np.full(50_000, n)}, path, chunks=(5_000,), verbose=False
+            )
+            for n in range(6)
+        ]
+        errors = _save_at_once(jobs)
+        values = set(zarr.open_group(path, mode="r")[f"a{turn}"][...].tolist())
+        saved.append((errors.count(None), len(values)))
+    # Assert
+    assert saved == [(1, 1)] * 8
 
 
 # EOF

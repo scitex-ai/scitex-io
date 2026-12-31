@@ -411,15 +411,19 @@ def save(
         # ``mode="a"`` only adds rows.
         is_csv = spath_final.lower().endswith(".csv")
         module = getattr(handler, "__module__", None)
+        is_zarr = module == "scitex_io._save_modules._zarr"
+        store_type = kwargs.get("store_type", "auto")
+        is_zip = store_type == "zip" or (
+            store_type == "auto" and spath_final.lower().endswith(".zip")
+        )
         if (
             module == "scitex_io._save_modules._hdf5"
             or _writes_one_whole_file(handler, spath_final, kwargs)
             or (is_csv and str(kwargs.get("mode", "w")).startswith("a"))
+            or (is_zarr and is_zip)  # replaced when the new archive is whole
         ):
             earlier = nullcontext()
         else:
-            # A Zarr store in a ZIP file keeps its other groups.
-            is_zarr = module == "scitex_io._save_modules._zarr"
             adds = bool(kwargs.get("append"))  # such as entries to a .bib file
             in_place = is_csv or is_zarr or adds
             earlier = old_file_kept(spath_final, in_place=in_place)

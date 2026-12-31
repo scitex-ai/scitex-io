@@ -3,10 +3,12 @@
 # Timestamp: "2025-07-11 15:44:00 (ywatanabe)"
 # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_zarr.py
 # ----------------------------------------
+import json
 import os
 import shutil
 import uuid
 import zipfile
+from contextlib import contextmanager
 
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
@@ -112,24 +114,16 @@ def _save_zarr(
         else:
             store_type = "directory"
 
-    if store_type == "zip" and parts and os.path.isfile(spath):
-        _add_to_zip_store(
-            obj, spath, key, compressor=compressor, chunks=chunks, **kwargs
-        )
-        return
-
     if store_type == "zip" and not _building:  # the whole archive, or nothing
-        with new_beside(spath) as new_path:
-            _save_zarr(
-                obj,
-                new_path,
-                key=key,
-                compressor=compressor,
-                chunks=chunks,
-                store_type="zip",
-                _building=True,
-                **kwargs,
-            )
+        options = {"compressor": compressor, "chunks": chunks, **kwargs}
+        with _one_at_a_time(spath):
+            if parts and os.path.isfile(spath):
+                _add_to_zip_store(obj, spath, key, **options)
+                return
+            with new_beside(spath) as new_path:
+                _save_zarr(
+                    obj, new_path, key=key, store_type="zip", _building=True, **options
+                )
         return
 
     # Create appropriate store
@@ -143,7 +137,8 @@ def _save_zarr(
             os.remove(spath)
 
         # Open or create the store. One that cannot be opened is not replaced.
-        root = zarr.open(spath, mode="a")
+        with _one_at_a_time(spath):
+            root = zarr.open(spath, mode="a")
 
     # Handle compressor configuration — zarr v3 accepts a list of
     # zarr.codecs.* instances on `create_array(..., compressors=[...])`.
@@ -223,7 +218,8 @@ def _save_zarr(
             write_datasets(
                 zarr.open_group(room, mode="w", zarr_format=root.metadata.zarr_format)
             )
-            _move_into(room, spath)
+            with _one_at_a_time(spath):
+                _move_into(room, spath)
         finally:
             shutil.rmtree(room, ignore_errors=True)
     elif store_type == "zip":  # always a new file
@@ -231,8 +227,9 @@ def _save_zarr(
     else:
         # An earlier group of this name is replaced when the new one is complete.
         group = root
-        for part in parts[:-1]:
-            group = group[part] if part in group else group.create_group(part)
+        with _one_at_a_time(spath):
+            for part in parts[:-1]:
+                group = group[part] if part in group else group.create_group(part)
         with new_beside(os.path.join(spath, *parts)) as new_path:
             write_datasets(
                 zarr.open_group(
@@ -260,14 +257,51 @@ def _save_zarr(
 
 
 
+@contextmanager
+def _one_at_a_time(spath):
+    """Let one saver at a time change the store at ``spath``.
+
+    The folder is locked, so that no lock file stays. Where a folder cannot be
+    locked, as on some network drives, savers are not kept apart.
+    """
+    folder = os.path.dirname(os.path.realpath(spath))
+    try:
+        import fcntl
+
+        handle = os.open(folder, os.O_RDONLY)
+    except (ImportError, OSError):
+        yield
+        return
+    try:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        except OSError:
+            log.warning(f"{folder} cannot be locked; save to {spath} one by one.")
+        yield
+    finally:
+        os.close(handle)
+
+
 def _move_into(room, folder):
     """Move what stands in the group ``room`` into the group ``folder``."""
     for name in sorted(os.listdir(room)):
         new, path = os.path.join(room, name), os.path.join(folder, name)
         if not os.path.lexists(path):
             os.rename(new, path)
-        elif os.path.isdir(new):  # a group that both have
-            _move_into(new, path)
+        elif os.path.isdir(new):
+            if _is_array(new) or _is_array(path):  # another saver was faster
+                raise ContainsArrayError(folder, name)
+            _move_into(new, path)  # a group that both have
+
+
+def _is_array(folder):
+    if os.path.exists(os.path.join(folder, ".zarray")):  # format 2
+        return True
+    try:
+        with open(os.path.join(folder, "zarr.json")) as f:
+            return json.load(f).get("node_type") == "array"
+    except FileNotFoundError:
+        return False
 
 
 def _add_to_zip_store(obj, spath, key, **options):
