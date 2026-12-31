@@ -700,3 +700,6 @@ catboost_info/
 !scripts/**/*old*
 **/.old/
 **/__pycache__/
+
+# Pictures and fonts of the bundled documentation: without them the wheel's pages are incomplete.
+!src/scitex_io/_sphinx_html/**

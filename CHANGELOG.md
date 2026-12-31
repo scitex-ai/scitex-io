@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The bundled HTML documentation has its logo, icons and fonts.
+- The results in `examples/*_out` are those of the present example scripts.
+
 ## [0.16.3] — 2026-12-31
 
 Documentation and examples only; loading and saving are unchanged.

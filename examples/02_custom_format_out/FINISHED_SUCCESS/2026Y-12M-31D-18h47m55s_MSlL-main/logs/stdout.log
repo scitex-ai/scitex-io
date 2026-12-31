@@ -1,11 +1,11 @@
-[94m
+
 ========================================
-SciTeX v2.27.3 | 2026Y-05M-07D-12h00m07s_5Z5c (PID: 320193)
+SciTeX v2.31.0 | 2026Y-12M-31D-18h47m55s_MSlL (PID: 61549)
 
 ~/proj/scitex-io/examples/02_custom_format.py
 
 Arguments:
 ========================================
-[0m
-Formats: 35 save, 37 load
+
+Formats: 54 save, 68 load
 Custom .tsv3: [['1', '2', '3'], ['4', '5', '6']]

@@ -1,15 +1,14 @@
-[94m
+
 ========================================
-SciTeX v2.27.3 | 2026Y-05M-07D-12h00m26s_2xVm (PID: 326473)
+SciTeX v2.31.0 | 2026Y-12M-31D-18h48m29s_T4mc (PID: 62425)
 
 ~/proj/scitex-io/examples/05_metadata_embedding.py
 
 Arguments:
 ========================================
-[0m
+
 Metadata embedded into figure.png
 EXPERIMENT : exp_042
 MODEL      : resnet50
 ACCURACY   : 0.94
-
 Metadata also saved to ~/proj/scitex-io/examples/05_metadata_embedding_out/figure_metadata.json
