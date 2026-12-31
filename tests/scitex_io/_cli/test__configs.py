@@ -220,16 +220,28 @@ def test_missing_default_config_directory_remains_optional(runner, chdir_tmp):
     ],
 )
 @pytest.mark.parametrize("output", [[], ["--json"]])
-def test_invalid_config_reports_details_on_stderr(
-    runner, tmp_path, contents, details, output
-):
+def test_invalid_config_reports_details_on_stderr(tmp_path, contents, details, output):
     # Arrange
     (tmp_path / "settings.yaml").write_text(contents, encoding="utf-8")
 
     # Act
-    result = runner.invoke(load_configs_cmd, ["-d", str(tmp_path), *output])
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "scitex_io",
+            "load-configs",
+            "-d",
+            str(tmp_path),
+            *output,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
     reported = (
-        result.exit_code,
+        result.returncode,
         result.stdout,
         any(line.startswith("Error:") for line in result.stderr.splitlines()),
         all(detail in result.stderr for detail in details),
@@ -237,4 +249,4 @@ def test_invalid_config_reports_details_on_stderr(
     )
 
     # Assert
-    assert reported == (1, "", True, True, False), result.output
+    assert reported == (1, "", True, True, False), result.stderr
