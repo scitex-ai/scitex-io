@@ -24,6 +24,8 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 
 A save that fails leaves the earlier file as it was. For this the disk needs room for a second
 copy of the file; without it, the save stops.
+Rows added to a `.csv` with `mode="a"` are the exception: no copy is made, the earlier rows
+stay, but a failure can leave part of a new row at the end.
 
 ## Array
 
