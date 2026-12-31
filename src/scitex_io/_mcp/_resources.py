@@ -82,7 +82,6 @@ FORMATS = """\
 ### Spreadsheet
 - `.csv`  — pandas DataFrame or array-like (comma-separated)
 - `.xlsx` — Excel workbook (openpyxl)
-- `.xls`  — Excel workbook (legacy)
 
 ### NumPy
 - `.npy`  — Single NumPy array

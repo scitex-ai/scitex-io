@@ -22,6 +22,9 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 | `.feather` | DataFrame | DataFrame | Apache Arrow Feather v2 (requires pyarrow) |
 | `.db` / `.sqlite` | `scitex_db.SQLite3` | — | Requires scitex-db (`pip install 'scitex-io[db]'`) |
 
+A save that fails leaves the earlier file as it was. For this the disk needs room for a second
+copy of the file; without it, the save stops.
+
 ## Array
 
 | Extension | Load | Save | Notes |

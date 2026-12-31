@@ -16,6 +16,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `save(obj, "name.json")` in a script no longer deletes a file or link `name.json` of your own in
   the working folder. With `symlink_from_cwd=True`, a real file there stays, and a warning says that
   no link was made; up to now the link replaced it.
+- `.xls` is no longer listed as a format to save in. Saving it always failed (`No engine for
+  filetype`); the message now says to use `.xlsx`. Loading `.xls` is unchanged.
 - `ZipBundle` saves a bundle also when the system's temporary folder is on another disk. Up to now
   this stopped with `Invalid cross-device link`. `zip_directory` no longer removes the old archive
   before the new one is complete. A missing target folder is reported on opening, not after the work.
