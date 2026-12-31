@@ -3,6 +3,8 @@
 """CLI command for loading YAML configurations."""
 
 import json
+import sys
+from contextlib import nullcontext, redirect_stdout
 from pathlib import Path
 
 import click
@@ -53,11 +55,13 @@ def load_configs_cmd(config_dir, debug, as_json, verbose):
 
     from scitex_io import load_configs
 
-    result = load_configs(
-        IS_DEBUG=debug,
-        config_dir=config_dir,
-        verbose=verbose,
-    )
+    # Keep loader diagnostics visible while reserving stdout for JSON.
+    with redirect_stdout(sys.stderr) if as_json else nullcontext():
+        result = load_configs(
+            IS_DEBUG=debug,
+            config_dir=config_dir,
+            verbose=verbose,
+        )
 
     if as_json:
         click.echo(json.dumps(result.to_dict(), indent=2, default=str))

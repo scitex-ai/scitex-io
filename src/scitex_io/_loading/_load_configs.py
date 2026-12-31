@@ -154,9 +154,9 @@ def load_configs(
 
     Debug mode promotes any ``DEBUG_<KEY>`` sibling over its non-debug
     counterpart, so a single ``IS_DEBUG.yaml`` flips the whole project
-    between production and debug values. Equivalent triggers:
-    ``IS_DEBUG.yaml`` with ``IS_DEBUG: true``, the ``IS_DEBUG=True``
-    kwarg, or running under ``CI=True``.
+    between production and debug values. Explicit ``IS_DEBUG=True`` or
+    ``IS_DEBUG=False`` overrides both that file and the ``CI`` environment
+    variable.
 
     Parameters
     ----------
@@ -242,27 +242,20 @@ def load_configs(
     elif isinstance(config_dir, Path):
         config_dir = str(config_dir)
 
-    # Set debug mode. Wrap the IS_DEBUG.yaml read so a malformed
-    # IS_DEBUG.yaml surfaces as ConfigLoadError naming that file
-    # rather than poisoning every downstream load with a swallowed
-    # error.
-    debug_config_path = f"{config_dir}/IS_DEBUG.yaml"
-    try:
-        IS_DEBUG = (
-            IS_DEBUG
-            or os.getenv("CI") == "True"
-            or (
+    if IS_DEBUG is None:
+        debug_config_path = f"{config_dir}/IS_DEBUG.yaml"
+        try:
+            IS_DEBUG = os.getenv("CI") == "True" or (
                 os.path.exists(debug_config_path)
                 and _read_debug_flag(debug_config_path)
             )
-        )
-    except (ConfigLoadError, ValueError):
-        raise
-    except Exception as e:
-        raise ConfigLoadError(
-            f"load_configs failed reading IS_DEBUG flag from "
-            f"{debug_config_path!r}: {type(e).__name__}: {e}"
-        ) from e
+        except (ConfigLoadError, ValueError):
+            raise
+        except Exception as e:
+            raise ConfigLoadError(
+                f"load_configs failed reading IS_DEBUG flag from "
+                f"{debug_config_path!r}: {type(e).__name__}: {e}"
+            ) from e
 
     # Load and merge configs (namespaced by filename)
     CONFIGS = {}

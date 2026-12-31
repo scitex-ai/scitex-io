@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -22,6 +24,15 @@ def config_dir(tmp_path: Path) -> Path:
     (cfg / "PATH.yaml").write_text("DATA_DIR: ./data\n")
     (cfg / "PARAMS.yaml").write_text("ALPHA: 0.05\nBETA: 0.2\n")
     return cfg
+
+
+@pytest.fixture
+def debug_config_dir(config_dir):
+    (config_dir / "IS_DEBUG.yaml").write_text("IS_DEBUG: true\n", encoding="utf-8")
+    (config_dir / "MODEL.yaml").write_text(
+        "SIZE: 100\nDEBUG_SIZE: 5\n", encoding="utf-8"
+    )
+    return config_dir
 
 
 class TestLoadConfigs:
@@ -114,6 +125,37 @@ class TestLoadConfigs:
         res = runner.invoke(load_configs_cmd, ["-d", str(config_dir), "--no-debug"])
         # Assert
         assert res.exit_code == 0, res.output
+
+    @pytest.mark.parametrize("ci", ["False", "True"])
+    def test_no_debug_keeps_production_value(self, runner, debug_config_dir, ci):
+        # Arrange
+        args = ["-d", str(debug_config_dir), "--no-debug", "--json"]
+        # Act
+        res = runner.invoke(load_configs_cmd, args, env={"CI": ci})
+        # Assert
+        assert json.loads(res.output)["MODEL"]["SIZE"] == 100
+
+    @pytest.fixture
+    def verbose_debug_json(self, debug_config_dir):
+        command = [sys.executable, "-B", "-m", "scitex_io", "load-configs"]
+        command.extend(["-d", str(debug_config_dir), "--debug", "--json", "--verbose"])
+        return subprocess.run(
+            command, capture_output=True, text=True, check=True, timeout=20
+        )
+
+    def test_verbose_debug_stdout_contains_only_json(self, verbose_debug_json):
+        # Arrange
+        stdout = verbose_debug_json.stdout
+        # Act
+        payload = json.loads(stdout)
+        # Assert
+        assert payload["MODEL"]["SIZE"] == 5
+
+    def test_verbose_debug_reports_promotions_on_stderr(self, verbose_debug_json):
+        # Arrange
+        # Act
+        # Assert
+        assert "DEBUG_SIZE -> SIZE" in verbose_debug_json.stderr
 
     def test_missing_dir_does_not_crash(self, runner, tmp_path):
         # Arrange
