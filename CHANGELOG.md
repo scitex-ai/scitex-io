@@ -7,6 +7,34 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.2] — 2026-12-31
+
+### Changed
+
+- `load_configs(IS_DEBUG=False)` and `scitex-io load-configs --no-debug` now turn debug
+  mode off even if `IS_DEBUG.yaml` says `true` or the environment has `CI=True`.
+  Earlier versions ignored the `False` and used the `DEBUG_` values.
+  **Who has to look at old results:** anyone who passed `False` with either of them set.
+- `scitex-io load-configs -d DIR` reports an error if the directory does not exist.
+- `scitex-io mcp doctor` checks that the server can be imported and exits with status 1
+  if a check fails. Its messages no longer repeat raw settings values.
+- `scitex-io mcp start` says that it serves over standard input/output. `--host` and
+  `--port` never had an effect; they are still accepted, with a warning.
+- `markdown`, `html2text` and `GitPython` are installed with the package.
+
+### Fixed
+
+- Loading Markdown and `scitex_io.path.find_the_git_root_dir` work after a plain
+  `pip install scitex-io`. The libraries they need were not declared.
+- `scitex-io load-configs --json` prints only JSON on standard output, and errors in the
+  YAML files appear as a short message instead of a traceback.
+- `scitex-io docs list` and `docs get` show the documentation bundled with the package.
+- `scitex-io list-python-apis` lists the public names only, with `*`, `**` and `/` in the
+  signatures and no color codes in the JSON.
+- `scitex-io mcp install` shows a client configuration that starts the installed command.
+- The MCP tool `io_save` returns the path where the file was written, not the requested one.
+- The bundled guide to `glob` has examples that run as written.
+
 ## [0.16.1] — 2026-12-31
 
 ### Changed
