@@ -24,7 +24,7 @@ arr  = io.load("/tmp/data.npy")
 ```
 
 ## Supported Save Formats
-- **Spreadsheet**: .csv, .xlsx, .xls
+- **Spreadsheet**: .csv, .xlsx
 - **NumPy**: .npy, .npz
 - **Pickle**: .pkl, .pickle, .pkl.gz
 - **Binary/ML**: .joblib, .pth, .pt, .mat, .cbm
