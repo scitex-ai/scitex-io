@@ -25,6 +25,8 @@ To get a normal ``.h5`` file again:
            for name in old:
                old.copy(name, new)
 
+All names, values, attributes and nested groups come back. Links inside the file can become full copies, and HDF5 object references are not kept; scitex-io writes neither. What you were adding when the error came is not in the file.
+
 Also:
 
 .. list-table::
@@ -75,16 +77,24 @@ Lost when a save failed
 
 0.16.3 mended the first row of each table; everything else remained and is mended in 0.16.4.
 
-What 0.16.4 still leaves
+Mended in 0.16.5
+----------------
+
+- Several threads or programs adding groups to one ``.zarr`` ZIP file at once lost groups, without an error. They now wait for each other.
+- Several saving the same file at once could leave a mix of two saves. Files with one part, such as ``.json``, ``.csv`` and ``.npy``, are now replaced in one step.
+- A failed save into a ``.zarr`` store could leave a half-written new array. Now nothing is added before all is written.
+
+What 0.16.5 still leaves
 ------------------------
 
-- ``.zarr`` saved without ``key=``: after a failure a half-written new array can stay. Earlier arrays are kept.
+- Pictures, bundles, ``.mp4``, adding to a ``.csv`` or ``.bib`` file, and savers you registered yourself: with several savers at once, a reader can find half a file or none.
+- ``.zarr``: a save waits while another program has locked the folder of the store; after 10 seconds the log says so. Folders that cannot be locked, as on some network drives: savers are not kept apart.
+- ``.zarr`` stopped while new arrays are moved in: some of them are there, each of them whole.
 - ``bundle.unpack`` into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.
 - CSV with ``mode="a"``: after a failure the last row can be cut short. Earlier rows are kept.
 - ``.h5`` on a full disk: h5py can crash Python itself. The earlier file is kept.
 - No earlier file: after a failure half a new file can stay.
-- Several threads or programs saving the same file at once can leave a file mixed from two saves (seen with ``.json``).
 - ``.PKL.GZ`` in capital letters is refused with an error. The earlier file is kept.
-- Program killed: the earlier file can stand in the same folder under a hidden name (``.<random>.old``).
+- Program killed: the earlier file can stand in the same folder under a hidden name (``.<random>.old``), and an unfinished new one in a hidden folder.
 
 Not tried: ``.mp4``, ``.cbm``, Plotly figures, bundles changed inside their folder, LaTeX table export, network drives, disks without hard links, h5py other than 3.16.
