@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_tables/_latex/_export.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_tables/_latex/_export.py
 
 """Main LaTeX export orchestration for FTS bundles."""
 

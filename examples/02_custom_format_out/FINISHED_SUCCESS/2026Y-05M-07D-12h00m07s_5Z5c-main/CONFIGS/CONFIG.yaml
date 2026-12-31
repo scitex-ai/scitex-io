@@ -1,10 +1,10 @@
 ID: 2026Y-05M-07D-12h00m07s_5Z5c
 PID: 320193
 START_DATETIME: 2026-05-07 12:00:07.557899
-FILE: /home/ywatanabe/proj/scitex-io/examples/02_custom_format.py
-SDIR_OUT: /home/ywatanabe/proj/scitex-io/examples/02_custom_format_out
+FILE: ~/proj/scitex-io/examples/02_custom_format.py
+SDIR_OUT: ~/proj/scitex-io/examples/02_custom_format_out
 SDIR_RUN: 
-    /home/ywatanabe/proj/scitex-io/examples/02_custom_format_out/RUNNING/2026Y-05M-07D-12h00m07s_5Z5c-main
+    ~/proj/scitex-io/examples/02_custom_format_out/RUNNING/2026Y-05M-07D-12h00m07s_5Z5c-main
 ARGS: {}
 EXIT_STATUS: 0
 END_DATETIME: 2026-05-07 12:00:12.809894

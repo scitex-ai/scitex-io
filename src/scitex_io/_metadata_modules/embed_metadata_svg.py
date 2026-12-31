@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/embed_metadata_svg.py
+# File: ~/proj/scitex-code/src/scitex/io/_metadata_modules/embed_metadata_svg.py
 
 """SVG metadata embedding using <metadata> element."""
 

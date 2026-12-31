@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata/_utils.py
+# File: ~/proj/scitex-code/src/scitex/io/_metadata/_utils.py
 
 """Shared utilities for metadata handling."""
 

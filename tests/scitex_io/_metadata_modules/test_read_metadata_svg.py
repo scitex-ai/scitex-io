@@ -111,11 +111,11 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
-# # File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
+# # File: ~/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
 #
 # """SVG metadata reading from <metadata> element."""
 #
@@ -159,5 +159,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
 # --------------------------------------------------------------------------------

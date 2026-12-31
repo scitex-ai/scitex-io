@@ -3,7 +3,7 @@
 # Time-stamp: "2024-11-25 00:31:08 (ywatanabe)"
 # File: ./scitex_repo/src/scitex/io/_glob.py
 
-THIS_FILE = "/home/ywatanabe/proj/scitex_repo/src/scitex/io/_glob.py"
+THIS_FILE = __file__
 
 import re as _re
 from glob import glob as _glob

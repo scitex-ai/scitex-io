@@ -18,12 +18,12 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_load_modules/_ZarrExplorer.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_load_modules/_ZarrExplorer.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-07-11 15:45:49 (ywatanabe)"
-# # File: /ssh:sp:/home/ywatanabe/proj/scitex_repo/src/scitex/io/_ZarrExplorer.py
+# # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_ZarrExplorer.py
 # # ----------------------------------------
 # import os
 #
@@ -136,7 +136,7 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_load_modules/_ZarrExplorer.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_load_modules/_ZarrExplorer.py
 # --------------------------------------------------------------------------------
 
 

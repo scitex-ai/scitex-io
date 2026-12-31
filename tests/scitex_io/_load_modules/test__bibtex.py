@@ -121,7 +121,7 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_load_modules/_bibtex.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_load_modules/_bibtex.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
@@ -331,5 +331,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_load_modules/_bibtex.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_load_modules/_bibtex.py
 # --------------------------------------------------------------------------------

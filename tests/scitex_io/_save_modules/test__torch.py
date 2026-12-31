@@ -43,7 +43,7 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_torch.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_torch.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # Timestamp: "2025-05-16 12:25:14 (ywatanabe)"
@@ -82,7 +82,7 @@ if __name__ == "__main__":
 #     torch.save(obj, spath, **kwargs)
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_torch.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_torch.py
 # --------------------------------------------------------------------------------
 
 

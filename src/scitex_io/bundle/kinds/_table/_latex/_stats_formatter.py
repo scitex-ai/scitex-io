@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_tables/_latex/_stats_formatter.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_tables/_latex/_stats_formatter.py
 
 """Format statistical results for LaTeX output."""
 

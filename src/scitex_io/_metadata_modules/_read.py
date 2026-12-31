@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/_read.py
+# File: ~/proj/scitex-code/src/scitex/io/_metadata_modules/_read.py
 
 """Main read_metadata dispatcher."""
 

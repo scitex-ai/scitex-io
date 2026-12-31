@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_fig/_utils/_plot_layout.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_fig/_utils/_plot_layout.py
 
 """Blueprint-style visualization for FTS layout and coordinate system.
 

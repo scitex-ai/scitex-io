@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_fig/_utils/_calc_bounds.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_fig/_utils/_calc_bounds.py
 
 """Bounding box calculation utilities for FTS elements."""
 

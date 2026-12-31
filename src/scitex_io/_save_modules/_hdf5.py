@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-14 05:28:34 (ywatanabe)"
-# File: /ssh:sp:/home/ywatanabe/proj/scitex_repo/src/scitex/io/_save_modules/_hdf5.py
+# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_hdf5.py
 # ----------------------------------------
 import os
 __FILE__ = __file__

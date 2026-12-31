@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/bundle/_Bundle.py
+# File: ~/proj/scitex-code/src/scitex/io/bundle/_Bundle.py
 
 """Bundle Class - Main entry point for scitex bundles.
 

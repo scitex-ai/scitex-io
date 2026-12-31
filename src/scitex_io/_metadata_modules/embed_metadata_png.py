@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata/embed_metadata_png.py
+# File: ~/proj/scitex-code/src/scitex/io/_metadata/embed_metadata_png.py
 
 """PNG metadata embedding using tEXt chunks."""
 

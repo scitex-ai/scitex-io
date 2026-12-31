@@ -18,11 +18,11 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/_utils.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_metadata_modules/_utils.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
-# # File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata/_utils.py
+# # File: ~/proj/scitex-code/src/scitex/io/_metadata/_utils.py
 #
 # """Shared utilities for metadata handling."""
 #
@@ -101,5 +101,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/_utils.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_metadata_modules/_utils.py
 # --------------------------------------------------------------------------------

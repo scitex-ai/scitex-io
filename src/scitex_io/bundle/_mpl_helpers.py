@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2026-01-07
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/bundle/_mpl_helpers.py
+# File: ~/proj/scitex-code/src/scitex/io/bundle/_mpl_helpers.py
 
 """Matplotlib helper functions for bundle creation."""
 

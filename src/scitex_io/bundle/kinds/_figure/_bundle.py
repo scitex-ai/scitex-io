@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2025-12-14 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fig/io/_bundle.py
+# File: ~/proj/scitex-code/src/scitex/fig/io/_bundle.py
 
 """
 SciTeX Figure Bundle I/O - Figure-specific bundle operations.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_fig/_utils/_get_template.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_fig/_utils/_get_template.py
 
 """Figure template getter functions for publications."""
 
