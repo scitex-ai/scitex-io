@@ -70,7 +70,7 @@ rule and the empirical verification table.
 * [04_cli-reference](04_cli-reference.md) — every CLI subcommand
 
 ### Core workflow
-* [10_save-and-load](10_save-and-load.md) — Core save/load API, registry, custom formats
+* [10_save-and-load](10_save-and-load.md) — Core save/load API
 * [11_centralized-config](11_centralized-config.md) — `load_configs()` and DotDict
 * [12_metadata-embedding](12_metadata-embedding.md) — Provenance in PNG/JPEG/SVG/PDF
 * [13_cache](13_cache.md) — cache(), reload, flush; load has no cache
@@ -78,6 +78,7 @@ rule and the empirical verification table.
 * [15_supported-formats](15_supported-formats.md) — All 30+ format tables
 * [16_path-resolution](16_path-resolution.md) — Auto save-path, scitex.path utilities
 * [17_provenance-hooks](17_provenance-hooks.md) — Post-save/load observer hooks, `observer_failures()`, strict provenance mode
+* [18_custom-formats](18_custom-formats.md) — Registry, savers and loaders for your own extensions
 
 ### Standards
 * [21_linting-rules](21_linting-rules.md) — STX-IO001..019 + STX-PA001..005 lint rules
