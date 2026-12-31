@@ -127,7 +127,7 @@ Format Table
      - Yes
      - bibtexparser
    * - **SQLite**
-     - ``.db``
+     - ``.db``, ``.sqlite``
      - No
      - Yes
      - scitex-db (``pip install 'scitex-io[db]'``)

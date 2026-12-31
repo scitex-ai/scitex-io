@@ -298,6 +298,85 @@ def test_load_json_large_preserves_nested_array_length(large_json_loaded):
     assert result == 100
 
 
+@pytest.mark.parametrize(
+    ("literal", "message"),
+    [
+        ("1e309", "too large"),
+        ("-1e309", "too large"),
+        ("1e-400", "too small"),
+        ("-1e-400", "too small"),
+    ],
+)
+def test_load_json_rejects_out_of_range_float(tmp_path, literal, message):
+    # Arrange
+    from scitex_io import load
+
+    path = tmp_path / "number.json"
+    path.write_text('{"value": ' + literal + "}", encoding="utf-8")
+    # Act
+    error = pytest.raises(ValueError, match=rf"number\.json:.*{message}")
+    # Assert
+    with error:
+        load(path)
+
+
+@pytest.fixture
+def float_literals_json(tmp_path):
+    path = tmp_path / "number.json"
+    path.write_text(
+        "[1.7976931348623157e308, 5e-324, -0e-900, 0e900, NaN, Infinity, -Infinity]",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_load_json_preserves_finite_float_boundaries(float_literals_json):
+    # Arrange
+    from scitex_io import load
+
+    # Act
+    values = load(float_literals_json)
+    # Assert
+    assert values[:2] == [1.7976931348623157e308, 5e-324]
+
+
+def test_load_json_preserves_signed_zero_with_extreme_exponents(float_literals_json):
+    # Arrange
+    from math import copysign
+
+    from scitex_io import load
+
+    # Act
+    values = load(float_literals_json)
+    # Assert
+    assert [(value, copysign(1.0, value)) for value in values[2:4]] == [
+        (0.0, -1.0),
+        (0.0, 1.0),
+    ]
+
+
+def test_load_json_preserves_nan_literal(float_literals_json):
+    # Arrange
+    from math import isnan
+
+    from scitex_io import load
+
+    # Act
+    values = load(float_literals_json)
+    # Assert
+    assert isnan(values[4])
+
+
+def test_load_json_preserves_infinity_literals(float_literals_json):
+    # Arrange
+    from scitex_io import load
+
+    # Act
+    values = load(float_literals_json)
+    # Assert
+    assert values[5:] == [float("inf"), float("-inf")]
+
+
 if __name__ == "__main__":
     import os
 

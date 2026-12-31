@@ -134,7 +134,7 @@ def _import_scitex_db():
 
 
 def _register_scitex_db(importer=_import_scitex_db) -> bool:
-    """Register the ``.db`` loader if scitex-db is installed.
+    """Register the ``.db`` and ``.sqlite`` loaders if scitex-db is installed.
 
     DB loading is delegated to scitex-db's ``SQLite3`` wrapper — the
     full class with mixins (``get_rows``, ``load_array``,
@@ -157,9 +157,8 @@ def _register_scitex_db(importer=_import_scitex_db) -> bool:
     Returns
     -------
     bool
-        ``True`` when the ``.db`` handler was registered, ``False``
-        when scitex-db is absent (graceful no-op — the registry stays
-        empty for ``.db`` so the standard "no handler" error fires).
+        ``True`` when the SQLite handlers were registered, ``False``
+        when scitex-db is absent and the registry is left unchanged.
     """
     scitex_db = importer()
     if scitex_db is None:
@@ -174,6 +173,7 @@ def _register_scitex_db(importer=_import_scitex_db) -> bool:
         return scitex_db.SQLite3(path, **kwargs)
 
     register_loader(".db", _load_db, builtin=True)
+    register_loader(".sqlite", _load_db, builtin=True)
     return True
 
 

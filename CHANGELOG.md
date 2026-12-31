@@ -7,6 +7,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.1] — 2026-12-31
+
+### Changed
+
+- Loading JSON now raises `ValueError` for numeric literals that overflow to infinity
+  (for example, `1e309`) or for nonzero literals that underflow to zero (for example,
+  `1e-400`). Earlier versions silently returned infinity or zero in these cases.
+  The error includes the source path.
+
+### Fixed
+
+- YAML loading with `lower=True` reports collisions between keys that lowercase to
+  the same spelling. It preserves non-string keys and accepts empty documents,
+  scalars, and sequences.
+- SQLite files ending in `.sqlite` use the same optional `scitex-db` provider as
+  `.db` files.
+
 ## [0.16.0] — 2026-12-25
 
 ### Changed

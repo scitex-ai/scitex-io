@@ -20,7 +20,7 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 | `.xlsb` | DataFrame | — | Binary Excel |
 | `.parquet` | DataFrame | DataFrame | Apache Parquet (requires pyarrow / fastparquet) |
 | `.feather` | DataFrame | DataFrame | Apache Arrow Feather v2 (requires pyarrow) |
-| `.db` | `scitex_db.SQLite3` | — | Requires scitex-db (`pip install 'scitex-io[db]'`) |
+| `.db` / `.sqlite` | `scitex_db.SQLite3` | — | Requires scitex-db (`pip install 'scitex-io[db]'`) |
 
 ## Array
 
