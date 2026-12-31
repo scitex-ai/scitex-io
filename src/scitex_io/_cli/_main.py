@@ -12,6 +12,7 @@ from .. import __version__
 from ._apis import list_python_apis
 from ._configs import configs_deprecated, load_configs_cmd
 from ._docs import docs_group
+from ._help import print_help_recursive
 from ._info import info_deprecated, show_info
 from ._mcp import mcp
 from ._reading_changes import list_reading_changes_cmd
@@ -23,7 +24,7 @@ CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
 COMMAND_CATEGORIES = [
     ("Core I/O", ["show-info", "load-configs", "list-reading-changes"]),
     ("Integration", ["mcp", "list-python-apis"]),
-    ("Utility", ["version", "shell-completion"]),
+    ("Utility", ["install-shell-completion", "print-shell-completion"]),
 ]
 
 
@@ -63,36 +64,6 @@ class CategorizedGroup(click.Group):
                 formatter.write_dl(uncategorized)
 
 
-def _print_help_recursive(ctx):
-    """Print help for all commands recursively."""
-    click.secho("━━━ scitex-io ━━━", fg="cyan", bold=True)
-    click.echo(main.get_help(ctx))
-
-    for name in sorted(main.list_commands(ctx) or []):
-        cmd = main.get_command(ctx, name)
-        if cmd is None:
-            continue
-        click.echo()
-        click.secho(f"━━━ scitex-io {name} ━━━", fg="cyan", bold=True)
-        with click.Context(cmd, info_name=name, parent=ctx) as sub_ctx:
-            click.echo(cmd.get_help(sub_ctx))
-            if isinstance(cmd, click.Group):
-                for sub_name in sorted(cmd.list_commands(sub_ctx) or []):
-                    sub_cmd = cmd.get_command(sub_ctx, sub_name)
-                    if sub_cmd is None:
-                        continue
-                    click.echo()
-                    click.secho(
-                        f"━━━ scitex-io {name} {sub_name} ━━━",
-                        fg="cyan",
-                        bold=True,
-                    )
-                    with click.Context(
-                        sub_cmd, info_name=sub_name, parent=sub_ctx
-                    ) as sub2_ctx:
-                        click.echo(sub_cmd.get_help(sub2_ctx))
-
-
 def _json_defaults(group, ctx):
     """``default_map`` that turns ``--json`` on for every command below ``group``."""
     defaults = {}
@@ -129,7 +100,7 @@ def main(ctx, help_recursive, as_json):
     if as_json:
         ctx.default_map = _json_defaults(ctx.command, ctx)
     if help_recursive:
-        _print_help_recursive(ctx)
+        print_help_recursive(ctx)
         ctx.exit(0)
     elif ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())

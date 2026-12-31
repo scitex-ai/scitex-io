@@ -1,6 +1,7 @@
 """Tests for scitex_io._cli._configs: load-configs and deprecated configs."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -140,3 +141,29 @@ class TestConfigsDeprecated:
         # Act
         # Assert
         assert "load-configs" in deprecated_res.output
+
+
+@pytest.mark.parametrize("invalid", ["missing", "file", "device"])
+def test_explicit_config_directory_must_be_a_directory(runner, tmp_path, invalid):
+    # Arrange
+    path = Path(os.devnull) if invalid == "device" else tmp_path / invalid
+    if invalid == "file":
+        path.write_text("VALUE: 1\n", encoding="utf-8")
+    # Act
+    result = runner.invoke(load_configs_cmd, ["--config-dir", str(path), "--json"])
+    # Assert
+    assert (
+        result.exit_code,
+        "Invalid value for '-d' / '--config-dir'" in result.output,
+    ) == (
+        2,
+        True,
+    )
+
+
+def test_missing_default_config_directory_remains_optional(runner, chdir_tmp):
+    # Arrange
+    # Act
+    result = runner.invoke(load_configs_cmd, ["--json"])
+    # Assert
+    assert (result.exit_code, json.loads(result.output)) == (0, {})

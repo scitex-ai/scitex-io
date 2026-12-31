@@ -4,6 +4,8 @@
 
 import click
 
+from ._help import print_help_recursive
+
 
 @click.group(invoke_without_command=True)
 @click.option("--help-recursive", is_flag=True, help="Show help for all subcommands")
@@ -11,28 +13,10 @@ import click
 def mcp(ctx, help_recursive):
     """MCP (Model Context Protocol) server commands."""
     if help_recursive:
-        _print_help_recursive(ctx)
+        print_help_recursive(ctx)
         ctx.exit(0)
     elif ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
-
-
-def _print_help_recursive(ctx):
-    """Print help for mcp and all its subcommands."""
-    fake_parent = click.Context(click.Group(), info_name="scitex-io")
-    parent_ctx = click.Context(mcp, info_name="mcp", parent=fake_parent)
-
-    click.secho("━━━ scitex-io mcp ━━━", fg="cyan", bold=True)
-    click.echo(mcp.get_help(parent_ctx))
-
-    for name in sorted(mcp.list_commands(ctx) or []):
-        cmd = mcp.get_command(ctx, name)
-        if cmd is None:
-            continue
-        click.echo()
-        click.secho(f"━━━ scitex-io mcp {name} ━━━", fg="cyan", bold=True)
-        with click.Context(cmd, info_name=name, parent=parent_ctx) as sub_ctx:
-            click.echo(cmd.get_help(sub_ctx))
 
 
 @mcp.command("start")
