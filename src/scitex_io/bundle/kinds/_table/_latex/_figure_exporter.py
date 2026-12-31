@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_tables/_latex/_figure_exporter.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_tables/_latex/_figure_exporter.py
 
 """Export FTS figures to LaTeX using includegraphics."""
 

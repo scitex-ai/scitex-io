@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fts/_bundle/_extractors/_extract_bar.py
+# File: ~/proj/scitex-code/src/scitex/fts/_bundle/_extractors/_extract_bar.py
 
 """Bar chart data and encoding extraction."""
 

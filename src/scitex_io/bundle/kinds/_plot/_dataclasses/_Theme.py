@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-21
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fts/_fig/_dataclasses/_Theme.py
+# File: ~/proj/scitex-code/src/scitex/fts/_fig/_dataclasses/_Theme.py
 
 """Theme - Visual aesthetics for FTS bundles."""
 

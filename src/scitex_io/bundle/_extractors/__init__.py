@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fts/_bundle/_extractors/__init__.py
+# File: ~/proj/scitex-code/src/scitex/fts/_bundle/_extractors/__init__.py
 
 """Plot type extractors for FTS bundle creation.
 

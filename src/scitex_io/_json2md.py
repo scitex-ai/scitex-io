@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-10-30 09:08:07 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_json2md.py
+# File: ~/proj/scitex-code/src/scitex/io/_json2md.py
 # ----------------------------------------
 from __future__ import annotations
 import os

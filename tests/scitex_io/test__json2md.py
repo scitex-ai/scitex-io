@@ -1136,12 +1136,12 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_json2md.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_json2md.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-10-30 09:08:07 (ywatanabe)"
-# # File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_json2md.py
+# # File: ~/proj/scitex-code/src/scitex/io/_json2md.py
 # # ----------------------------------------
 # from __future__ import annotations
 # import os
@@ -1258,5 +1258,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_json2md.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_json2md.py
 # --------------------------------------------------------------------------------

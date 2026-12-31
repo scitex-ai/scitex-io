@@ -19,7 +19,7 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_joblib.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_joblib.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
@@ -48,7 +48,7 @@ if __name__ == "__main__":
 #         joblib.dump(obj, s, compress=3)
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_joblib.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_joblib.py
 # --------------------------------------------------------------------------------
 
 

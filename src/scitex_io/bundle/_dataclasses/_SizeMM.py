@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_dataclasses/SizeMM.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_dataclasses/SizeMM.py
 
 """SizeMM - Physical size in millimeters."""
 

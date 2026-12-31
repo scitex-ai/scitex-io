@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-21
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fts/_kinds/_plot/__init__.py
+# File: ~/proj/scitex-code/src/scitex/fts/_kinds/_plot/__init__.py
 
 """Plot kind - Data visualization with encoding.
 

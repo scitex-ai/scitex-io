@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
+# File: ~/proj/scitex-code/src/scitex/io/_metadata_modules/read_metadata_svg.py
 
 """SVG metadata reading from <metadata> element."""
 

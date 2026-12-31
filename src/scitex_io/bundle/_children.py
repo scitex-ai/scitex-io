@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2026-01-07
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/bundle/_children.py
+# File: ~/proj/scitex-code/src/scitex/io/bundle/_children.py
 
 """Child embedding for composite bundles.
 

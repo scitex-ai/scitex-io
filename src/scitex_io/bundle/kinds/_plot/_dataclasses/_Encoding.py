@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_dataclasses/Encoding.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_dataclasses/Encoding.py
 
 """Encoding - Complete encoding specification for a bundle."""
 

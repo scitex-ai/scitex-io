@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-21
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/bundle/_dataclasses/_Spec.py
+# File: ~/proj/scitex-code/src/scitex/io/bundle/_dataclasses/_Spec.py
 
 """Spec - Core bundle specification model with kind-based constraints."""
 

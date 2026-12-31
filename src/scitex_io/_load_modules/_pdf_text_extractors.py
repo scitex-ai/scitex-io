@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-10-06 10:27:52 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-io/src/scitex_io/_load_modules/_pdf_text_extractors.py
+# File: ~/proj/scitex-io/src/scitex_io/_load_modules/_pdf_text_extractors.py
 # ----------------------------------------
 from __future__ import annotations
 

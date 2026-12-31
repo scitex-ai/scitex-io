@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-10-29 07:21:17 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-io/src/scitex_io/_save.py
+# File: ~/proj/scitex-io/src/scitex_io/_save.py
 # ----------------------------------------
 from __future__ import annotations
 
