@@ -48,9 +48,23 @@ def _write_back(aside: str, path: str) -> None:
     os.unlink(aside)
 
 
+def _put_back(aside: str, path: str) -> None:
+    """Let the earlier file stand at ``path`` again; the block wrote nothing.
+
+    Another thread may be writing there by now. A link never replaces its file.
+    """
+    logger.warning(f"Nothing was written to {path}; the earlier file stays.")
+    try:
+        os.link(aside, path)
+    except FileExistsError:
+        pass
+    except OSError:  # no hard links on this disk
+        shutil.copy2(aside, path)
+
+
 @contextmanager
 def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
-    """Give the earlier file ``path`` back if the block fails.
+    """Give the earlier file ``path`` back if the block fails or writes nothing.
 
     The block finds no file at ``path``; with ``in_place`` it finds the earlier
     one and may write into it. Until the block ends, the earlier file stands in
@@ -89,6 +103,8 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
                 os.replace(aside, path)
         raise
     if aside is not None:
+        if not os.path.lexists(path):
+            _put_back(aside, path)
         os.unlink(aside)
 
 

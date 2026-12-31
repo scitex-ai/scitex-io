@@ -665,7 +665,7 @@ def test_papers_added_to_a_bib_file_keep_the_earlier_ones(tmp_path, kind):
     assert ("{one," in text, "{two," in text) == (True, True)
 
 
-def test_saver_that_writes_nothing_is_an_error(tmp_path):
+def test_saver_that_writes_nothing_leaves_the_earlier_file(tmp_path):
     # Arrange
     path = tmp_path / "x.writesnothing"
     path.write_text("mine")
@@ -673,4 +673,4 @@ def test_saver_that_writes_nothing_is_an_error(tmp_path):
     # Act
     error = _error(sio.save, 1, str(path), verbose=False)
     # Assert
-    assert (error, path.read_text()) == (OSError, "mine")
+    assert (error, path.read_text()) == (None, "mine")

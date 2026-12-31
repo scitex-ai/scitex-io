@@ -25,12 +25,13 @@ These lost data although the disk was fine (all others: page "Earlier data and f
 - Adding entries to a `.bib` file with `append=True` removed the earlier entries, without an error.
   **Affected: 0.2.12 to 0.16.3**, with a `Paper` or `PaperCollection` from 0.1.0.
 - Endings with capital letters: a picture (`.PNG`, `.JPG`, ...) was not written, without an error,
-  and an earlier file of that name was removed; `a.NPY` became `a.NPY.npy`; `.XLSX` was refused.
+  and an earlier file of that name was removed, as was an earlier `a.NPY`: the new one became
+  `a.NPY.npy`. `.XLSX` was refused.
   All are written now. **Affected: 0.2.12 to 0.16.3.**
 - Rows added to a `.CSV` file with `mode="a"` removed the earlier rows, without an error.
   **Affected: 0.1.0 to 0.16.3**, with `.csv` in small letters 0.1.0 to 0.8.0.
 - What was saved with an ending in capital letters can be loaded, too.
-- A saver that writes nothing is an error, and the earlier file stays.
+- If a saver writes nothing, the earlier file stays, with a warning.
 - Adding to an `.h5` file with `key=` left a file that h5py cannot open, if an array had about
   2000 values or more. The file is now copied, and the complete copy takes its place: the disk
   holds it twice for a moment. **Affected: 0.12.0 to 0.16.3** (tried with h5py 3.16, HDF5 2.0).

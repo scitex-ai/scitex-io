@@ -11,7 +11,7 @@ Lost although the disk was fine
 1. **.bib saved with append=True** (0.2.12 to 0.16.3; with a ``Paper`` or ``PaperCollection`` of scitex-scholar from 0.1.0). The earlier entries were removed every time, without an error; only the entries added last are in the file. Please look for the earlier ones in a backup or in the git history of that ``.bib`` file.
 2. **.h5 saved with key= into a file that exists** (0.12.0 to 0.16.3, from about 2000 values in one array). The save raised an error, and h5py cannot open the file any more. **Do not throw it away: the earlier data is still in it.** ``scitex_io.load("file.h5")`` reads it as it is.
 3. **.csv saved with mode="a"** (0.1.0 to 0.8.0; with the ending ``.CSV`` to 0.16.3). The earlier rows were removed, without an error. Please look for them in a backup.
-4. **Endings with capital letters** (0.2.12 to 0.16.3). A picture saved as ``.PNG``, ``.JPG``, ``.PDF`` and so on was not written, without an error, and an earlier file of that name was removed. An array saved as ``a.NPY`` or ``a.NPZ`` stands in ``a.NPY.npy`` or ``a.NPZ.npz``.
+4. **Endings with capital letters** (0.2.12 to 0.16.3). A picture saved as ``.PNG``, ``.JPG``, ``.PDF`` and so on was not written, without an error, and an earlier file of that name was removed. With ``a.NPY`` or ``a.NPZ`` an earlier file was removed, too; the new array stands in ``a.NPY.npy`` or ``a.NPZ.npz``.
 
 To get a normal ``.h5`` file again:
 

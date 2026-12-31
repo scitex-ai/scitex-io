@@ -434,9 +434,6 @@ def save(
                     no_csv=no_csv,
                     **kwargs,
                 )
-                if not _os.path.lexists(spath_final):
-                    # Raised in here, so that the earlier file comes back.
-                    raise OSError(f"Nothing was written to {spath_final}")
 
             # The file is written: a link that cannot be made does not undo it.
             _symlink(
