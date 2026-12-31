@@ -10,12 +10,12 @@ tags: [scitex-io-installation]
 ## pip install
 
 ```bash
-pip install scitex-io                  # core: 30+ formats, save/load, registry
-pip install 'scitex-io[mcp]'           # adds the MCP server (`scitex-io mcp start`)
-pip install 'scitex-io[all]'           # everything
+python -m pip install scitex-io         # core formats and registry
+python -m pip install 'scitex-io[mcp]'  # MCP server
+python -m pip install 'scitex-io[all]'  # optional, development, and documentation dependencies
 ```
 
-Requires Python >= 3.9.
+Requires Python 3.11 or later.
 
 ## Standalone vs umbrella
 
@@ -26,11 +26,11 @@ is reachable via two import paths:
 ```python
 # Standalone — pip install scitex-io
 import scitex_io
-scitex_io.save(df, "results.csv")
+scitex_io.save({"result": 1}, "results.json")
 
 # Umbrella — pip install scitex
 import scitex
-scitex.io.save(df, "results.csv")
+scitex.io.save({"result": 1}, "results.json")
 ```
 
 `pip install scitex-io` alone does **not** expose the `scitex`
@@ -52,9 +52,11 @@ Install extras as needed:
 ```bash
 pip install 'scitex-io[scientific]'   # HDF5 + Zarr + scipy + matplotlib
 pip install 'scitex-io[optuna]'       # Optuna study load/save
-pip install pypdf Pillow              # PDF / image metadata
+pip install pypdf                     # PDF metadata
+pip install Pillow                    # PNG metadata
+pip install Pillow piexif             # JPEG metadata
 pip install mne                       # EEG (.edf, .vhdr, .set, …)
-pip install opencv-python             # MP4 video
+pip install matplotlib                # MP4 writing also needs FFmpeg with libx264 on PATH
 pip install python-docx               # .docx
 pip install pdfplumber PyMuPDF        # PDF table + fitz-based extractors
 ```

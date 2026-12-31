@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] scitex-io 30-second quick-start
-  [DETAILS] First save/load round-trip across CSV, NumPy, pickle, YAML, plus the FileNotFoundError gotcha and the symlink_from_cwd fix.
+  [DETAILS] First save/load round-trip across CSV, NumPy, JSON, and YAML using the paths returned by save.
 tags: [scitex-io-quick-start]
 ---
 
@@ -9,21 +9,27 @@ tags: [scitex-io-quick-start]
 
 ## One call, 30+ formats
 
+Save this example as `quickstart.py` and run `python quickstart.py`.
+
 ```python
-from scitex_io import save, load
-import pandas as pd
 import numpy as np
+import pandas as pd
+from scitex_io import load, save
 
-# Save: format auto-detected from extension
-save(pd.DataFrame({"x": [1, 2, 3]}), "data.csv")
-save(np.array([1, 2, 3]),             "arr.npy")
-save({"key": "value"},                "config.yaml")
-save({"nested": [1, 2]},              "data.json")
+frame = pd.DataFrame({"x": [1, 2, 3]})
+array = np.array([1, 2, 3])
+config = {"key": "value"}
+records = {"nested": [1, 2]}
 
-# Load: same call, any format
-df  = load("data.csv")
-arr = load("arr.npy")
-cfg = load("config.yaml")
+csv_path = save(frame, "data.csv")
+npy_path = save(array, "arr.npy")
+yaml_path = save(config, "config.yaml")
+json_path = save(records, "data.json")
+
+assert load(csv_path).equals(frame)
+assert np.array_equal(load(npy_path), array)
+assert load(yaml_path) == config
+assert load(json_path) == records
 ```
 
 Run `scitex-io show-info -v` (or `scitex_io.list_formats()`) to see
@@ -40,32 +46,11 @@ every extension currently registered.
 | Interactive REPL  | `~/.scitex/io/runtime/cache/{path}` (honours `$SCITEX_DIR`) |
 | Absolute path     | used as-is                                         |
 
-`load()` resolves relative paths against **cwd**. Naive round-trip
-breaks:
-
-```python
-save(df, "results.csv")     # writes analysis_out/results.csv
-df = load("results.csv")    # FileNotFoundError — looks in cwd
-```
-
-Three idiomatic fixes:
-
-```python
-# 1. Symlink from cwd (recommended for ad-hoc work)
-save(df, "results.csv", symlink_from_cwd=True)
-df = load("results.csv")    # works via the cwd symlink
-
-# 2. Load from the path that save() returns
-spath = save(df, "results.csv")
-df = load(spath)
-
-# 3. Use @scitex.session (CONFIG.SDIR_RUN is the canonical path)
-import scitex
-@scitex.session
-def main(CONFIG=scitex.session.INJECTED):
-    scitex.io.save(df, "results.csv")
-    return scitex.io.load(CONFIG.SDIR_RUN / "results.csv")
-```
+`load()` resolves relative paths against the current working directory.
+For example, `save(frame, "results.csv")` in `analysis.py` writes to
+`analysis_out/results.csv`, so `load("results.csv")` may look elsewhere.
+Pass the returned path into `load()` to read the intended file. The same
+pattern works inside a `@scitex.session` function.
 
 See [16_path-resolution.md](16_path-resolution.md) for the full
 auto-routing model.
