@@ -55,8 +55,11 @@ def start_server(host, port, dry_run, yes):
 
 
 @mcp.command("doctor")
-def doctor():
+@click.pass_context
+def doctor(ctx):
     """Check MCP server health and dependencies.
+
+    Exits with status 1 if any check fails.
 
     \b
     Example:
@@ -64,21 +67,23 @@ def doctor():
     """
     checks = []
 
-    # Check fastmcp
     try:
         import fastmcp
 
         checks.append(("fastmcp", True, f"v{fastmcp.__version__}"))
-    except ImportError:
-        checks.append(("fastmcp", False, "not installed (pip install scitex-io[mcp])"))
+    except Exception as error:
+        detail = str(error)
+        if isinstance(error, ModuleNotFoundError) and error.name == "fastmcp":
+            detail = 'not installed (python -m pip install "scitex-io[mcp]")'
+        checks.append(("fastmcp", False, detail))
+        checks.append(("MCP server", False, "requires a working FastMCP import"))
+    else:
+        try:
+            from .._mcp.server import mcp as mcp_server
 
-    # Check MCP server
-    try:
-        from .._mcp.server import mcp as mcp_server
-
-        checks.append(("MCP server", True, f"{mcp_server.name} is importable"))
-    except Exception as e:
-        checks.append(("MCP server", False, str(e)))
+            checks.append(("MCP server", True, f"{mcp_server.name} is importable"))
+        except Exception as error:
+            checks.append(("MCP server", False, str(error)))
 
     # Check scitex_io core
     try:
@@ -103,13 +108,15 @@ def doctor():
     for name, ok, detail in checks:
         status = click.style("OK", fg="green") if ok else click.style("FAIL", fg="red")
         all_ok = all_ok and ok
-        click.echo(f"  [{status}] {name}: {detail}")
+        indented_detail = detail.replace("\n", "\n    ")
+        click.echo(f"  [{status}] {name}: {indented_detail}")
 
     click.echo()
     if all_ok:
         click.secho("All checks passed.", fg="green")
     else:
         click.secho("Some checks failed. See above.", fg="red")
+        ctx.exit(1)
 
 
 @mcp.command(

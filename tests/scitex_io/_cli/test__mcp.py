@@ -1,6 +1,9 @@
 """Tests for scitex_io._cli._mcp: mcp group + start/doctor/install/list-tools."""
 
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from click.testing import CliRunner
@@ -171,9 +174,36 @@ class TestDoctor:
 
     def test_default_run_exits_with_zero_status(self, default_res):
         # Arrange
+        pytest.importorskip("fastmcp")
         # Act
         # Assert
         assert default_res.exit_code == 0
+
+    def test_invalid_fastmcp_settings_report_health_failure(self):
+        # Arrange
+        pytest.importorskip("fastmcp")
+        settings = {**os.environ, "FASTMCP_LOG_LEVEL": "INVALID"}
+
+        # Act
+        result = subprocess.run(
+            [sys.executable, "-m", "scitex_io", "mcp", "doctor"],
+            env=settings,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        checks = (
+            result.returncode,
+            "[FAIL] fastmcp:" in result.stdout,
+            "log_level" in result.stdout,
+            "[FAIL] MCP server:" in result.stdout,
+            "[OK] scitex-io:" in result.stdout,
+            "Some checks failed." in result.stdout,
+            "Traceback" in result.stderr,
+        )
+
+        # Assert
+        assert checks == (1, True, True, True, True, True, False), result
 
     def test_default_run_says_mcp_doctor(self, default_res):
         # Arrange
