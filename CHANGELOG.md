@@ -17,9 +17,11 @@ The versions 0.16.2 and 0.16.3 are one release; 0.16.2 was not published.
   that an error (a value that JSON cannot hold, a missing Excel engine) left no file or half a
   file. While a file is being written, the disk holds the earlier one, too. Rows added to a CSV
   with `mode="a"` are written as before, without a copy.
+  **Affected: 0.1.0 to 0.16.1.** Up to 0.2.19 a failed save raised no error; it logged a message
+  and returned `False`.
 - `save(obj, "name.json")` in a script no longer deletes a file or link `name.json` of your own in
   the working folder. With `symlink_from_cwd=True`, a real file there stays, and a warning says that
-  no link was made; up to now the link replaced it.
+  no link was made; up to now the link replaced it. **Affected: 0.2.12 to 0.16.1.**
 - `.xls` is no longer listed as a format to save in. Saving it always failed (`No engine for
   filetype`); the message now says to use `.xlsx`. Loading `.xls` is unchanged.
 - `ZipBundle` saves a bundle also when the system's temporary folder is on another disk. Up to now
