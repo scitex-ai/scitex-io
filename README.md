@@ -27,7 +27,8 @@
 ---
 
 > **Please update:** 0.1.0 to 0.16.3 can lose earlier data. Use 0.16.4 or later.
-> Used `append=True` with a `.bib` file? Look for the earlier entries in a backup or in git.
+> Added to a `.bib` or `.csv` file, or saved a picture as `.PNG` or `.JPG` in capital letters?
+> Look for the earlier data in a backup or in git.
 > An `.h5` file "cannot be opened"? Keep it: `scitex_io.load()` still reads the earlier data.
 > [What was lost, and what remains](https://scitex-io.readthedocs.io/en/latest/earlier-data.html)
 

@@ -99,7 +99,8 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
 
 def save_image(obj, spath, **kwargs):
     # png
-    if spath.endswith(".png"):
+    ending = spath.lower()
+    if ending.endswith(".png"):
         # plotly
         if _is_plotly_figure(obj):
             obj.write_image(file=spath, format="png")
@@ -117,7 +118,7 @@ def save_image(obj, spath, **kwargs):
         del obj
 
     # tiff
-    elif spath.endswith(".tiff") or spath.endswith(".tif"):
+    elif ending.endswith(".tiff") or ending.endswith(".tif"):
         # PIL image
         if _is_pil_image(obj):
             write_picture(obj, spath)
@@ -131,7 +132,7 @@ def save_image(obj, spath, **kwargs):
         del obj
 
     # jpeg
-    elif spath.endswith(".jpeg") or spath.endswith(".jpg"):
+    elif ending.endswith(".jpeg") or ending.endswith(".jpg"):
         buf = _io.BytesIO()
 
         # plotly
@@ -160,7 +161,7 @@ def save_image(obj, spath, **kwargs):
         del obj
 
     # GIF
-    elif spath.endswith(".gif"):
+    elif ending.endswith(".gif"):
         # PIL image
         if _is_pil_image(obj):
             write_picture(obj, spath, save_all=True)
@@ -186,7 +187,7 @@ def save_image(obj, spath, **kwargs):
         del obj
 
     # SVG
-    elif spath.endswith(".svg"):
+    elif ending.endswith(".svg"):
         # Plotly
         if _is_plotly_figure(obj):
             obj.write_image(file=spath, format="svg")
@@ -199,7 +200,7 @@ def save_image(obj, spath, **kwargs):
         del obj
 
     # PDF
-    elif spath.endswith(".pdf"):
+    elif ending.endswith(".pdf"):
         # Plotly
         if _is_plotly_figure(obj):
             obj.write_image(file=spath, format="pdf")

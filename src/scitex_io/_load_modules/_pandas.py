@@ -24,7 +24,7 @@ def _load_csv(lpath, **kwargs):
 
     from .._save_modules._csv import is_plain_index
 
-    if not lpath.endswith(".csv"):
+    if not lpath.lower().endswith(".csv"):
         raise ValueError("File must have .csv extension")
 
     # Handle index column - default to None to match default index=False in saving
@@ -54,7 +54,7 @@ def _load_tsv(lpath, **kwargs):
     """Load TSV files."""
     import pandas as pd
 
-    if not lpath.endswith(".tsv"):
+    if not lpath.lower().endswith(".tsv"):
         raise ValueError("File must have .tsv extension")
     return pd.read_csv(lpath, sep="\t", **_set_missing_words(kwargs))
 
@@ -63,7 +63,7 @@ def _load_excel(lpath, **kwargs):
     """Load Excel files."""
     import pandas as pd
 
-    if not lpath.endswith((".xls", ".xlsx", ".xlsm", ".xlsb")):
+    if not lpath.lower().endswith((".xls", ".xlsx", ".xlsm", ".xlsb")):
         raise ValueError("File must have Excel extension")
     return pd.read_excel(lpath, **_set_missing_words(kwargs))
 
@@ -72,7 +72,7 @@ def _load_parquet(lpath, **kwargs):
     """Load Parquet files."""
     import pandas as pd
 
-    if not lpath.endswith(".parquet"):
+    if not lpath.lower().endswith(".parquet"):
         raise ValueError("File must have .parquet extension")
     return pd.read_parquet(lpath, **kwargs)
 
@@ -81,7 +81,7 @@ def _load_feather(lpath, **kwargs):
     """Load Feather (Arrow IPC) files."""
     import pandas as pd
 
-    if not lpath.endswith(".feather"):
+    if not lpath.lower().endswith(".feather"):
         raise ValueError("File must have .feather extension")
     return pd.read_feather(lpath, **kwargs)
 

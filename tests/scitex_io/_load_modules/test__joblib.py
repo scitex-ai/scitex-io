@@ -442,7 +442,6 @@ class TestLoadJoblibEdgeCases:
             "file.txt",
             "file.dat",
             "file",  # No extension
-            "file.JOBLIB",  # Wrong case
             "file.joblib.bak",  # Additional extension
         ]
 

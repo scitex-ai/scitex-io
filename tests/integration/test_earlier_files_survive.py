@@ -8,6 +8,7 @@ import zipfile
 
 import h5py
 import numpy as np
+import pandas as pd
 import pytest
 from PIL import Image
 
@@ -585,3 +586,91 @@ def test_earlier_file_survives_a_compression_on_a_full_disk(tmp_path):
     failed = _run_with_little_room(call, source, target)
     # Assert
     assert (failed, _tree(tmp_path)) == (True, before)
+
+
+TABLE = pd.DataFrame({"a": [1, 2]})
+ARRAYS = {"a": np.arange(3)}
+
+
+PICTURES = [".PNG", ".Jpg", ".JPEG", ".TIF", ".Tiff", ".GIF", ".PDF"]
+
+
+@pytest.mark.parametrize("suffix", PICTURES)
+def test_picture_with_capital_letters_in_the_ending_is_written(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"x{suffix}"
+    path.write_bytes(b"earlier")
+    small = tmp_path / f"y{suffix.lower()}"
+    sio.save(_noise(9), str(small), verbose=False)
+    # Act
+    sio.save(_noise(9), str(path), verbose=False)
+    # Assert
+    assert path.read_bytes()[:4] == small.read_bytes()[:4]
+
+
+@pytest.mark.parametrize(
+    "suffix, value",
+    [
+        *((suffix, TABLE) for suffix in (".CSV", ".XLSX", ".PARQUET", ".Feather")),
+        (".NPY", ARRAYS["a"]),
+        *((suffix, ARRAYS) for suffix in (".NPZ", ".PKL", ".JOBLIB")),
+    ],
+)
+def test_data_with_capital_letters_in_the_ending_comes_back(tmp_path, suffix, value):
+    # Arrange
+    path = tmp_path / f"x{suffix}"
+    path.write_bytes(b"earlier")
+    # Act
+    sio.save(value, str(path), verbose=False)
+    loaded = sio.load(str(path))
+    column = loaded if suffix == ".NPY" else loaded["a"]
+    # Assert
+    assert list(column) == list(value if suffix == ".NPY" else value["a"])
+
+
+@pytest.mark.parametrize("suffix", [".csv", ".CSV"])
+def test_rows_added_to_a_csv_keep_the_earlier_ones(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"x{suffix}"
+    sio.save(TABLE, str(path), verbose=False)
+    # Act
+    sio.save(TABLE, str(path), mode="a", header=False, verbose=False)
+    # Assert
+    assert len(pd.read_csv(path)) == 4
+
+
+class Paper:
+    _papers = [1]
+
+    def __init__(self, key):
+        self.key = key
+
+    def _to_bibtex(self, include_enriched=True):
+        return f"@article{{{self.key},\n  title = {{t}}\n}}\n"
+
+
+class PaperCollection(Paper):
+    pass
+
+
+@pytest.mark.parametrize("kind", [Paper, PaperCollection])
+def test_papers_added_to_a_bib_file_keep_the_earlier_ones(tmp_path, kind):
+    # Arrange
+    path = tmp_path / "x.bib"
+    sio.save(kind("one"), str(path), verbose=False)
+    # Act
+    sio.save(kind("two"), str(path), append=True, verbose=False)
+    text = path.read_text()
+    # Assert
+    assert ("{one," in text, "{two," in text) == (True, True)
+
+
+def test_saver_that_writes_nothing_is_an_error(tmp_path):
+    # Arrange
+    path = tmp_path / "x.writesnothing"
+    path.write_text("mine")
+    sio.register_saver(".writesnothing", lambda obj, path, **kwargs: None)
+    # Act
+    error = _error(sio.save, 1, str(path), verbose=False)
+    # Assert
+    assert (error, path.read_text()) == (OSError, "mine")

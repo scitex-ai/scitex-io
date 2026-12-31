@@ -467,7 +467,7 @@ def _find_in_csv(path, max_mb):
 
     from .._save_modules._csv import is_plain_index
 
-    is_csv = path.suffix == ".csv"
+    is_csv = path.suffix.lower() == ".csv"
     options = {"sep": "," if is_csv else "\t", "keep_default_na": False}
     titles = list(pd.read_csv(path, nrows=0, **options).columns)
     # Cells are compared as they are written. Only a first column without title is

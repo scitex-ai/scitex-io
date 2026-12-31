@@ -80,7 +80,7 @@
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Earlier data and failed saves</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#lost-without-any-failure">Lost without any failure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#lost-although-the-disk-was-fine">Lost although the disk was fine</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#lost-when-a-save-failed">Lost when a save failed</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#what-0-16-4-still-leaves">What 0.16.4 still leaves</a></li>
 </ul>
@@ -273,22 +273,25 @@
 <p class="admonition-title">Warning</p>
 <p>scitex-io <strong>0.1.0 to 0.16.3 can lose earlier data</strong>. Please use 0.16.4 or later.</p>
 </div>
-<section id="lost-without-any-failure">
-<h2>Lost without any failure<a class="headerlink" href="#lost-without-any-failure" title="Link to this heading"></a></h2>
+<section id="lost-although-the-disk-was-fine">
+<h2>Lost although the disk was fine<a class="headerlink" href="#lost-although-the-disk-was-fine" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
-<li><p><strong>.bib saved with append=True</strong> (0.2.12 to 0.16.3). The earlier entries were removed every time, without an error; only the entries added last are in the file. Please look for the earlier ones in a backup or in the git history of that <code class="docutils literal notranslate"><span class="pre">.bib</span></code> file.</p></li>
+<li><p><strong>.bib saved with append=True</strong> (0.2.12 to 0.16.3; with a <code class="docutils literal notranslate"><span class="pre">Paper</span></code> or <code class="docutils literal notranslate"><span class="pre">PaperCollection</span></code> of scitex-scholar from 0.1.0). The earlier entries were removed every time, without an error; only the entries added last are in the file. Please look for the earlier ones in a backup or in the git history of that <code class="docutils literal notranslate"><span class="pre">.bib</span></code> file.</p></li>
 <li><p><strong>.h5 saved with key= into a file that exists</strong> (0.12.0 to 0.16.3, from about 2000 values in one array). The save raised an error, and h5py cannot open the file any more. <strong>Do not throw it away: the earlier data is still in it.</strong> <code class="docutils literal notranslate"><span class="pre">scitex_io.load(&quot;file.h5&quot;)</span></code> reads it as it is.</p></li>
+<li><p><strong>.csv saved with mode=”a”</strong> (0.1.0 to 0.8.0; with the ending <code class="docutils literal notranslate"><span class="pre">.CSV</span></code> to 0.16.3). The earlier rows were removed, without an error. Please look for them in a backup.</p></li>
+<li><p><strong>Endings with capital letters</strong> (0.2.12 to 0.16.3). A picture saved as <code class="docutils literal notranslate"><span class="pre">.PNG</span></code>, <code class="docutils literal notranslate"><span class="pre">.JPG</span></code>, <code class="docutils literal notranslate"><span class="pre">.PDF</span></code> and so on was not written, without an error, and an earlier file of that name was removed. An array saved as <code class="docutils literal notranslate"><span class="pre">a.NPY</span></code> or <code class="docutils literal notranslate"><span class="pre">a.NPZ</span></code> stands in <code class="docutils literal notranslate"><span class="pre">a.NPY.npy</span></code> or <code class="docutils literal notranslate"><span class="pre">a.NPZ.npz</span></code>.</p></li>
 </ol>
-<p>To get a normal file again:</p>
+<p>To get a normal <code class="docutils literal notranslate"><span class="pre">.h5</span></code> file again:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">h5py</span>
 
 <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="s2">"file.h5"</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">libver</span><span class="o">=</span><span class="s2">"latest"</span><span class="p">,</span> <span class="n">swmr</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">old</span><span class="p">:</span>
     <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="s2">"rescued.h5"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">new</span><span class="p">:</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">old</span><span class="o">.</span><span class="n">attrs</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">old</span><span class="p">:</span>
             <span class="n">old</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Also without any failure:</p>
+<p>Also:</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 45.0%" />

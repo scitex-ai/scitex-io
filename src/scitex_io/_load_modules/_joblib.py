@@ -13,7 +13,7 @@ except ImportError:  # optional: pip install scitex-io[dev]
 
 def _load_joblib(lpath: str, **kwargs) -> Any:
     """Load joblib file."""
-    if not lpath.endswith(".joblib"):
+    if not lpath.lower().endswith(".joblib"):
         raise ValueError("File must have .joblib extension")
     with open(lpath, "rb") as f:
         return joblib.load(f, **kwargs)

@@ -408,7 +408,7 @@ def save(
         # Nothing is set aside where the earlier content stays anyway: our HDF5
         # handler replaces the file when the new one is whole, and CSV with
         # ``mode="a"`` only adds rows.
-        is_csv = spath_final.endswith(".csv")
+        is_csv = spath_final.lower().endswith(".csv")
         module = getattr(handler, "__module__", None)
         if module == "scitex_io._save_modules._hdf5" or (
             is_csv and str(kwargs.get("mode", "w")).startswith("a")
@@ -434,6 +434,9 @@ def save(
                     no_csv=no_csv,
                     **kwargs,
                 )
+                if not _os.path.lexists(spath_final):
+                    # Raised in here, so that the earlier file comes back.
+                    raise OSError(f"Nothing was written to {spath_final}")
 
             # The file is written: a link that cannot be made does not undo it.
             _symlink(

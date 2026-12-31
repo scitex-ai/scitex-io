@@ -19,7 +19,7 @@ def _load_torch(lpath, **kwargs):
     except ImportError:  # optional: pip install scitex-io[dev]
         torch = None
 
-    if not lpath.endswith((".pth", ".pt")):
+    if not lpath.lower().endswith((".pth", ".pt")):
         raise ValueError("File must have .pth or .pt extension")
     return torch.load(lpath, **kwargs)
 

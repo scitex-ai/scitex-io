@@ -215,7 +215,9 @@ def save_excel(obj, spath, style=True, **kwargs):
     if df.index.nlevels > 1:
         # Merged cells would be read back as missing values.
         kwargs.setdefault("merge_cells", False)
-    df.to_excel(spath, **kwargs)
+    # Given a name, pandas knows no engine for one that ends in ".XLSX".
+    with open(spath, "wb") as file:
+        df.to_excel(file, **kwargs)
 
     # Apply styling if enabled and data contains statistical results
     if style and _is_statistical_results(df):
