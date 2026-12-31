@@ -1,6 +1,7 @@
 # Native release qualification
 
-The tag workflow resolves an existing release tag against protected main before
+The manual native qualification workflow resolves an existing release tag
+against protected main before
 using the central registered leaf executor for the complete test and artifact
 build operations. Native execution verifies the immutable whole image and
 runtime, then creates an exclusive temporary context. The test driver performs
@@ -11,14 +12,14 @@ All caches, package state, plotting configuration and temporary outputs belong
 to that context. The shared lifecycle checks its device, inode, owner and child
 group before cleanup; a replacement directory is retained and reported.
 
-The hosted publisher validates both complete artifacts against source bytes and
-generated metadata before requesting an OIDC token. Revalidation includes the
-release tag and promoted source commit. The GitHub release receives the same
-verified wheel and source distribution.
+The separate tag-triggered publication workflow runs on GitHub-hosted runners.
+It verifies the main commit, release notes, version and PR checks, then builds,
+inspects and smoke-tests the distribution. PyPI and the GitHub release use the
+same inspected wheel and source distribution.
 
 The IO native profile is registered in accepted central revision
-`e4bfcdaad61a29b00616222d5503da21f61b55af`, the immutable caller pin in the tag
-workflow. Qualification of source `618e79b88615002cf3264435cf349911be34bb7c`
+`e4bfcdaad61a29b00616222d5503da21f61b55af`, which was used for qualification of
+source `618e79b88615002cf3264435cf349911be34bb7c`. That run
 used the verified whole E846 image and native runtime: actual Python 3.11.17,
 3.12.15 and 3.13.16 each passed the complete all/dev suite (2,680 passed, seven
 existing skips), first-citation persistence, private-store isolation and guarded
@@ -26,13 +27,6 @@ teardown. The Python 3.12 normal wheel/sdist build, core-wheel dependency check,
 isolated imports and source/metadata/RECORD controls passed on admitted
 compute-03. The earlier compute-04 initdb timeout remains a failed attempt; no
 operation deadline or filesystem was substituted to obtain qualification.
-
-The caller-pin and documentation successor preserves all ten qualified native
-helper bytes. Its own normal CI must still pass before protected-main promotion.
-Registration does not authorize a tag or publication: the existing tag/main
-preflight, source/artifact revalidation and separate OIDC publisher remain
-mandatory. No tag or publication is performed by adding these source files.
-
 
 ### Owned cleanup resource policy
 
@@ -126,11 +120,9 @@ matrix, then builds and verifies the wheel and source distribution. Its version
 jobs run one at a time; the registered versions, full dependency profiles and
 operation deadlines remain unchanged. The registered company IO executor
 admits only compute-03, where its complete native profile was qualified. This
-host admission applies to both the release and read-only qualification routes;
-it does not limit the public library's platform support. Other hosts require
+host admission applies to the manual qualification route. Other native hosts require
 complete qualification before admission is widened. Prior compute-04 failures
-remain failed evidence, and a new source still needs its own full native test
-and build results before release readiness can be claimed.
+remain failed evidence. Each manual qualification applies to its tested source.
 
 ```bash
 gh workflow run native-qualification.yml --ref main -f tag=v0.4.3
@@ -141,5 +133,4 @@ environment, OIDC publishing grant or GitHub release job. It does not change the
 tag or retry its original release attempt. Read the new run's actual test and
 build results before claiming qualification; a queued or successful preflight
 alone is not acceptance. Other workflows and user jobs can still compete for
-the host's disk. Publication remains a separate release operation with its
-original identity and artifact gates.
+the host's disk. Publication follows the checks in the hosted tag workflow.
