@@ -37,6 +37,9 @@ dependencies = [
     "tqdm",
     "PyYAML",
     "ruamel.yaml",
+    "markdown",   # Markdown-to-HTML conversion
+    "html2text",  # Default Markdown text conversion
+    "GitPython",  # scitex_io.path.find_the_git_root_dir
     # mne is INTENTIONALLY OMITTED from core deps. Bare `pip install
     # scitex-io` must not pull ~150MB of mne + its sklearn / pooch /
     # decorator chain when the only mne-using surface is two niche
@@ -153,8 +156,6 @@ dev = [
     "PyMuPDF",            # _pdf_content_extractors fitz backend (image/metadata)
     "scikit-learn",       # optuna visualization (importances plot)
     "piexif",             # JPEG metadata sidecar in _image_csv_handler
-    "markdown",           # md handler
-    "html2text",          # html2md handler
     # tests/scitex_io/test__notebook.py executes real notebooks in real
     # kernels (nbclient / nbconvert / papermill / jupyter execute) and runs
     # the shared notebook-path vectors in a real IPython shell
