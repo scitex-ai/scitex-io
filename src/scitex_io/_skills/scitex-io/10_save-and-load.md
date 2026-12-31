@@ -1,9 +1,9 @@
 ---
 description: |
   [TOPIC] Save and load
-  [DETAILS] Core save/load API with two-tier format registry and custom
-  format registration. Includes the save/load path-asymmetry gotcha
-  every new user and agent hits.
+  [DETAILS] Core save/load API: path routing, symlinks, dry runs and
+  globs. Includes the save/load path-asymmetry gotcha every new user
+  and agent hits.
 tags: [scitex-io-save-and-load, scitex-io, scitex-package]
 ---
 
@@ -12,7 +12,8 @@ tags: [scitex-io-save-and-load, scitex-io, scitex-package]
 > The save/load **round-trip gotcha** (`save()` auto-routes,
 > `load()` doesn't) is covered in [02_quick-start.md](02_quick-start.md)
 > and [16_path-resolution.md](16_path-resolution.md). This page is the
-> reference for the full save/load surface.
+> reference for the full save/load surface. For your own file extensions
+> see [18_custom-formats.md](18_custom-formats.md).
 
 ## Import
 
@@ -196,33 +197,3 @@ with h5py.File("data.h5", "w") as store:
 
 assert sio.load("data.h5", key="/group/dataset").tolist() == [1, 2, 3]
 ```
-
-## Two-tier registry
-
-```python
-from pathlib import Path
-import scitex_io as sio
-
-# Decorator form
-@sio.register_saver(".custom")
-def save_custom(obj, path, **kwargs):
-    Path(path).write_text(obj, encoding="utf-8")
-
-@sio.register_loader(".custom")
-def load_custom(path, **kwargs):
-    return Path(path).read_text(encoding="utf-8")
-
-path = sio.save("hello", "message.custom")
-assert sio.load(path) == "hello"
-
-# Direct form
-sio.register_saver(".alternate", save_custom)
-sio.register_loader(".alternate", load_custom)
-path = sio.save("hello", "message.alternate")
-assert sio.load(path) == "hello"
-```
-
-- **Built-in** handlers: registered at import (lower priority)
-- **User** handlers: override built-ins (higher priority)
-- `unregister_saver(ext)` / `unregister_loader(ext)` to remove
-- `list_formats()` shows both tiers

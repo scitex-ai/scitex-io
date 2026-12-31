@@ -16,6 +16,7 @@ NAMES = (
     "11_centralized-config",
     "16_path-resolution",
     "17_provenance-hooks",
+    "18_custom-formats",
 )
 
 

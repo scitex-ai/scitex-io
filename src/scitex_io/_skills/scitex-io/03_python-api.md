@@ -79,7 +79,8 @@ def _save_myfmt(obj, path, **kw): ...
 def _load_myfmt(path, **kw): ...
 ```
 
-Deep dive: [15_supported-formats.md](15_supported-formats.md).
+Deep dive: [18_custom-formats.md](18_custom-formats.md) and
+[15_supported-formats.md](15_supported-formats.md).
 
 ## Project configuration
 
