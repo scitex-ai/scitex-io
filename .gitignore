@@ -668,6 +668,8 @@ flycheck_*.el
 !examples/*_out/FINISHED_SUCCESS/**
 !examples/*_out/FINISHED_SUCCESS/**/202?Y-*
 !examples/*_out/FINISHED_SUCCESS/**/202?Y-*/**
+# Not these records: they list the packages and folders of the machine.
+examples/*_out/FINISHED_SUCCESS/**/CONFIGS/
 
 ### Source: /home/ywatanabe/.git-templates/.gitignore-templates/Custom/SLURM.gitignore ###
 slurm_logs

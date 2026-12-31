@@ -4,16 +4,22 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDES = ROOT / "src/scitex_io/_skills/scitex-io"
 NAMES = (
+    "03_python-api",
     "10_save-and-load",
     "11_centralized-config",
+    "12_metadata-embedding",
+    "13_cache",
+    "15_supported-formats",
     "16_path-resolution",
     "17_provenance-hooks",
     "18_custom-formats",
@@ -41,6 +47,13 @@ def folder(tmp_path):
     (tmp_path / "config/MODEL.yaml").write_text(
         "HIDDEN_DIM: 256\nDEBUG_HIDDEN_DIM: 32\n"
     )
+    (tmp_path / "config/paths.yaml").write_text("data_dir: ./data\n")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/run_1.csv").write_text("value\n1\n")
+    (tmp_path / "model_v001.pt").touch()
+    Image.new("RGB", (16, 16)).save(tmp_path / "figure.png")
+    with zipfile.ZipFile(tmp_path / "existing.plot.zip", "w") as bundle:
+        bundle.writestr("spec.json", '{"kind": "plot"}')
     (tmp_path / "used.csv").write_text("value\n1\n2\n")
     (tmp_path / "unused.csv").write_text("value\n3\n")
     return tmp_path

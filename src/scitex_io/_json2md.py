@@ -74,7 +74,6 @@ python -m workspace.formats.json2md
 # # Time-stamp: "2024-12-19 15:29:28 (ywatanabe)"
 # # File: ./Ninja/workspace/formats/json2md.py
 
-# THIS_FILE = "/home/ywatanabe/.emacs.d/lisp/Ninja/workspace/formats/json2md.py"
 
 # import json
 # import sys

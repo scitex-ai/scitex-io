@@ -2,11 +2,15 @@
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 import zipfile
+from pathlib import Path
 
 import pytest
 
-from scitex_io.bundle import ZipBundle
+from scitex_io.bundle import ZipBundle, zip_directory
 
 
 def _archive(tmp_path):
@@ -146,8 +150,9 @@ def test_body_failure_preserves_original_and_removes_pending_archive(tmp_path, m
 
 
 def test_real_commit_failure_removes_pending_archive_and_preserves_error(tmp_path):
-    # Arrange -- the destination parent deliberately does not exist.
-    path = tmp_path / "absent" / "owned.zip"
+    # Arrange -- a folder stands where the archive has to go.
+    path = tmp_path / "owned.zip"
+    path.mkdir()
     error = None
     # Act
     try:
@@ -157,8 +162,21 @@ def test_real_commit_failure_removes_pending_archive_and_preserves_error(tmp_pat
     except OSError as caught:
         error = caught
     # Assert
-    assert (isinstance(error, OSError), pending.exists(), path.exists(),
-            path.parent.exists(), bundle._zipfile.fp) == (True, False, False, False, None)
+    assert (isinstance(error, OSError), pending.exists(), list(tmp_path.iterdir()),
+            list(path.iterdir()), bundle._zipfile.fp) == (True, False, [path], [], None)
+
+
+def test_missing_folder_is_reported_before_any_work(tmp_path):
+    # Arrange
+    bundle = ZipBundle(tmp_path / "absent" / "owned.zip", "w")
+    error = None
+    # Act
+    try:
+        bundle.__enter__()
+    except FileNotFoundError as caught:
+        error = caught
+    # Assert
+    assert (type(error), list(tmp_path.iterdir())) == (FileNotFoundError, [])
 
 
 def test_mutable_input_keeps_its_write_time_bytes(tmp_path):
@@ -271,3 +289,84 @@ def test_nested_context_rejects_reentry_and_cleans_original_transaction(tmp_path
     assert (error, path.read_bytes(), pending.exists()) == (
         "Bundle is already opened", before, False
     )
+
+
+ON_ANOTHER_DISK = """
+import json, os, sys, tempfile
+from pathlib import Path
+from scitex_io.bundle import ZipBundle, zip_directory
+
+work = Path(sys.argv[1])
+assert os.stat(tempfile.gettempdir()).st_dev != os.stat(work).st_dev
+if sys.argv[2] == "directory":
+    (work / "panel.plot").mkdir()
+    (work / "panel.plot/spec.json").write_text('{"note": "new"}')
+    zip_directory(work / "panel.plot", work / "owned.zip")
+else:
+    with ZipBundle(work / "owned.zip", sys.argv[2]) as bundle:
+        bundle.write_json("spec.json", {"note": "new"})
+"""
+
+
+def _other_disk(tmp_path):
+    here = tmp_path.stat().st_dev
+    for name in ("/dev/shm", "/tmp", "/var/tmp"):
+        folder = Path(name)
+        if folder.is_dir() and os.access(folder, os.W_OK) and folder.stat().st_dev != here:
+            return folder
+    pytest.skip("needs a writable folder on a second disk")
+
+
+@pytest.mark.parametrize("way", ["w", "a", "directory"])
+def test_bundle_is_saved_when_the_temporary_folder_is_on_another_disk(tmp_path, way):
+    # Arrange
+    path = _archive(tmp_path)
+    environment = {**os.environ, "TMPDIR": str(_other_disk(tmp_path))}
+    # Act
+    subprocess.run(
+        [sys.executable, "-c", ON_ANOTHER_DISK, str(tmp_path), way],
+        env=environment,
+        check=True,
+    )
+    # Assert
+    assert json.loads(_contents(path)["spec.json"]) == {"note": "new"}
+
+
+@pytest.mark.parametrize("mode", ["w", "a"])
+def test_unfinished_file_stands_beside_the_bundle(tmp_path, mode):
+    # Arrange
+    path = _archive(tmp_path)
+    # Act
+    with ZipBundle(path, mode):
+        during = {entry.name for entry in tmp_path.iterdir()} - {path.name}
+    # Assert
+    assert len(during) == 1
+
+
+@pytest.mark.parametrize("mode", ["w", "a"])
+def test_failed_update_leaves_only_the_old_bundle(tmp_path, mode):
+    # Arrange
+    path = _archive(tmp_path)
+    before = path.read_bytes()
+    error = None
+    # Act
+    try:
+        with ZipBundle(path, mode) as bundle:
+            bundle.write_json("spec.json", {"note": "new"})
+            raise RuntimeError("stop")
+    except RuntimeError as caught:
+        error = str(caught)
+    left = {entry: entry.read_bytes() for entry in tmp_path.iterdir()}
+    # Assert
+    assert (error, left) == ("stop", {path: before})
+
+
+def test_directory_zipped_into_itself_holds_no_unfinished_file(tmp_path):
+    # Arrange
+    source = tmp_path / "panel.plot"
+    source.mkdir()
+    (source / "spec.json").write_text("{}")
+    # Act
+    result = zip_directory(source, source / "panel.zip")
+    # Assert
+    assert set(_contents(result)) == {"spec.json"}

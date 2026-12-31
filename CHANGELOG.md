@@ -9,7 +9,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `ZipBundle` saves a bundle also when the system's temporary folder is on another disk. Up to now
+  this stopped with `Invalid cross-device link`. `zip_directory` no longer removes the old archive
+  before the new one is complete. A missing target folder is reported on opening, not after the work.
 - The bundled HTML documentation has its logo, icons and fonts.
+- The complete examples in the bundled guides on the Python API, metadata, the cache and the
+  formats run as printed. The format table no longer says that `.xls` can be saved.
 - The results in `examples/*_out` are those of the present example scripts.
 
 ## [0.16.3] — 2026-12-31

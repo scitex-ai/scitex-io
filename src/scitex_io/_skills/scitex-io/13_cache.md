@@ -15,16 +15,26 @@ Up to 0.11 it kept arrays of `.npy` / `.npz` files. The argument `cache=` and
 have no effect; the first use in a process gives a `DeprecationWarning`.
 
 `sio.reload(module)` re-imports a Python module and `sio.flush()` flushes
-stdout / stderr and syncs the disk.
+stdout and stderr.
 
 ## cache()
+
+Run this example in a fresh working directory so it creates its own cache.
 
 ```python
 from scitex_io import cache
 
-# Stores/retrieves variables by ID in $SCITEX_DIR/io/runtime/cache/
-# (default ~/.scitex/io/runtime/cache/), or in cache_root= if given
-result = cache("my_experiment", "var1", "var2")
+var1, var2 = "control", 3
+assert cache("my_experiment", "var1", "var2", cache_root="demo_cache") == ("control", 3)
+
+def read_previous_run():
+    return cache("my_experiment", "var1", "var2", cache_root="demo_cache")
+
+assert read_previous_run() == ("control", 3)
 ```
 
-Pickle-based. Saves if variables exist in caller scope; loads from cache if not.
+Without `cache_root=`, the cache lives under
+`$SCITEX_DIR/io/runtime/cache/` (default `~/.scitex/io/runtime/cache/`).
+It saves when all named variables exist in the calling scope and otherwise
+loads the stored values. A first call without those variables raises
+`ValueError`. Read only caches you trust because they contain pickle data.

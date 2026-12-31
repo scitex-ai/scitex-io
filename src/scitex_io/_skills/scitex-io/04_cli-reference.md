@@ -38,7 +38,7 @@ scitex-io list-reading-changes ./data --json   # exit code 0: nothing, 1: found,
 
 ```bash
 scitex-io list-python-apis -vv            # public API with signatures
-scitex-io mcp start                       # start the MCP server (needs [mcp] extra)
+scitex-io mcp start                       # serve MCP over stdio (needs [mcp] extra)
 scitex-io mcp install                     # print the MCP client configuration (--json)
 scitex-io mcp doctor                      # MCP health check
 scitex-io mcp list-tools -vv              # MCP tools with parameters
@@ -60,6 +60,10 @@ scitex-io skills install --dest DIR       # flat symlink into DIR/scitex-io/
 scitex-io skills install --dest DIR --no-link  # flat copy instead of symlink
 ```
 
+For a flat install, choose a destination outside the source directory.
+The install target must not contain the bundled skills or sit inside them.
+Use `--dry-run` to check the destination first.
+
 ## Utility
 
 ```bash
@@ -68,6 +72,14 @@ scitex-io print-shell-completion --shell bash    # print a completion script
 eval "$(scitex-io print-shell-completion --shell zsh)"   # activate in this shell
 scitex-io install-shell-completion --shell fish  # write a drop-in file (rc files untouched)
 scitex-io install-shell-completion --dry-run     # preview the target path
+```
+
+## Bundled documentation
+
+```bash
+scitex-io docs list
+scitex-io docs get api
+scitex-io docs get quickstart --json
 ```
 
 ## See also

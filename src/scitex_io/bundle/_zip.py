@@ -16,8 +16,7 @@ extracting to disk. Supports:
 import io
 import json
 import os
-import shutil
-import tempfile
+import uuid
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Union
@@ -30,6 +29,15 @@ __all__ = [
     "create",
     "zip_directory",
 ]
+
+
+def _unfinished_path(path: Path) -> Path:
+    """Name the file to write before it takes the place of ``path``.
+
+    It stands beside ``path``: a file can only be renamed within one disk, and
+    the system's temporary folder is often on another one.
+    """
+    return path.absolute().with_name(f".{uuid.uuid4().hex}{path.suffix}")
 
 
 class ZipBundle:
@@ -111,7 +119,7 @@ class ZipBundle:
                 raise FileNotFoundError(f"Bundle not found: {self.path}")
             self._zipfile = zipfile.ZipFile(self.path, "r")
         elif self.mode == "w":
-            self._temp_path = Path(tempfile.mktemp(suffix=self.path.suffix))
+            self._temp_path = _unfinished_path(self.path)
             self._zipfile = zipfile.ZipFile(self._temp_path, "w", self.compression)
         elif self.mode == "a":
             if self.path.exists():
@@ -120,7 +128,7 @@ class ZipBundle:
                     for info in zf.infolist():
                         self._cache[info.filename] = zf.read(info)
                         self._member_info[info.filename] = info
-            self._temp_path = Path(tempfile.mktemp(suffix=self.path.suffix))
+            self._temp_path = _unfinished_path(self.path)
             self._zipfile = zipfile.ZipFile(self._temp_path, "w", self.compression)
         else:
             raise ValueError(f"Invalid mode: {self.mode}")
@@ -490,18 +498,16 @@ def zip_directory(
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    temp_path = Path(tempfile.mktemp(suffix=output_path.suffix))
+    temp_path = _unfinished_path(output_path)
 
     try:
         with zipfile.ZipFile(temp_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for file_path in source_dir.rglob("*"):
-                if file_path.is_file():
+                if file_path.is_file() and file_path.absolute() != temp_path:
                     arcname = file_path.relative_to(source_dir)
                     zf.write(file_path, arcname)
 
-        if output_path.exists():
-            output_path.unlink()
-        shutil.move(str(temp_path), str(output_path))
+        os.replace(temp_path, output_path)
 
     except Exception:
         if temp_path.exists():

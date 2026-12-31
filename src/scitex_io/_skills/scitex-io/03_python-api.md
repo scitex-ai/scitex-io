@@ -13,11 +13,12 @@ Core functions below are available from `scitex_io` (or the umbrella's
 ## Core I/O
 
 ```python
-from scitex_io import save, load
+import pandas as pd
+from scitex_io import load, save
 
-save(obj, "results.csv")             # auto-dispatch by extension
-save(fig, "plot.png")                # figrecipe / scitex.plt figure: + plot.yaml + plot_data/
-data = load("results.csv")           # auto-dispatch by extension
+frame = pd.DataFrame({"count": [1, 2]})
+saved_path = save(frame, "results.csv")
+assert load(saved_path).equals(frame)
 ```
 
 Common kwargs: `symlink_from_cwd=True`, `symlink_to=<path>`,
@@ -28,6 +29,8 @@ calling script).
 Deep dive: [10_save-and-load.md](10_save-and-load.md).
 
 ## Old files and results
+
+Run this in a directory containing `data/` with existing inputs to inspect.
 
 ```python
 from scitex_io import list_reading_changes
@@ -44,7 +47,9 @@ list_reading_changes("./data", count_only=True)   # numbers only: no names, no v
 ## ZIP bundle updates
 
 For an existing ZIP bundle, append mode preserves untouched payloads, member
-metadata and the archive comment:
+metadata and the archive comment. Run in a directory with an
+`existing.plot.zip` archive containing a `spec.json` object. Try the example
+on a copy if you want to keep the original specification.
 
 ```python
 from scitex_io.bundle import ZipBundle
@@ -62,33 +67,37 @@ This API edits ZIP members; it does not migrate legacy bundle schemas.
 ## Format registry
 
 ```python
-from scitex_io import (
-    list_formats, register_saver, register_loader,
-    get_saver, get_loader,
-    unregister_saver, unregister_loader, register_info,
-)
-
-register_info()                      # → how to add a format, with examples to copy
-
-list_formats()                       # → {"save": {"builtin": [...], "user": [...]}, "load": {...}}
+from pathlib import Path
+from scitex_io import load, register_loader, register_saver, save
 
 @register_saver(".myfmt")
-def _save_myfmt(obj, path, **kw): ...
+def _save_myfmt(obj, path, **kwargs):
+    Path(path).write_text(obj, encoding="utf-8")
 
 @register_loader(".myfmt")
-def _load_myfmt(path, **kw): ...
+def _load_myfmt(path, **kwargs):
+    return Path(path).read_text(encoding="utf-8")
+
+assert load(save("ready", "events.myfmt")) == "ready"
 ```
+
+Use `list_formats()` and `register_info()` to inspect the registry.
+`get_saver()` and `get_loader()` retrieve a handler by extension.
+`unregister_saver()` and `unregister_loader()` remove user registrations.
 
 Deep dive: [18_custom-formats.md](18_custom-formats.md) and
 [15_supported-formats.md](15_supported-formats.md).
 
 ## Project configuration
 
+Create `config/paths.yaml` containing `data_dir: ./data` before running this
+example from the project directory.
+
 ```python
-from scitex_io import load_configs, DotDict
+from scitex_io import load_configs
 
 CONFIG = load_configs()              # ./config/*.yaml → DotDict
-CONFIG.PATHS.DATA_DIR
+assert CONFIG.PATHS.DATA_DIR == "./data"
 CONFIG = load_configs(IS_DEBUG=True) # promotes DEBUG_* keys
 ```
 
@@ -102,31 +111,33 @@ from scitex_io import glob, parse_glob
 paths = glob("data/**/*.csv")                          # natural-sorted
 paths = glob("results/exp[12]/*.npy")                  # character class; {a,b} is NOT expanded
 paths, parsed = parse_glob("sub_{id}/ses_{ses}/*.vhdr")
-dfs = load("results/*.csv")                            # glob in load()
 ```
 
 Deep dive: [14_glob.md](14_glob.md).
 
 ## Caching
 
-```python
-from scitex_io import (
-    cache, reload, flush,
-)
+Run this example in a fresh working directory so it creates its own cache.
 
-result = cache("my_experiment", "var1", "var2")   # keeps variables between runs
+```python
+from scitex_io import cache
+
+var1, var2 = "control", 3
+assert cache("my_experiment", "var1", "var2", cache_root="demo_cache") == ("control", 3)
 ```
 
 Deep dive: [13_cache.md](13_cache.md).
 
 ## Metadata embedding
 
+Use an existing PNG you can modify in place.
+
 ```python
 from scitex_io import embed_metadata, read_metadata, has_metadata
 
 embed_metadata("figure.png", {"experiment": "exp_042", "accuracy": 0.94})
-meta = read_metadata("figure.png")
-has_metadata("figure.png")           # → bool
+assert read_metadata("figure.png")["experiment"] == "exp_042"
+assert has_metadata("figure.png")
 ```
 
 Supports PNG (tEXt), JPEG (EXIF), SVG (XML), PDF (`/Subject` field).
@@ -141,8 +152,9 @@ from scitex_io import path
 path.split_fpath("data/file.txt")    # → ("data/", "file", ".txt")
 path.find(".", type="f", exp="*.csv")
 path.find_latest(".", "model", ".pt")
-path.find_the_git_root_dir()         # needs GitPython
 ```
+
+Inside a Git working tree, use `path.find_the_git_root_dir()`.
 
 Deep dive: [16_path-resolution.md](16_path-resolution.md).
 
