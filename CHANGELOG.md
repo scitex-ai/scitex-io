@@ -73,6 +73,8 @@ These lost data although the disk was fine (all others: page "Earlier data and f
 - On a full disk, h5py 3.16 can crash Python itself while an `.h5` file is written. The earlier
   file is kept; a hidden `.<name>.<random>.tmp` can stay beside it.
 - If a save fails and there was no earlier file, half a new file can stay.
+- Several threads or programs saving the same file at once can leave a file mixed from two saves
+  (seen with `.json`; 0.16.1 and 0.16.3, too).
 - Rows added to a CSV with `mode="a"`: after a failure the last row can be cut short. The earlier
   rows are kept.
 - `bundle.unpack` into a folder that exists replaces its files one by one. If it is broken off in

@@ -83,6 +83,8 @@ What 0.16.4 still leaves
 - CSV with ``mode="a"``: after a failure the last row can be cut short. Earlier rows are kept.
 - ``.h5`` on a full disk: h5py can crash Python itself. The earlier file is kept.
 - No earlier file: after a failure half a new file can stay.
+- Several threads or programs saving the same file at once can leave a file mixed from two saves (seen with ``.json``).
+- ``.PKL.GZ`` in capital letters is refused with an error. The earlier file is kept.
 - Program killed: the earlier file can stand in the same folder under a hidden name (``.<random>.old``).
 
-Not tried: ``.mp4``, ``.cbm``, Plotly figures, bundles changed inside their folder, LaTeX table export, network drives, h5py other than 3.16.
+Not tried: ``.mp4``, ``.cbm``, Plotly figures, bundles changed inside their folder, LaTeX table export, network drives, disks without hard links, h5py other than 3.16.

@@ -371,9 +371,11 @@
 <li><p>CSV with <code class="docutils literal notranslate"><span class="pre">mode=&quot;a&quot;</span></code>: after a failure the last row can be cut short. Earlier rows are kept.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">.h5</span></code> on a full disk: h5py can crash Python itself. The earlier file is kept.</p></li>
 <li><p>No earlier file: after a failure half a new file can stay.</p></li>
+<li><p>Several threads or programs saving the same file at once can leave a file mixed from two saves (seen with <code class="docutils literal notranslate"><span class="pre">.json</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.PKL.GZ</span></code> in capital letters is refused with an error. The earlier file is kept.</p></li>
 <li><p>Program killed: the earlier file can stand in the same folder under a hidden name (<code class="docutils literal notranslate"><span class="pre">.&lt;random&gt;.old</span></code>).</p></li>
 </ul>
-<p>Not tried: <code class="docutils literal notranslate"><span class="pre">.mp4</span></code>, <code class="docutils literal notranslate"><span class="pre">.cbm</span></code>, Plotly figures, bundles changed inside their folder, LaTeX table export, network drives, h5py other than 3.16.</p>
+<p>Not tried: <code class="docutils literal notranslate"><span class="pre">.mp4</span></code>, <code class="docutils literal notranslate"><span class="pre">.cbm</span></code>, Plotly figures, bundles changed inside their folder, LaTeX table export, network drives, disks without hard links, h5py other than 3.16.</p>
 </section>
 </section>
 
