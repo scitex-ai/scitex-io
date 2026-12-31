@@ -55,13 +55,18 @@ def load_configs_cmd(config_dir, debug, as_json, verbose):
 
     from scitex_io import load_configs
 
+    from .._loading._load_configs import ConfigLoadError
+
     # Keep loader diagnostics visible while reserving stdout for JSON.
-    with redirect_stdout(sys.stderr) if as_json else nullcontext():
-        result = load_configs(
-            IS_DEBUG=debug,
-            config_dir=config_dir,
-            verbose=verbose,
-        )
+    try:
+        with redirect_stdout(sys.stderr) if as_json else nullcontext():
+            result = load_configs(
+                IS_DEBUG=debug,
+                config_dir=config_dir,
+                verbose=verbose,
+            )
+    except (ConfigLoadError, ValueError) as error:
+        raise click.ClickException(str(error)) from error
 
     if as_json:
         click.echo(json.dumps(result.to_dict(), indent=2, default=str))

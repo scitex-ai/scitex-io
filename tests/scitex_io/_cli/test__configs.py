@@ -209,3 +209,32 @@ def test_missing_default_config_directory_remains_optional(runner, chdir_tmp):
     result = runner.invoke(load_configs_cmd, ["--json"])
     # Assert
     assert (result.exit_code, json.loads(result.output)) == (0, {})
+
+
+@pytest.mark.parametrize(
+    ("contents", "details"),
+    [
+        ("values: [1, 2\n", ("settings.yaml", "line 2, column 1")),
+        ("value: 1\nvalue: 2\n", ("settings.yaml", 'duplicate key "value"')),
+        ("VALUE: 1\nvalue: 2\n", ("case collision", "'VALUE'", "'value'")),
+    ],
+)
+@pytest.mark.parametrize("output", [[], ["--json"]])
+def test_invalid_config_reports_details_on_stderr(
+    runner, tmp_path, contents, details, output
+):
+    # Arrange
+    (tmp_path / "settings.yaml").write_text(contents, encoding="utf-8")
+
+    # Act
+    result = runner.invoke(load_configs_cmd, ["-d", str(tmp_path), *output])
+    reported = (
+        result.exit_code,
+        result.stdout,
+        any(line.startswith("Error:") for line in result.stderr.splitlines()),
+        all(detail in result.stderr for detail in details),
+        "Traceback" in result.stderr,
+    )
+
+    # Assert
+    assert reported == (1, "", True, True, False), result.output
