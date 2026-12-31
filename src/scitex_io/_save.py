@@ -393,14 +393,19 @@ def save(
             except OSError:
                 _os.unlink(spath_cwd)
 
-        # Our HDF5 handler replaces the old file itself, when the new one is whole.
-        should_skip_deletion = spath_final.endswith(".csv") or (
-            getattr(handler, "__module__", "") == "scitex_io._save_modules._hdf5"
-        )
-
-        if not should_skip_deletion:
-            for path in [spath_final, spath_cwd]:
-                sh(["rm", "-f", f"{path}"], verbose=False)
+        # A failed save gives the earlier file back. CSV is written in place
+        # (``mode="a"`` adds rows); our HDF5 handler replaces the old file
+        # itself, when the new one is whole. In the working directory only a
+        # link of an earlier save makes room, never somebody's own file.
+        move, copy = [], []
+        if spath_final.endswith(".csv"):
+            copy.append(spath_final)
+        elif (
+            getattr(handler, "__module__", "") != "scitex_io._save_modules._hdf5"
+        ):
+            move.append(spath_final)
+            if _os.path.islink(spath_cwd):
+                move.append(spath_cwd)
 
         if makedirs:
             _os.makedirs(_os.path.dirname(spath_final), exist_ok=True)
@@ -408,8 +413,9 @@ def save(
         # Capture EVERY file this call writes (primary + sidecars + links)
         # so each one reaches the post-save hook — see _observers/_capture.
         from ._observers._capture import capture_writes
+        from ._path_modules._old_file import old_files_kept
 
-        with capture_writes(spath_final) as capture:
+        with capture_writes(spath_final) as capture, old_files_kept(move, copy):
             _execute_save_handler(
                 handler,
                 obj,

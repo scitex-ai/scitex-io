@@ -9,6 +9,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A save that fails gives the earlier file back. Up to now the earlier file was removed first, so
+  that an error (a value that JSON cannot hold, a missing Excel engine) left no file or half a
+  file. While a file is being written, the disk holds the earlier one, too.
+- `save(obj, "name.json")` in a script no longer deletes a file `name.json` of your own in the
+  working folder. Only a link made by an earlier save is removed there.
 - `ZipBundle` saves a bundle also when the system's temporary folder is on another disk. Up to now
   this stopped with `Invalid cross-device link`. `zip_directory` no longer removes the old archive
   before the new one is complete. A missing target folder is reported on opening, not after the work.
