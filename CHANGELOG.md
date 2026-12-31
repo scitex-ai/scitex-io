@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Several threads or programs adding groups to one `.zarr` in a ZIP file lost groups, without an
   error. They now wait for each other. **Affected: 0.16.4 and earlier.**
   A new `.zarr` folder can be begun by several at once, too; some of them got an error.
+  Whoever waits longer than 10 seconds says so in the log.
 - `.zarr` saved without `key=` into a store that exists: after an error or on a full disk, some of the
   new arrays could stay, one of them half written. Now all are written first and then moved in, and
   a name that exists is refused before anything is written. Interrupted while they are moved, some

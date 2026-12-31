@@ -6,6 +6,8 @@
 import json
 import os
 import shutil
+import threading
+import time
 import uuid
 import zipfile
 from contextlib import contextmanager
@@ -257,29 +259,57 @@ def _save_zarr(
 
 
 
+_mine = threading.local()  # folders that this thread has locked
+
+
 @contextmanager
 def _one_at_a_time(spath):
     """Let one saver at a time change the store at ``spath``.
 
     The folder is locked, so that no lock file stays. Where a folder cannot be
-    locked, as on some network drives, savers are not kept apart.
+    locked, as on some network drives, savers are not kept apart. A save from
+    within a save, in the same thread, does not wait for itself.
     """
     folder = os.path.dirname(os.path.realpath(spath))
+    held = _mine.__dict__.setdefault("folders", set())
     try:
         import fcntl
 
-        handle = os.open(folder, os.O_RDONLY)
+        handle = None if folder in held else os.open(folder, os.O_RDONLY)
     except (ImportError, OSError):
+        handle = None
+    if handle is None:
         yield
         return
     try:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-        except OSError:
-            log.warning(f"{folder} cannot be locked; save to {spath} one by one.")
+        _wait_for_lock(fcntl, handle, folder, spath)
+        held.add(folder)
         yield
     finally:
+        held.discard(folder)
+        # Closing alone does not end the lock: a process forked meanwhile has the
+        # handle too, and would keep all other savers waiting as long as it lives.
+        try:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+        except OSError:
+            pass  # it could not be locked either
         os.close(handle)
+
+
+def _wait_for_lock(fcntl, handle, folder, spath):
+    started, told = time.monotonic(), False
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if not told and time.monotonic() - started > 10:
+                told = True
+                log.warning(f"{spath} waits: another program has locked {folder}.")
+            time.sleep(0.02)
+        except OSError:
+            log.warning(f"{folder} cannot be locked; save to {spath} one by one.")
+            return
 
 
 def _move_into(room, folder):

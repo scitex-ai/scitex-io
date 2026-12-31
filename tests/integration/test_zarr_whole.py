@@ -1,5 +1,7 @@
 """Saving to a .zarr store without ``key=``: all of it, or nothing."""
 
+import subprocess
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -149,6 +151,67 @@ def test_one_name_added_by_several_savers_is_saved_once(tmp_path):
         saved.append((errors.count(None), len(values)))
     # Assert
     assert saved == [(1, 1)] * 8
+
+
+LIVING_WORKER = """
+import os, signal, sys, threading
+import numpy as np
+import scitex_io as sio
+from scitex_io._save_modules._zarr import _one_at_a_time
+
+path = sys.argv[1]
+inside, go = threading.Event(), threading.Event()
+
+def save_slowly():
+    with _one_at_a_time(path):
+        inside.set()
+        go.wait()
+
+saver = threading.Thread(target=save_slowly)
+saver.start()
+inside.wait()
+worker = os.fork()
+if worker == 0:
+    signal.pause()
+go.set()
+saver.join()
+signal.signal(signal.SIGALRM, lambda *_: (os.kill(worker, 9), os._exit(3)))
+signal.alarm(8)
+sio.save({"a": np.arange(3)}, path, key="g", store_type="zip", verbose=False)
+os.kill(worker, 9)
+os._exit(0)
+"""
+
+SAVE_WITHIN_A_SAVE = """
+import os, signal, sys
+import numpy as np
+import scitex_io as sio
+
+class SavesItsPart:
+    def __array__(self, dtype=None, copy=None):
+        part = os.path.join(os.path.dirname(sys.argv[1]), "part.zarr")
+        sio.save({"a": np.arange(3)}, part, store_type="zip", verbose=False)
+        return np.arange(3)
+
+signal.alarm(8)
+sio.save({"x": SavesItsPart()}, sys.argv[1], store_type="zip", verbose=False)
+"""
+
+
+@pytest.mark.parametrize(
+    "program",
+    [LIVING_WORKER, SAVE_WITHIN_A_SAVE],
+    ids=["a worker was forked meanwhile", "a save within a save"],
+)
+def test_save_does_not_wait_for_ever(tmp_path, program):
+    # Arrange
+    path = tmp_path / "x.zarr"
+    # Act
+    done = subprocess.run(
+        [sys.executable, "-c", program, str(path)], capture_output=True, timeout=60
+    )
+    # Assert
+    assert (done.returncode, path.is_file()) == (0, True), done.stderr[-500:]
 
 
 # EOF
