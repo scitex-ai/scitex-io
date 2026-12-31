@@ -120,6 +120,45 @@ def test_saving_under_a_key_keeps_the_other_keys(tmp_path):
     assert loaded["g"]["other"]["x"].tolist() == [0.0, 0.0, 0.0]
 
 
+@pytest.mark.parametrize("size", [5_000, 200_000])
+def test_large_array_under_a_new_key_keeps_the_other_keys(tmp_path, size):
+    # Arrange
+    path = tmp_path / "large.h5"
+    sio.save({"a": np.arange(9)}, str(path), key="one", verbose=False)
+    # Act
+    sio.save({"a": np.arange(size)}, str(path), key="two", verbose=False)
+    with h5py.File(path, "r") as file:
+        sums = {key: int(file[key]["a"][...].sum()) for key in file}
+    # Assert
+    assert sums == {"one": 36, "two": size * (size - 1) // 2}
+
+
+@pytest.mark.parametrize("key", [None, "two"])
+def test_private_file_stays_private(tmp_path, key):
+    # Arrange
+    path = tmp_path / "private.h5"
+    sio.save({"a": 1}, str(path), key="one", verbose=False)
+    path.chmod(0o600)
+    # Act
+    sio.save({"a": 2}, str(path), key=key, verbose=False)
+    # Assert
+    assert path.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("key", [None, "two"])
+def test_link_to_the_file_stays_a_link(tmp_path, key):
+    # Arrange
+    sio.save({"a": 1}, str(tmp_path / "real.h5"), key="one", verbose=False)
+    link = tmp_path / "link.h5"
+    link.symlink_to(tmp_path / "real.h5")
+    # Act
+    sio.save({"b": 2}, str(link), key=key, verbose=False)
+    with h5py.File(tmp_path / "real.h5", "r") as file:
+        added = (key or "") + "/b" in file
+    # Assert
+    assert (link.is_symlink(), added) == (True, True)
+
+
 def test_override_false_raises_when_the_key_exists(tmp_path):
     # Arrange
     path = tmp_path / "t.h5"

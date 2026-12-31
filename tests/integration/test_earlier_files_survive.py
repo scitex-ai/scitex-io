@@ -492,3 +492,96 @@ def test_replaced_folder_keeps_its_permissions(tmp_path):
     bundles.copy(source, target, overwrite=True)
     # Assert
     assert stat.S_IMODE(target.stat().st_mode) == 0o700
+
+
+FULL_AT_20_KB = """
+import resource, signal, sys
+import numpy as np
+from PIL import Image
+import scitex_io as sio
+from scitex_io.utils.h5_to_zarr import migrate_h5_to_zarr
+
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (20_000, 20_000))
+{call}
+"""
+
+
+def _run_with_little_room(call, *paths):
+    """Whether ``call`` ends with an error if no file can grow over 20 KB."""
+    script = FULL_AT_20_KB.replace("{call}", call)
+    command = [sys.executable, "-c", script, *map(str, paths)]
+    return subprocess.run(command, capture_output=True).returncode != 0
+
+
+def _noise(size=300):
+    values = np.random.default_rng(0).random((size, size, 3)) * 255
+    return Image.fromarray(values.astype("uint8"))
+
+
+@pytest.mark.parametrize("suffix", [".jpg", ".png", ".tif", ".gif", ".pdf"])
+def test_earlier_picture_survives_a_full_disk(tmp_path, suffix):
+    # Arrange
+    path = tmp_path / f"picture{suffix}"
+    sio.save(_noise(), str(path), verbose=False)
+    before = _tree(tmp_path)
+    call = "sio.save(Image.fromarray(np.random.default_rng(1).integers(0, 255, "
+    call += "(300, 300, 3), dtype='uint8')), sys.argv[1], verbose=False)"
+    # Act
+    failed = _run_with_little_room(call, path)
+    # Assert
+    assert (failed, _tree(tmp_path)) == (True, before)
+
+
+def test_earlier_jpeg_survives_metadata_on_a_full_disk(tmp_path):
+    # Arrange
+    path = tmp_path / "picture.jpg"
+    _noise().save(path)
+    before = _tree(tmp_path)
+    # Act
+    failed = _run_with_little_room("sio.embed_metadata(sys.argv[1], {'a': 1})", path)
+    # Assert
+    assert (failed, _tree(tmp_path)) == (True, before)
+
+
+def test_earlier_store_survives_a_conversion_on_a_full_disk(tmp_path):
+    # Arrange
+    source, store = tmp_path / "new.h5", tmp_path / "x.zarr"
+    with h5py.File(source, "w") as file:
+        file["a"] = np.random.default_rng(0).random(50_000)
+    sio.save({"a": np.arange(9)}, str(store), verbose=False)
+    before = _tree(tmp_path)
+    call = "migrate_h5_to_zarr(sys.argv[1], sys.argv[2], overwrite=True)"
+    # Act
+    failed = _run_with_little_room(call, source, store)
+    # Assert
+    assert (failed, _tree(tmp_path)) == (True, before)
+
+
+def _entry(key):
+    return [{"entry_type": "article", "key": key, "fields": {"title": "t"}}]
+
+
+def test_entries_added_to_a_bib_file_keep_the_earlier_ones(tmp_path):
+    # Arrange
+    path = tmp_path / "x.bib"
+    sio.save(_entry("one"), str(path), verbose=False)
+    # Act
+    sio.save(_entry("two"), str(path), append=True, verbose=False)
+    text = path.read_text()
+    # Assert
+    assert ("{one," in text, "{two," in text) == (True, True)
+
+
+def test_earlier_file_survives_a_compression_on_a_full_disk(tmp_path):
+    # Arrange
+    source, target = tmp_path / "x.h5", tmp_path / "small.h5"
+    with h5py.File(source, "w") as file:
+        file["a"] = np.random.default_rng(0).random(50_000)
+    target.write_bytes(b"mine")
+    before = _tree(tmp_path)
+    call = "from scitex_io.utils import compress_hdf5; compress_hdf5(*sys.argv[1:])"
+    # Act
+    failed = _run_with_little_room(call, source, target)
+    # Assert
+    assert (failed, _tree(tmp_path)) == (True, before)

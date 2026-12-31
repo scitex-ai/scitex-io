@@ -61,55 +61,62 @@ def compress_hdf5(input_file, output_file=None, compression_level=4):
 
     log.info(f"Compressing {input_file} to {output_file}")
 
-    with h5py.File(input_file, "r") as src, h5py.File(output_file, "w") as dst:
-        # Copy file-level attributes.
-        for key, value in src.attrs.items():
-            dst.attrs[key] = value
+    from .._path_modules._old_file import new_beside
 
-        def copy_dataset(name, obj):
-            if isinstance(obj, h5py.Dataset):
-                # Surface progress for very large datasets.
-                if len(obj.shape) > 0 and obj.shape[0] > 1000000:
-                    log.info(f"Processing large dataset {name} with shape {obj.shape}")
+    # A file that is there already is replaced when the new one is complete.
+    with new_beside(output_file) as new_file:
+        with h5py.File(input_file, "r") as src, h5py.File(new_file, "w") as dst:
+            # Copy file-level attributes.
+            for key, value in src.attrs.items():
+                dst.attrs[key] = value
 
-                # Preserve existing chunking if present, else let h5py choose.
-                chunks = True
-                if obj.chunks is not None:
-                    chunks = obj.chunks
+            def copy_dataset(name, obj):
+                if isinstance(obj, h5py.Dataset):
+                    # Surface progress for very large datasets.
+                    if len(obj.shape) > 0 and obj.shape[0] > 1000000:
+                        log.info(f"Processing large dataset {name} with shape {obj.shape}")
 
-                compressed_data = dst.create_dataset(
-                    name,
-                    shape=obj.shape,
-                    dtype=obj.dtype,
-                    compression="gzip",
-                    compression_opts=compression_level,
-                    chunks=chunks,
-                )
+                    # Preserve existing chunking if present, else let h5py choose.
+                    chunks = True
+                    if obj.chunks is not None:
+                        chunks = obj.chunks
 
-                if len(obj.shape) > 0 and obj.shape[0] > 10000000:
-                    # Stream huge datasets to avoid loading them whole.
-                    chunk_size = 5000000
-                    iterator = range(0, obj.shape[0], chunk_size)
-                    if tqdm is not None:
-                        iterator = tqdm(iterator, desc=f"Copying {name}")
-                    for i in iterator:
-                        end = min(i + chunk_size, obj.shape[0])
-                        if len(obj.shape) == 1:
-                            compressed_data[i:end] = obj[i:end]
-                        else:
-                            compressed_data[i:end, ...] = obj[i:end, ...]
-                else:
-                    compressed_data[()] = obj[()]
+                    compressed_data = dst.create_dataset(
+                        name,
+                        shape=obj.shape,
+                        dtype=obj.dtype,
+                        compression="gzip",
+                        compression_opts=compression_level,
+                        chunks=chunks,
+                    )
 
-                for key, value in obj.attrs.items():
-                    compressed_data.attrs[key] = value
+                    if len(obj.shape) > 0 and obj.shape[0] > 10000000:
+                        # Stream huge datasets to avoid loading them whole.
+                        chunk_size = 5000000
+                        iterator = range(0, obj.shape[0], chunk_size)
+                        if tqdm is not None:
+                            iterator = tqdm(iterator, desc=f"Copying {name}")
+                        for i in iterator:
+                            end = min(i + chunk_size, obj.shape[0])
+                            if len(obj.shape) == 1:
+                                compressed_data[i:end] = obj[i:end]
+                            else:
+                                compressed_data[i:end, ...] = obj[i:end, ...]
+                    else:
+                        compressed_data[()] = obj[()]
+                    # Raises on a full disk; closing the dataset would not.
+                    dst.flush()
 
-            elif isinstance(obj, h5py.Group):
-                group = dst.create_group(name)
-                for key, value in obj.attrs.items():
-                    group.attrs[key] = value
+                    for key, value in obj.attrs.items():
+                        compressed_data.attrs[key] = value
 
-        src.visititems(copy_dataset)
+                elif isinstance(obj, h5py.Group):
+                    group = dst.create_group(name)
+                    for key, value in obj.attrs.items():
+                        group.attrs[key] = value
+
+            src.visititems(copy_dataset)
+            dst.flush()
 
     log.info(f"Compression complete. Original size: {os.path.getsize(input_file) / 1e9:.2f} GB, " f"New size: {os.path.getsize(output_file) / 1e9:.2f} GB")
 

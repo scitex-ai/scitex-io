@@ -13,6 +13,8 @@ import io as _io
 
 from scitex_dev import try_import_optional
 
+from ._pillow import write_picture
+
 plotly = try_import_optional("plotly")
 Image = try_import_optional("PIL", "Image")
 
@@ -103,7 +105,7 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="png")
         # PIL image
         elif _is_pil_image(obj):
-            obj.save(spath)
+            write_picture(obj, spath)
         # matplotlib
         else:
             savefig_kwargs = _mpl_savefig_kwargs(kwargs)
@@ -118,7 +120,7 @@ def save_image(obj, spath, **kwargs):
     elif spath.endswith(".tiff") or spath.endswith(".tif"):
         # PIL image
         if _is_pil_image(obj):
-            obj.save(spath)
+            write_picture(obj, spath)
         # matplotlib
         else:
             try:
@@ -137,12 +139,12 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(buf, format="png")
             buf.seek(0)
             img = Image.open(buf)
-            img.convert("RGB").save(spath, "JPEG")
+            write_picture(img.convert("RGB"), spath, "JPEG")
             buf.close()
 
         # PIL image
         elif _is_pil_image(obj):
-            obj.save(spath)
+            write_picture(obj, spath)
 
         # matplotlib
         else:
@@ -153,7 +155,7 @@ def save_image(obj, spath, **kwargs):
 
             buf.seek(0)
             img = Image.open(buf)
-            img.convert("RGB").save(spath, "JPEG")
+            write_picture(img.convert("RGB"), spath, "JPEG")
             buf.close()
         del obj
 
@@ -161,14 +163,14 @@ def save_image(obj, spath, **kwargs):
     elif spath.endswith(".gif"):
         # PIL image
         if _is_pil_image(obj):
-            obj.save(spath, save_all=True)
+            write_picture(obj, spath, save_all=True)
         # plotly - convert via PNG first
         elif _is_plotly_figure(obj):
             buf = _io.BytesIO()
             obj.write_image(buf, format="png")
             buf.seek(0)
             img = Image.open(buf)
-            img.save(spath, "GIF")
+            write_picture(img, spath, "GIF")
             buf.close()
         # matplotlib
         else:
@@ -179,7 +181,7 @@ def save_image(obj, spath, **kwargs):
                 obj.figure.savefig(buf, format="png")
             buf.seek(0)
             img = Image.open(buf)
-            img.save(spath, "GIF")
+            write_picture(img, spath, "GIF")
             buf.close()
         del obj
 
@@ -207,9 +209,9 @@ def save_image(obj, spath, **kwargs):
             if obj.mode == "RGBA":
                 rgb_img = Image.new("RGB", obj.size, (255, 255, 255))
                 rgb_img.paste(obj, mask=obj.split()[3])
-                rgb_img.save(spath, "PDF")
+                write_picture(rgb_img, spath, "PDF")
             else:
-                obj.save(spath, "PDF")
+                write_picture(obj, spath, "PDF")
         # Matplotlib
         else:
             try:

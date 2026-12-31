@@ -417,7 +417,9 @@ def save(
         else:
             # A Zarr store in a ZIP file keeps its other groups.
             is_zarr = module == "scitex_io._save_modules._zarr"
-            earlier = old_file_kept(spath_final, in_place=is_csv or is_zarr)
+            adds = bool(kwargs.get("append"))  # such as entries to a .bib file
+            in_place = is_csv or is_zarr or adds
+            earlier = old_file_kept(spath_final, in_place=in_place)
 
         with capture_writes(spath_final) as capture:
             with earlier:

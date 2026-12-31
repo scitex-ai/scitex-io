@@ -116,6 +116,8 @@ def copy_h5_attributes(
             elif isinstance(value, (np.integer, np.floating)):
                 value = value.item()
             zarr_obj.attrs[key] = value
+        except OSError:
+            raise  # such as a full disk
         except Exception as e:
             warnings.warn(f"Could not copy attribute '{key}': {e}")
 
@@ -180,14 +182,14 @@ def migrate_dataset(
 
     zarr_array = zarr_parent.create_array(**create_kwargs)
 
+    data = None
     try:
-        if shape:
-            if len(shape) > 0 and np.prod(shape) > 0:
-                zarr_array[:] = h5_dataset[:]
-        else:
-            zarr_array[()] = h5_dataset[()]
+        if not shape or np.prod(shape) > 0:
+            data = h5_dataset[()]
     except Exception as e:
         warnings.warn(f"Error copying data for dataset '{name}': {e}. Leaving empty.")
+    if data is not None:  # a failure to write, such as a full disk, is an error
+        zarr_array[... if shape else ()] = data
 
     copy_h5_attributes(h5_dataset, zarr_array)
     return zarr_array

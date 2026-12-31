@@ -8,6 +8,7 @@ __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
+import errno
 import fcntl
 import pickle
 import shutil
@@ -140,11 +141,11 @@ def _save_hdf5(
     **kwargs,
 ):
     """
-    HDF5 save function with SWMR support for HPC environments.
+    Save to an HDF5 file, whole or under one key.
 
-    The new data is written to a file of its own first and moved into ``spath``
-    only when all of it could be stored, so a failed save leaves ``spath`` as it
-    was.
+    Everything is written to new files beside ``spath``; the complete one takes
+    its place at the end, so a failed save leaves ``spath`` as it was. With
+    ``key`` the file is copied for that: the disk holds it twice for a moment.
 
     Parameters:
     -----------
@@ -159,7 +160,7 @@ def _save_hdf5(
         Replace what is stored under ``key`` (default). If False, raise when
         ``key`` exists.
     swmr : bool
-        Enable SWMR mode (default: True)
+        Has no effect on saving any more; still accepted.
     compression : str
         Compression algorithm (default: 'gzip')
     compression_opts : int
@@ -185,7 +186,8 @@ def _save_hdf5(
     key = "/".join(part for part in (key or "").split("/") if part)
 
     # Ensure directory exists
-    folder, filename = os.path.split(os.path.abspath(spath))
+    spath = os.path.realpath(spath)
+    folder, filename = os.path.split(spath)
     os.makedirs(folder, exist_ok=True)
 
     new_path = os.path.join(folder, f".{filename}.{uuid.uuid4().hex}.tmp")
@@ -197,19 +199,20 @@ def _save_hdf5(
                     group, name, data, compression, compression_opts, **kwargs
                 )
         moved = None if whole_file else [key] if key else names
-        _move_into(new_path, spath, moved, override, swmr, max_retries)
+        _move_into(new_path, spath, moved, override, max_retries)
     finally:
         if os.path.exists(new_path):
             os.unlink(new_path)
 
 
-def _move_into(new_path, spath, names, override, swmr, max_retries):
+def _move_into(new_path, spath, names, override, max_retries):
     """Move ``names`` from the file ``new_path`` into ``spath``.
 
     ``names=None`` replaces the whole file.
     """
     # Lock file for coordination
     lock_file = f"{spath}.lock"
+    complete = f"{new_path}.complete"
 
     for attempt in range(max_retries):
         try:
@@ -217,19 +220,31 @@ def _move_into(new_path, spath, names, override, swmr, max_retries):
             with open(lock_file, "w") as lock_fd:
                 fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 try:
-                    if names is None or not os.path.exists(spath):
+                    if not os.path.exists(spath):
                         os.replace(new_path, spath)
                         return
+                    if names is None:
+                        shutil.copymode(spath, new_path)
+                        os.replace(new_path, spath)
+                        return
+                    # Never in the file itself: broken off in between, HDF5
+                    # cannot open it any more.
+                    shutil.copy2(spath, complete)
                     with h5py.File(new_path, "r") as new_file:
-                        with SWMRFile(spath, "a", swmr=swmr) as h5_file:
+                        with SWMRFile(complete, "a", swmr=False) as h5_file:
                             _replace(new_file, h5_file, names, override, spath)
                             h5_file.flush()
+                    os.utime(complete)
+                    os.replace(complete, spath)
                 finally:
+                    if os.path.exists(complete):
+                        os.unlink(complete)
                     fcntl.flock(lock_fd, fcntl.LOCK_UN)
                 return  # Success
 
-        except OSError:
-            if attempt < max_retries - 1:
+        except OSError as error:
+            full = error.errno == errno.ENOSPC or "No space left" in str(error)
+            if attempt < max_retries - 1 and not full:
                 time.sleep(0.1 * (2**attempt))
             else:
                 raise
@@ -267,7 +282,11 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
     """
     try:
         if isinstance(data, str) and "\0" not in data:
-            group.create_dataset(name, data=data, dtype=h5py.string_dtype())
+            written = group.create_dataset(
+                name, data=data, dtype=h5py.string_dtype()
+            )
+            group.file.flush()
+            del written
             return
 
         options = {}
@@ -290,9 +309,13 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             values = data
 
         if _has_hdf5_type(values):
-            group.create_dataset(name, data=values, **options)
+            written = group.create_dataset(name, data=values, **options)
         else:
-            group.create_dataset(name, data=np.void(pickle.dumps(data)))
+            written = group.create_dataset(name, data=np.void(pickle.dumps(data)))
+        # h5py hides an error, such as a full disk, that comes up when a dataset
+        # is closed. While ``written`` is open, flush() raises it.
+        group.file.flush()
+        del written
 
     except OSError:
         raise
