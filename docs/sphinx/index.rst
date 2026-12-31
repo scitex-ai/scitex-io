@@ -19,10 +19,10 @@ registry lets you register custom formats that work seamlessly with the same API
 
    from scitex_io import save, load
 
-   save(df, "data.csv")          # Pandas DataFrame
+   path = save(df, "data.csv")   # Pandas DataFrame; returns the path
    save(arr, "data.npy")         # NumPy array
    save(config, "config.yaml")   # Dictionary
-   loaded = load("data.csv")     # Auto-detected format
+   loaded = load(path)           # Auto-detected format
 
 
 .. list-table:: **Four interfaces, one API**

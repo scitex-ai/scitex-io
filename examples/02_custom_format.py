@@ -5,11 +5,13 @@ Registers a toy `.tsv3` saver/loader and round-trips data through the
 unified `save` / `load` API.
 
 Usage:
+    python -m pip install scitex  # for @stx.session
     python 02_custom_format.py
 """
 
 from pathlib import Path
 
+import scitex as stx
 from scitex_io import list_formats, load, register_loader, register_saver, save
 
 
@@ -29,7 +31,8 @@ def load_tsv3(path, **kwargs):
     return rows
 
 
-def main():
+@stx.session
+def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
     fmts = list_formats()
     print(
         f"Formats: {len(fmts['save']['builtin'])} save, {len(fmts['load']['builtin'])} load"

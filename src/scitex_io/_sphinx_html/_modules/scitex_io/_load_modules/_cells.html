@@ -1,0 +1,591 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>scitex_io._load_modules._cells &mdash; SciTeX IO v0.16.3</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=4a1014be"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            SciTeX IO
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#requirements">Requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-mcp-server">With MCP Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#full-installation">Full Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#scitex-users">SciTeX Users</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development">Development</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../quickstart.html">Quickstart</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#save-and-load">Save and Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#editing-zip-bundles">Editing ZIP Bundles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#list-available-formats">List Available Formats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#custom-format-registration">Custom Format Registration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#project-configuration">Project Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#dotdict">DotDict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#metadata-embedding">Metadata Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#auto-path-routing">Auto Path Routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#advanced-save-options">Advanced Save Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#glob-and-pattern-matching">Glob and Pattern Matching</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User Guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../formats.html">Supported Formats</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#format-table">Format Table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#two-tier-registry">Two-Tier Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#optional-dependencies">Optional Dependencies</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">CLI Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#commands">Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#format-inspection">Format Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#configuration-inspection">Configuration Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#old-files-and-results">Old Files and Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#api-introspection">API Introspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#shell-completion">Shell Completion</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../mcp.html">MCP Server</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#starting-the-server">Starting the Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#available-tools">Available Tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#tool-details">Tool Details</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#diagnostics">Diagnostics</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../registry.html">Plugin Registry</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#architecture">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#how-dispatch-works">How Dispatch Works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#registering-handlers">Registering Handlers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#handler-contract">Handler Contract</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explorers.html">Interactive Explorers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#h5explorer">H5Explorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#zarrexplorer">ZarrExplorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#migration-hdf5-to-zarr">Migration: HDF5 to Zarr</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../examples.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-1-basic-save-load">Example 1: Basic Save/Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-2-custom-format">Example 2: Custom Format</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-3-project-configuration">Example 3: Project Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-4-dotdict">Example 4: DotDict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-5-metadata-embedding">Example 5: Metadata Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#part-of-scitex">Part of SciTeX</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/scitex_io.html">scitex_io</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#functionalities">Functionalities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#io">IO</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#dependencies">Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_saver"><code class="docutils literal notranslate"><span class="pre">register_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_loader"><code class="docutils literal notranslate"><span class="pre">register_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_saver"><code class="docutils literal notranslate"><span class="pre">get_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_loader"><code class="docutils literal notranslate"><span class="pre">get_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.list_formats"><code class="docutils literal notranslate"><span class="pre">list_formats()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_info"><code class="docutils literal notranslate"><span class="pre">register_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.unregister_saver"><code class="docutils literal notranslate"><span class="pre">unregister_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.unregister_loader"><code class="docutils literal notranslate"><span class="pre">unregister_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.read_cells"><code class="docutils literal notranslate"><span class="pre">read_cells()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell"><code class="docutils literal notranslate"><span class="pre">Cell</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.row"><code class="docutils literal notranslate"><span class="pre">Cell.row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.column"><code class="docutils literal notranslate"><span class="pre">Cell.column</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.value"><code class="docutils literal notranslate"><span class="pre">Cell.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.number_format"><code class="docutils literal notranslate"><span class="pre">Cell.number_format</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.ref"><code class="docutils literal notranslate"><span class="pre">Cell.ref</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.is_percent"><code class="docutils literal notranslate"><span class="pre">Cell.is_percent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.printed"><code class="docutils literal notranslate"><span class="pre">Cell.printed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.shown"><code class="docutils literal notranslate"><span class="pre">Cell.shown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.unrounded"><code class="docutils literal notranslate"><span class="pre">Cell.unrounded</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.__init__"><code class="docutils literal notranslate"><span class="pre">Cell.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.load_configs"><code class="docutils literal notranslate"><span class="pre">load_configs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.list_reading_changes"><code class="docutils literal notranslate"><span class="pre">list_reading_changes()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.glob"><code class="docutils literal notranslate"><span class="pre">glob()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.parse_glob"><code class="docutils literal notranslate"><span class="pre">parse_glob()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.reload"><code class="docutils literal notranslate"><span class="pre">reload()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.flush"><code class="docutils literal notranslate"><span class="pre">flush()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.cache"><code class="docutils literal notranslate"><span class="pre">cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.configure_cache"><code class="docutils literal notranslate"><span class="pre">configure_cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_cache_info"><code class="docutils literal notranslate"><span class="pre">get_cache_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.clear_load_cache"><code class="docutils literal notranslate"><span class="pre">clear_load_cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict"><code class="docutils literal notranslate"><span class="pre">DotDict</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.__init__"><code class="docutils literal notranslate"><span class="pre">DotDict.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict._resolve_key"><code class="docutils literal notranslate"><span class="pre">DotDict._resolve_key()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.get"><code class="docutils literal notranslate"><span class="pre">DotDict.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.to_dict"><code class="docutils literal notranslate"><span class="pre">DotDict.to_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.keys"><code class="docutils literal notranslate"><span class="pre">DotDict.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.values"><code class="docutils literal notranslate"><span class="pre">DotDict.values()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.items"><code class="docutils literal notranslate"><span class="pre">DotDict.items()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.update"><code class="docutils literal notranslate"><span class="pre">DotDict.update()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.setdefault"><code class="docutils literal notranslate"><span class="pre">DotDict.setdefault()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.pop"><code class="docutils literal notranslate"><span class="pre">DotDict.pop()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.copy"><code class="docutils literal notranslate"><span class="pre">DotDict.copy()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_post_save_hook"><code class="docutils literal notranslate"><span class="pre">register_post_save_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_post_load_hook"><code class="docutils literal notranslate"><span class="pre">register_post_load_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.observer_failures"><code class="docutils literal notranslate"><span class="pre">observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.reset_observer_failures"><code class="docutils literal notranslate"><span class="pre">reset_observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.provenance_scope"><code class="docutils literal notranslate"><span class="pre">provenance_scope()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ProvenanceError"><code class="docutils literal notranslate"><span class="pre">ProvenanceError</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.iter_io_bypass_targets"><code class="docutils literal notranslate"><span class="pre">iter_io_bypass_targets()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer"><code class="docutils literal notranslate"><span class="pre">H5Explorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__init__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__enter__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__enter__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__exit__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__exit__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.close"><code class="docutils literal notranslate"><span class="pre">H5Explorer.close()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.explore"><code class="docutils literal notranslate"><span class="pre">H5Explorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.show"><code class="docutils literal notranslate"><span class="pre">H5Explorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.keys"><code class="docutils literal notranslate"><span class="pre">H5Explorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.load"><code class="docutils literal notranslate"><span class="pre">H5Explorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_info"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_info()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.find"><code class="docutils literal notranslate"><span class="pre">H5Explorer.find()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_shape"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_shape()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_dtype"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_dtype()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.explore_h5"><code class="docutils literal notranslate"><span class="pre">explore_h5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_h5_key"><code class="docutils literal notranslate"><span class="pre">has_h5_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.__init__"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.explore"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.show"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.keys"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.load"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.has_key"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.has_key()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.explore_zarr"><code class="docutils literal notranslate"><span class="pre">explore_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_zarr_key"><code class="docutils literal notranslate"><span class="pre">has_zarr_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_image"><code class="docutils literal notranslate"><span class="pre">save_image()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_text"><code class="docutils literal notranslate"><span class="pre">save_text()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_mp4"><code class="docutils literal notranslate"><span class="pre">save_mp4()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_listed_dfs_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_dfs_as_csv()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_listed_scalars_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_scalars_as_csv()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_optuna_study_as_csv_and_pngs"><code class="docutils literal notranslate"><span class="pre">save_optuna_study_as_csv_and_pngs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.mv_to_tmp"><code class="docutils literal notranslate"><span class="pre">mv_to_tmp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.compress_hdf5"><code class="docutils literal notranslate"><span class="pre">compress_hdf5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.json2md"><code class="docutils literal notranslate"><span class="pre">json2md()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr_batch"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr_batch()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.embed_metadata"><code class="docutils literal notranslate"><span class="pre">embed_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.read_metadata"><code class="docutils literal notranslate"><span class="pre">read_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_metadata"><code class="docutils literal notranslate"><span class="pre">has_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#core-i-o">Core I/O</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#registry">Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#former-load-cache-no-effect">Former Load Cache (no effect)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#dict-utilities">Dict Utilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#metadata">Metadata</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#explorers">Explorers</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">SciTeX IO</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">scitex_io._load_modules._cells</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for scitex_io._load_modules._cells</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># File: scitex-io/src/scitex_io/_load_modules/_cells.py</span>
+
+<span class="sd">"""Spreadsheet cells with their place and the form in which they are printed.</span>
+
+<span class="sd">A table read into a DataFrame loses two things that evidence needs: where a</span>
+<span class="sd">number stood, and what a reader of the file sees. ``1.1`` may be printed</span>
+<span class="sd">``1.10``, ``-0.3`` as ``▲0.3`` and ``0.0123`` as ``1.2%``.</span>
+
+<span class="sd">    &gt;&gt;&gt; from scitex_io import read_cells</span>
+<span class="sd">    &gt;&gt;&gt; cell = read_cells("release.xlsx")["Table 1"]["D9"]</span>
+<span class="sd">    &gt;&gt;&gt; cell.value, cell.printed, cell.ref</span>
+<span class="sd">    (1.1, '1.10', 'D9')</span>
+
+<span class="sd">Reads ``.xlsx`` (openpyxl) and the older ``.xls`` (xlrd) into the same shape.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">decimal</span><span class="w"> </span><span class="kn">import</span> <span class="n">ROUND_HALF_UP</span><span class="p">,</span> <span class="n">Decimal</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Cell"</span><span class="p">,</span> <span class="s2">"Sheet"</span><span class="p">,</span> <span class="s2">"cell_ref"</span><span class="p">,</span> <span class="s2">"column_letter"</span><span class="p">,</span> <span class="s2">"read_cells"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">column_letter</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""0-based column index to A1 letters (0 -&gt; A, 26 -&gt; AA)."""</span>
+    <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a column index starts at 0"</span><span class="p">)</span>
+    <span class="n">letters</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="n">index</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">while</span> <span class="n">index</span><span class="p">:</span>
+        <span class="n">index</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">index</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">26</span><span class="p">)</span>
+        <span class="n">letters</span> <span class="o">=</span> <span class="nb">chr</span><span class="p">(</span><span class="mi">65</span> <span class="o">+</span> <span class="n">rest</span><span class="p">)</span> <span class="o">+</span> <span class="n">letters</span>
+    <span class="k">return</span> <span class="n">letters</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">cell_ref</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">column</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""0-based row and column to an A1 reference."""</span>
+    <span class="k">if</span> <span class="n">row</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a row index starts at 0"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">column_letter</span><span class="p">(</span><span class="n">column</span><span class="p">)</span><span class="si">}{</span><span class="n">row</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span>
+
+
+<div class="viewcode-block" id="Cell">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.Cell">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Cell</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One cell: its place, its stored value and its number format."""</span>
+
+    <span class="n">row</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">column</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">number_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ref</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The A1 reference, for example ``D9``."""</span>
+        <span class="k">return</span> <span class="n">cell_ref</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">row</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">column</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_percent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The cell shows its number times 100 with a percent sign.</span>
+
+<span class="sd">        True for ``0.0%``, not for the plain text of ``0.0"%"``.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="s2">"%"</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'"[^"]*"|</span><span class="se">\\</span><span class="s1">.|[_*].'</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">number_format</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">printed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""A number as the spreadsheet displays it: ``1,517,761``, ``1.20``, ``▲0.3``, ``1.2%``.</span>
+
+<span class="sd">        ``""`` when that text cannot be known: no format, a decimal in</span>
+<span class="sd">        ``General`` (the column's width decides its digits), or a format not read</span>
+<span class="sd">        here (dates, fractions, conditions, scaling). Never a guess.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_number</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">number_format</span> <span class="o">==</span> <span class="s2">"General"</span><span class="p">:</span>
+            <span class="n">whole</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">10</span><span class="o">**</span><span class="mi">11</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">))</span> <span class="k">if</span> <span class="n">whole</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">_displayed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">number_format</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">found</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">""</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">shown</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The displayed number, to calculate with: 1.1 in ``0.00`` is ``"1.10"``, 0.0123 in ``0.0%`` ``"1.2"``.</span>
+
+<span class="sd">        Other values, and numbers in a format not read here, are returned as</span>
+<span class="sd">        stored (times 100 in a percent format).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_number</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">_displayed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">number_format</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">found</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="p">(</span><span class="n">_kept</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">normalize</span><span class="p">()</span><span class="si">:</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_percent</span>
+            <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
+        <span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unrounded</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The full number in the unit the cell displays (times 100 in a percent format).</span>
+
+<span class="sd">        Only the noise of binary arithmetic is taken off</span>
+<span class="sd">        (1.4000000000000057 -&gt; 1.4), at the tenth decimal.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_number</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span>
+        <span class="n">number</span> <span class="o">=</span> <span class="n">_kept</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">100</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_percent</span> <span class="k">else</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">round</span><span class="p">(</span><span class="n">number</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">normalize</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">0</span><span class="si">:</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span>  <span class="c1"># + 0: no minus sign on zero</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_number</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">)</span></div>
+
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Sheet</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A sheet: ``sheet["D9"]``, ``sheet.rows[8][3]``, or every cell by iteration."""</span>
+
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Cell</span><span class="p">]]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Cell</span><span class="p">:</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([A-Za-z]{1,3})([1-9][0-9]*)"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">ref</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not an A1 reference: </span><span class="si">{</span><span class="n">ref</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">column</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">letter</span> <span class="ow">in</span> <span class="n">match</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">():</span>
+            <span class="n">column</span> <span class="o">=</span> <span class="n">column</span> <span class="o">*</span> <span class="mi">26</span> <span class="o">+</span> <span class="nb">ord</span><span class="p">(</span><span class="n">letter</span><span class="p">)</span> <span class="o">-</span> <span class="mi">64</span>
+        <span class="n">row</span><span class="p">,</span> <span class="n">column</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">column</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">row</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">)</span> <span class="ow">and</span> <span class="n">column</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">[</span><span class="n">row</span><span class="p">]):</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">[</span><span class="n">row</span><span class="p">][</span><span class="n">column</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">Cell</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">column</span><span class="p">)</span>  <span class="c1"># outside the used area: empty, as in a spreadsheet</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Cell</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">cell</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">rows</span> <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">row</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="read_cells">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.read_cells">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_cells</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sheet</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Every sheet of an ``.xlsx`` or ``.xls`` file, in the file's order."""</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">suffix</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".xlsx"</span><span class="p">,</span> <span class="s2">".xlsm"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_read_xlsx</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">suffix</span> <span class="o">==</span> <span class="s2">".xls"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_read_xls</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not a spreadsheet: </span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_xlsx</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sheet</span><span class="p">]:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_workbook</span>
+    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="s2">"reading .xlsx cells needs: pip install openpyxl"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+
+    <span class="n">book</span> <span class="o">=</span> <span class="n">load_workbook</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">data_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">sheet</span><span class="o">.</span><span class="n">title</span><span class="p">:</span> <span class="n">Sheet</span><span class="p">(</span>
+                <span class="n">sheet</span><span class="o">.</span><span class="n">title</span><span class="p">,</span>
+                <span class="p">[</span>
+                    <span class="p">[</span>
+                        <span class="n">Cell</span><span class="p">(</span>
+                            <span class="n">r</span><span class="p">,</span>
+                            <span class="n">c</span><span class="p">,</span>
+                            <span class="nb">getattr</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+                            <span class="nb">getattr</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="s2">"number_format"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+                        <span class="p">)</span>
+                        <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">cell</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+                    <span class="p">]</span>
+                    <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sheet</span><span class="o">.</span><span class="n">iter_rows</span><span class="p">())</span>
+                <span class="p">],</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">sheet</span> <span class="ow">in</span> <span class="n">book</span><span class="o">.</span><span class="n">worksheets</span>
+        <span class="p">}</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">book</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_xls</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sheet</span><span class="p">]:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">xlrd</span>
+    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="s2">"reading .xls cells needs: pip install xlrd"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+
+    <span class="n">book</span> <span class="o">=</span> <span class="n">xlrd</span><span class="o">.</span><span class="n">open_workbook</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">formatting_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">sheet</span><span class="p">,</span> <span class="n">r</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">c</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Cell</span><span class="p">:</span>
+        <span class="n">cell</span> <span class="o">=</span> <span class="n">sheet</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+        <span class="n">empty</span> <span class="o">=</span> <span class="n">cell</span><span class="o">.</span><span class="n">ctype</span> <span class="ow">in</span> <span class="p">(</span><span class="n">xlrd</span><span class="o">.</span><span class="n">XL_CELL_EMPTY</span><span class="p">,</span> <span class="n">xlrd</span><span class="o">.</span><span class="n">XL_CELL_BLANK</span><span class="p">)</span>
+        <span class="n">style</span> <span class="o">=</span> <span class="n">book</span><span class="o">.</span><span class="n">xf_list</span><span class="p">[</span><span class="n">sheet</span><span class="o">.</span><span class="n">cell_xf_index</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">)]</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">book</span><span class="o">.</span><span class="n">format_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">style</span><span class="o">.</span><span class="n">format_key</span><span class="p">),</span> <span class="s2">"format_str"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="k">return</span> <span class="n">Cell</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">empty</span> <span class="k">else</span> <span class="n">cell</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">shape</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="n">sheet</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">Sheet</span><span class="p">(</span>
+            <span class="n">sheet</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="p">[</span>
+                <span class="p">[</span><span class="n">read</span><span class="p">(</span><span class="n">sheet</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">sheet</span><span class="o">.</span><span class="n">ncols</span><span class="p">)]</span>
+                <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">sheet</span><span class="o">.</span><span class="n">nrows</span><span class="p">)</span>
+            <span class="p">],</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">sheet</span> <span class="ow">in</span> <span class="n">book</span><span class="o">.</span><span class="n">sheets</span><span class="p">()</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_kept</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Decimal</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The digits a spreadsheet keeps."""</span>
+    <span class="k">return</span> <span class="n">Decimal</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s2">.15g</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="c1">#: A piece of a number format: quoted or escaped text, a space or fill, the digits, a percent sign, other text.</span>
+<span class="n">_FORMAT_PIECE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s1">'"([^"]*)"|</span><span class="se">\\</span><span class="s1">(.)|(_.|\*.)|([#0,.]+)|(%)|([^A-Za-z0-9#?@\[\]"</span><span class="se">\\</span><span class="s1">_*%;]+)'</span>
+<span class="p">)</span>
+<span class="n">_COLOUR</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"\[(?:Black|Blue|Cyan|Green|Magenta|Red|White|Yellow|Color ?\d+|黒|青|水|緑|紫|赤|白|黄|色\d+|\$-[^\]]*)\]"</span><span class="p">,</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_MINUS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s2">"[-−－△▲(（]"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_displayed</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">number_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Decimal</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A number as its cell format displays it: the rounded number and its text; ``None`` for a format not read here.</span>
+
+<span class="sd">    The one reading of a number format, so :attr:`Cell.shown` and</span>
+<span class="sd">    :attr:`Cell.printed` cannot disagree. A percent format multiplies by 100 and</span>
+<span class="sd">    halves round away from zero, as spreadsheets do. The text is ``""`` when it</span>
+<span class="sd">    cannot be known (an automatic minus sign on zero) or would hide that the number is</span>
+<span class="sd">    negative (a format that shows it only in red).</span>
+<span class="sd">    """</span>
+    <span class="n">number</span> <span class="o">=</span> <span class="n">_kept</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">sections</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span>
+        <span class="sa">r</span><span class="s1">'((?:"[^"]*"|</span><span class="se">\\</span><span class="s1">.|[^;"</span><span class="se">\\</span><span class="s1">])+|(?&lt;=;)(?=;|$))(?:;|$)'</span><span class="p">,</span>
+        <span class="n">_COLOUR</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">number_format</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">sections</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">number</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">sections</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
+        <span class="k">else</span> <span class="mi">2</span>
+        <span class="k">if</span> <span class="n">number</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">sections</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span>
+        <span class="k">else</span> <span class="mi">0</span>
+    <span class="p">)</span>
+    <span class="n">before</span><span class="p">,</span> <span class="n">digits</span><span class="p">,</span> <span class="n">after</span><span class="p">,</span> <span class="n">percents</span><span class="p">,</span> <span class="n">position</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">position</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">sections</span><span class="p">[</span><span class="n">index</span><span class="p">]):</span>
+        <span class="n">piece</span> <span class="o">=</span> <span class="n">_FORMAT_PIECE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">sections</span><span class="p">[</span><span class="n">index</span><span class="p">],</span> <span class="n">position</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">piece</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span> <span class="ow">and</span> <span class="n">digits</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">position</span> <span class="o">=</span> <span class="n">piece</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
+        <span class="n">digits</span> <span class="o">=</span> <span class="n">digits</span> <span class="ow">or</span> <span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="n">percents</span> <span class="o">+=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">5</span><span class="p">))</span>
+        <span class="n">literal</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span> <span class="ow">or</span> <span class="n">piece</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="p">)</span>
+        <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">+</span> <span class="n">literal</span><span class="p">)</span> <span class="k">if</span> <span class="n">digits</span> <span class="k">else</span> <span class="p">(</span><span class="n">before</span> <span class="o">+</span> <span class="n">literal</span><span class="p">,</span> <span class="n">after</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([#0]+(?:,[#0]+)*)(?:\.(0*)(#*))?"</span><span class="p">,</span> <span class="n">digits</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">shape</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">whole</span><span class="p">,</span> <span class="n">fixed</span><span class="p">,</span> <span class="n">optional</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">shape</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">number</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span><span class="o">**</span><span class="n">percents</span><span class="p">)</span><span class="o">.</span><span class="n">quantize</span><span class="p">(</span>
+        <span class="n">Decimal</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">scaleb</span><span class="p">(</span><span class="o">-</span><span class="n">fixed</span> <span class="o">-</span> <span class="n">optional</span><span class="p">),</span> <span class="n">rounding</span><span class="o">=</span><span class="n">ROUND_HALF_UP</span>
+    <span class="p">)</span>
+    <span class="n">rounded</span> <span class="o">=</span> <span class="n">size</span><span class="o">.</span><span class="n">copy_negate</span><span class="p">()</span> <span class="k">if</span> <span class="n">number</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">size</span>
+    <span class="k">if</span> <span class="n">number</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">index</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="s2">"-"</span> <span class="o">+</span> <span class="n">before</span>
+    <span class="n">zeros</span> <span class="o">=</span> <span class="n">whole</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"0"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">number</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">size</span> <span class="ow">or</span> <span class="n">index</span><span class="p">)</span> <span class="ow">or</span> <span class="n">number</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_MINUS</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">before</span><span class="p">)</span>
+    <span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">zeros</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="s2">","</span> <span class="ow">in</span> <span class="n">whole</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">rounded</span><span class="p">,</span> <span class="s2">""</span>
+    <span class="n">units</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">decimals</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">size</span><span class="si">:</span><span class="s2">f</span><span class="si">}</span><span class="s2">"</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+    <span class="n">decimals</span> <span class="o">=</span> <span class="n">decimals</span><span class="p">[:</span><span class="n">fixed</span><span class="p">]</span> <span class="o">+</span> <span class="n">decimals</span><span class="p">[</span><span class="n">fixed</span><span class="p">:]</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"0"</span><span class="p">)</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="s2">","</span> <span class="ow">in</span> <span class="n">whole</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">units</span><span class="p">))</span><span class="o">.</span><span class="n">zfill</span><span class="p">(</span><span class="n">zeros</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">zeros</span> <span class="ow">and</span> <span class="n">units</span> <span class="o">==</span> <span class="s2">"0"</span><span class="p">:</span>
+        <span class="n">units</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="k">return</span> <span class="n">rounded</span><span class="p">,</span> <span class="p">(</span>
+        <span class="n">before</span> <span class="o">+</span> <span class="n">units</span> <span class="o">+</span> <span class="p">(</span><span class="s2">"."</span> <span class="o">+</span> <span class="n">decimals</span> <span class="k">if</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">digits</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span> <span class="o">+</span> <span class="n">after</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024-2026, Yusuke Watanabe.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

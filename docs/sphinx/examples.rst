@@ -9,6 +9,14 @@ Run them all at once:
    cd examples/
    ./00_run_all.sh
 
+This copies the scripts to a new temporary folder, runs them there and prints
+the folder as ``Run directory:``. The scripts need ``scitex`` for
+``@stx.session``.
+
+A script saves relative paths to its own output folder, for example
+``analysis_out/`` for ``analysis.py``. ``save`` returns the path, and ``load``
+takes it.
+
 Example 1: Basic Save/Load
 ---------------------------
 
@@ -21,14 +29,13 @@ Save and load common scientific data formats.
 
    # NumPy array
    arr = np.arange(12).reshape(3, 4)
-   save(arr, "array.npy")
-   loaded = load("array.npy")
-   assert (loaded == arr).all()
+   path = save(arr, "array.npy")
+   assert (load(path) == arr).all()
 
    # Dictionary as JSON
    config = {"learning_rate": 0.001, "epochs": 100, "model": "resnet"}
-   save(config, "config.json")
-   assert load("config.json")["learning_rate"] == 0.001
+   path = save(config, "config.json")
+   assert load(path)["learning_rate"] == 0.001
 
    # Dictionary as YAML
    save(config, "config.yaml")
@@ -38,7 +45,8 @@ Save and load common scientific data formats.
    df = pd.DataFrame({"x": [1, 2, 3], "y": [4, 5, 6]})
    save(df, "data.csv")
 
-Output saved to ``examples/01_basic_save_load_out/``:
+The script ``01_basic_save_load.py`` saves to ``01_basic_save_load_out/``
+beside it:
 
 .. list-table::
    :header-rows: 1
@@ -49,9 +57,9 @@ Output saved to ``examples/01_basic_save_load_out/``:
    * - ``array.npy``
      - 3x4 NumPy array
    * - ``config.json``
-     - Training configuration
+     - Experiment name and values
    * - ``config.yaml``
-     - Same config in YAML format
+     - Training configuration
    * - ``data.csv``
      - Simple DataFrame
 
@@ -77,10 +85,11 @@ Register and use a custom format handler.
            return [line.strip().split("   ") for line in f]
 
    data = [["Alice", "30"], ["Bob", "25"]]
-   save(data, "custom.tsv3")
-   assert load("custom.tsv3") == data
+   path = save(data, "custom.tsv3")
+   assert load(path) == data
 
-Output saved to ``examples/02_custom_format_out/custom.tsv3``.
+The script ``02_custom_format.py`` saves to
+``02_custom_format_out/custom.tsv3`` beside it.
 
 
 Example 3: Project Configuration
@@ -94,24 +103,24 @@ Convention: use **UPPER_CASE** for config keys to signal user-defined constants.
    project/
      config/
        PATHS.yaml          # DATA_DIR: /data/experiment_01
-       PREPROCESS.yaml     # SAMPLE_RATE: 1000, BANDPASS: [0.5, 40]
-       MODEL.yaml          # HIDDEN_DIM: 256, DEBUG_HIDDEN_DIM: 32
+       PREPROCESS.yaml     # SAMPLE_RATE: 1000, DEBUG_SAMPLE_RATE: 100
+       MODEL.yaml          # ENCODER: {HIDDEN_DIM: 256}, BATCH_SIZE: 64
        IS_DEBUG.yaml       # IS_DEBUG: false
 
 .. code-block:: python
 
-   from scitex_io import load_configs
+   from scitex_io import load_configs, save
 
    # Load all YAML files at once — namespaced by filename
    CONFIG = load_configs(config_dir="./config")
 
    CONFIG.PATHS.DATA_DIR            # "/data/experiment_01"
    CONFIG.PREPROCESS.SAMPLE_RATE    # 1000
-   CONFIG.MODEL.HIDDEN_DIM          # 256
+   CONFIG.MODEL.ENCODER.HIDDEN_DIM  # 256
 
    # Debug mode promotes DEBUG_ prefixed keys
    CONFIG = load_configs(config_dir="./config", IS_DEBUG=True)
-   CONFIG.MODEL.HIDDEN_DIM          # 32
+   CONFIG.PREPROCESS.SAMPLE_RATE    # 100
 
    # Export merged config for reproducibility
    save(CONFIG.to_dict(), "merged_config.json")
@@ -182,7 +191,7 @@ read metadata from the file alone — no external tracking needed.
    # Read it back
    meta = read_metadata("figure.png")
    assert meta["EXPERIMENT"] == "exp_042"
-   assert meta["ACCURACY"] == "0.94"   # stored as string in PNG tEXt
+   assert meta["ACCURACY"] == 0.94
 
 Supported formats:
 
@@ -195,7 +204,7 @@ Supported formats:
    * - PNG
      - tEXt chunks
    * - JPEG
-     - EXIF UserComment
+     - EXIF ImageDescription
    * - SVG
      - XML ``<metadata>`` element
    * - PDF

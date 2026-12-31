@@ -14,9 +14,13 @@ Documentation and examples only; loading and saving are unchanged.
 ### Fixed
 
 - Links and pictures in the README work outside GitHub too, for example on PyPI.
-- The examples in the README, in the Sphinx quickstart and in the bundled guides on
-  installation, first steps, saving, configuration, paths and provenance run as printed.
+- These examples run as printed: the first steps and custom formats in the README and the
+  Sphinx quickstart, the Sphinx examples page, and the complete examples in the bundled
+  guides on first steps, saving, configuration, paths, provenance and custom formats.
+- The documentation names Python 3.11 as the oldest version, as the package does, and
+  the EXIF field in which JPEG metadata are stored.
 - `examples/00_run_all.sh` runs the example scripts in a folder of their own.
+  The example scripts need `scitex` for `@stx.session`; they now say so.
 
 ### Added
 

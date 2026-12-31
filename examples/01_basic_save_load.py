@@ -5,18 +5,21 @@ Saves and reloads JSON, CSV, NPY, and YAML files using the unified
 `save` / `load` API.
 
 Usage:
+    python -m pip install scitex  # for @stx.session
     python 01_basic_save_load.py
 """
 
 from pathlib import Path
 
+import scitex as stx
 import numpy as np
 import pandas as pd
 
 from scitex_io import load, save
 
 
-def main():
+@stx.session
+def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
     output_dir = Path(__file__).resolve().parent / "01_basic_save_load_out"
     config_path = save(
         {"experiment": "demo", "values": [1, 2, 3]},

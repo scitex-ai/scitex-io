@@ -116,7 +116,7 @@ FORMATS = """\
 - `.html`  — HTML markup (str)
 
 ### Media
-- `.mp4`   — Video (imageio)
+- `.mp4`   — Video (matplotlib with FFmpeg)
 
 ### Images
 - `.png`, `.jpg`, `.jpeg`, `.gif`

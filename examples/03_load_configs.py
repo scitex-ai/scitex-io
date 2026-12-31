@@ -8,17 +8,20 @@ with dot-notation access.
 Convention: use UPPER_CASE for config keys to signal user-defined constants.
 
 Usage:
+    python -m pip install scitex  # for @stx.session
     python 03_load_configs.py
 """
 
 from pathlib import Path
 
+import scitex as stx
 from scitex_io import load_configs, save
 
 CONFIG_DIR = Path(__file__).resolve().parent / "config-examples"
 
 
-def main():
+@stx.session
+def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
     # Load all configs at once — namespaced by filename
     CONFIG = load_configs(config_dir=CONFIG_DIR, IS_DEBUG=False)
 

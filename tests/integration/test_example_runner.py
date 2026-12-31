@@ -16,6 +16,7 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 @pytest.fixture
 def example_run(tmp_path):
     pytest.importorskip("PIL")
+    pytest.importorskip("scitex")
     examples = tmp_path / "examples"
     examples.mkdir()
     for source in [EXAMPLES / "00_run_all.sh", *sorted(EXAMPLES.glob("0[1-5]_*.py"))]:
@@ -44,7 +45,7 @@ def example_run(tmp_path):
         env=env,
         text=True,
         capture_output=True,
-        timeout=40,
+        timeout=300,  # each session may import torch and TensorFlow
     )
     if completed.returncode:
         pytest.fail(completed.stdout + completed.stderr, pytrace=False)
@@ -54,37 +55,32 @@ def example_run(tmp_path):
     return examples, run_dir, completed.stdout, launch_config
 
 
-def test_runner_reports_all_five_examples_passing(example_run):
+def test_runner_passes_all_examples_and_leaves_existing_files_alone(example_run):
+    """One test, because one run of the five sessions takes about a minute."""
     # Arrange
-    _, run_dir, output, _ = example_run
+    examples, run_dir, output, launch_config = example_run
     expected = "Passed: 5  Failed: 0"
-    # Act
-    summary = [line for line in output.splitlines() if line.startswith("Passed:")]
-    log = (run_dir / "00_run_all.sh.log").read_text(encoding="utf-8")
-    # Assert
-    assert (summary, expected in log) == ([expected], True)
-
-
-def test_config_example_preserves_preexisting_config_and_exports_production(
-    example_run,
-):
-    # Arrange
-    examples, run_dir, _, launch_config = example_run
     previous = examples / "03_load_configs_config" / "user.yaml"
     shipped_snapshot = examples / "03_load_configs_out" / "merged_config.json"
     exported = run_dir / "03_load_configs_out" / "merged_config.json"
     # Act
+    summary = [line for line in output.splitlines() if line.startswith("Passed:")]
+    log = (run_dir / "00_run_all.sh.log").read_text(encoding="utf-8")
     config = load(exported)
     previous_text = previous.read_text(encoding="utf-8")
     shipped_content = load(shipped_snapshot)
     launch_content = load(launch_config)
     # Assert
     assert (
+        summary,
+        expected in log,
         previous_text,
         config["MODEL"]["BATCH_SIZE"],
         shipped_content,
         launch_content,
     ) == (
+        [expected],
+        True,
         "VALUE: keep\n",
         64,
         {"shipped": True},
