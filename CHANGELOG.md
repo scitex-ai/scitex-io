@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 Please update: 0.1.0 to 0.16.3 can lose earlier data. 0.16.3 mended a part only; every fault below
 is in 0.16.3, too.
 
-Two faults lost data without any failure:
+These two lost data without any failure (all others: page "Earlier data and failed saves"):
 
 1. `.bib` with `append=True`: look for the earlier entries in a backup or in the git history.
 2. `.h5` with `key=`: **keep files that "cannot be opened", the earlier data is still in them.**
@@ -39,7 +39,7 @@ Two faults lost data without any failure:
 - `bundle.unpack` ignored the name of the target folder. Files of an archive without a top
   folder landed in the folder above, over files of the same name there. It also wrote through
   links in the target folder into files outside.
-  **Affected: 0.16.3 and earlier, first version not checked.**
+  **Affected: 0.2.21 or earlier, to 0.16.3.**
 - `cache` gives the earlier values back if the new ones cannot be stored.
   **Affected: 0.1.0 to 0.16.3.**
 - `embed_metadata` gives the earlier picture back if it fails, for example on a full disk.
@@ -51,7 +51,7 @@ Two faults lost data without any failure:
   refused. **Affected: 0.16.3 and earlier, first version not checked.**
 - Saving with `key=` to an existing Zarr store in a ZIP file (`store_type="zip"`) keeps the other
   groups; up to now they were thrown away.
-  **Affected: 0.16.3 and earlier, first version not checked.**
+  **Affected: 0.2.21 or earlier, to 0.16.3.**
 - A group added to a `.zarr` store with consolidated metadata can be read at once.
 - Saving to a `.zarr` store that cannot be opened is an error; up to now the store was emptied.
   **Affected: 0.16.3 and earlier, first version not checked.**

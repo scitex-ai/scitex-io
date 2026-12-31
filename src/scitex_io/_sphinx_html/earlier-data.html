@@ -288,6 +288,42 @@
             <span class="n">old</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Also without any failure:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 35.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What was done</p></th>
+<th class="head"><p>What was lost</p></th>
+<th class="head"><p>Versions</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">save(obj,</span> <span class="pre">&quot;name.json&quot;)</span></code> in a script, and a file <code class="docutils literal notranslate"><span class="pre">name.json</span></code> of your own in the working folder</p></td>
+<td><p>That file</p></td>
+<td><p>0.2.12 to 0.16.1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">.zarr</span></code> in a ZIP file (<code class="docutils literal notranslate"><span class="pre">store_type=&quot;zip&quot;</span></code>), saved again with another <code class="docutils literal notranslate"><span class="pre">key=</span></code></p></td>
+<td><p>The groups saved before</p></td>
+<td><p>0.2.21 or earlier, to 0.16.3</p></td>
+</tr>
+<tr class="row-even"><td><p>A figure bundle saved as <code class="docutils literal notranslate"><span class="pre">name.figure.zip</span></code>, and a folder <code class="docutils literal notranslate"><span class="pre">name.figure</span></code> beside it</p></td>
+<td><p>That folder</p></td>
+<td><p>0.2.21 to 0.16.3</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bundle.unpack</span></code> of an archive without a top folder</p></td>
+<td><p>Files of the same name in the folder above the target</p></td>
+<td><p>0.2.21 or earlier, to 0.16.3</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bundle.copy(...,</span> <span class="pre">overwrite=True)</span></code> of a bundle onto itself</p></td>
+<td><p>The bundle</p></td>
+<td><p>0.2.21 to 0.16.3</p></td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="lost-when-a-save-failed">
 <h2>Lost when a save failed<a class="headerlink" href="#lost-when-a-save-failed" title="Link to this heading"></a></h2>
@@ -322,6 +358,7 @@
 </tr>
 </tbody>
 </table>
+<p>0.16.3 mended the first row of each table; everything else remained and is mended in 0.16.4.</p>
 </section>
 <section id="what-0-16-4-still-leaves">
 <h2>What 0.16.4 still leaves<a class="headerlink" href="#what-0-16-4-still-leaves" title="Link to this heading"></a></h2>

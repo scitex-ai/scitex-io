@@ -22,6 +22,31 @@ To get a normal file again:
            for name in old:
                old.copy(name, new)
 
+Also without any failure:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 35 20
+
+   * - What was done
+     - What was lost
+     - Versions
+   * - ``save(obj, "name.json")`` in a script, and a file ``name.json`` of your own in the working folder
+     - That file
+     - 0.2.12 to 0.16.1
+   * - ``.zarr`` in a ZIP file (``store_type="zip"``), saved again with another ``key=``
+     - The groups saved before
+     - 0.2.21 or earlier, to 0.16.3
+   * - A figure bundle saved as ``name.figure.zip``, and a folder ``name.figure`` beside it
+     - That folder
+     - 0.2.21 to 0.16.3
+   * - ``bundle.unpack`` of an archive without a top folder
+     - Files of the same name in the folder above the target
+     - 0.2.21 or earlier, to 0.16.3
+   * - ``bundle.copy(..., overwrite=True)`` of a bundle onto itself
+     - The bundle
+     - 0.2.21 to 0.16.3
+
 Lost when a save failed
 -----------------------
 
@@ -44,6 +69,8 @@ Lost when a save failed
    * - Bundles, ``cache``, ``embed_metadata``, HDF5 to Zarr, ``.zarr`` with ``key=``: failed or broken off
      - The earlier data
      - up to 0.16.3
+
+0.16.3 mended the first row of each table; everything else remained and is mended in 0.16.4.
 
 What 0.16.4 still leaves
 ------------------------
