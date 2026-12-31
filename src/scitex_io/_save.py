@@ -409,13 +409,14 @@ def save(
         # handler replaces the file when the new one is whole, and CSV with
         # ``mode="a"`` only adds rows.
         is_csv = spath_final.endswith(".csv")
-        if getattr(handler, "__module__", "") == "scitex_io._save_modules._hdf5" or (
+        module = getattr(handler, "__module__", None)
+        if module == "scitex_io._save_modules._hdf5" or (
             is_csv and str(kwargs.get("mode", "w")).startswith("a")
         ):
             earlier = nullcontext()
         else:
             # A Zarr store in a ZIP file keeps its other groups.
-            is_zarr = getattr(handler, "__module__", "").endswith("._zarr")
+            is_zarr = module == "scitex_io._save_modules._zarr"
             earlier = old_file_kept(spath_final, in_place=is_csv or is_zarr)
 
         with capture_writes(spath_final) as capture:
