@@ -89,4 +89,37 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         os.unlink(aside)
 
 
+
+def _remove(path: str) -> None:
+    if os.path.isdir(path) and not os.path.islink(path):
+        shutil.rmtree(path)
+    elif os.path.lexists(path):
+        os.unlink(path)
+
+
+@contextmanager
+def new_beside(path) -> Iterator[str]:
+    """Give a free name in the folder of ``path`` for a new file or folder.
+
+    When the block ends well, what stands under that name takes the place of
+    ``path``. When it fails, it is removed, and ``path`` stays as it was.
+    """
+    path = os.path.abspath(path)
+    name = uuid.uuid4().hex
+    folder, suffix = os.path.dirname(path), os.path.splitext(path)[1]
+    new = os.path.join(folder, f".{name}{suffix}")
+    old = os.path.join(folder, f".{name}.old")
+    try:
+        yield new
+        if os.path.isdir(path) and not os.path.islink(path):
+            os.rename(path, old)
+        os.replace(new, path)
+    except BaseException:
+        if os.path.lexists(old) and not os.path.lexists(path):
+            os.rename(old, path)
+        _remove(new)
+        raise
+    _remove(old)
+
+
 # EOF

@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+More functions that destroyed earlier files; 0.16.3 mended `save()` only:
+
+- `bundle.copy(..., overwrite=True)` deleted the earlier bundle first. It was lost if the copy
+  failed, and always if a bundle was copied onto itself.
+- Saving a figure bundle as `name.figure.zip` deleted a folder `name.figure` beside it, without
+  a message. Saving a figure again with its own panel as the source lost the panel.
+- `bundle.unpack` ignored the name of the target folder. Files of an archive without a top
+  folder landed in the folder above, over files of the same name there.
+- `cache`, `embed_metadata` and `migrate_h5_to_zarr(..., overwrite=True)` give the earlier file or
+  store back if they fail. A conversion that fails leaves no half store.
+- Saving to `.zarr` with `key=` gives the earlier group back if it fails. A store that cannot be
+  opened is an error; up to now it was emptied. A key with `..` is refused.
+
 ## [0.16.3] — 2026-12-31
 
 The versions 0.16.2 and 0.16.3 are one release; 0.16.2 was not published.

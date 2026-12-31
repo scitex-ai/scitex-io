@@ -14,6 +14,7 @@ Each bundle can exist in two forms:
 """
 
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -213,12 +214,13 @@ def pack(
     dir_name = dir_path.name
 
     # Create ZIP archive with directory structure preserved
-    with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        for file_path in dir_path.rglob("*"):
-            if file_path.is_file():
-                rel_path = file_path.relative_to(dir_path)
-                arcname = Path(dir_name) / rel_path
-                zf.write(file_path, arcname)
+    from scitex_io._path_modules._old_file import new_beside
+
+    files = [path for path in dir_path.rglob("*") if path.is_file()]
+    with new_beside(output_path) as new_path:
+        with zipfile.ZipFile(new_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            for file_path in files:
+                zf.write(file_path, Path(dir_name) / file_path.relative_to(dir_path))
 
     return output_path
 
@@ -246,17 +248,34 @@ def unpack(
         raise ValueError(f"Not a file: {zip_path}")
 
     if output_path is None:
-        extract_to = zip_path.parent
-        expected_dir = zip_to_dir_path(zip_path)
-    else:
-        output_path = Path(output_path)
-        extract_to = output_path.parent
-        expected_dir = output_path
+        output_path = zip_to_dir_path(zip_path)
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        zf.extractall(extract_to)
+    # pack() puts the files into a top folder, ZipBundle does not. Both end up
+    # in output_path, whatever the top folder is called.
+    with tempfile.TemporaryDirectory(prefix=".", dir=output_path.parent) as folder:
+        files = Path(folder) / "files"  # with the usual permissions
+        files.mkdir()
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zf.extractall(files)
+        shutil.copytree(_bundle_root(files), output_path, dirs_exist_ok=True)
 
-    return expected_dir
+    return output_path
+
+
+def _bundle_root(folder: Path) -> Path:
+    """The folder with the bundle's files in an extracted archive."""
+    from scitex_io.bundle._types import DIR_EXTENSIONS
+
+    entries = list(folder.iterdir())
+    if len(entries) == 1 and entries[0].is_dir():
+        top = entries[0]
+        if top.name.lower().endswith((*DIR_EXTENSIONS, ".d")) or any(
+            (top / name).is_file() for name in ("spec.json", "manifest.json")
+        ):
+            return top
+    return folder
 
 
 def validate_spec(
@@ -562,6 +581,21 @@ def save(
 
         return zip_path
 
+    if save_as_zip:
+        # Built in a folder of its own: one named dir_path can be the user's.
+        zip_path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".", dir=zip_path.parent) as folder:
+            built = _write_directory(
+                data, Path(folder) / dir_path.name, bundle_type, manifest_type
+            )
+            return pack(built, zip_path)
+    return _write_directory(data, dir_path, bundle_type, manifest_type)
+
+
+def _write_directory(
+    data: Dict[str, Any], dir_path: Path, bundle_type: str, manifest_type: str
+) -> Path:
+    """Write the bundle as a directory."""
     dir_path.mkdir(parents=True, exist_ok=True)
 
     # Delegate to domain-specific savers
@@ -587,11 +621,6 @@ def save(
     from scitex_io.bundle._manifest import write_manifest
 
     write_manifest(dir_path, manifest_type)
-
-    if save_as_zip:
-        pack(dir_path, zip_path)
-        shutil.rmtree(dir_path)
-        return zip_path
 
     return dir_path
 
@@ -658,26 +687,24 @@ def copy(
             raise BundleNotFoundError(f"Bundle not found: {src}")
 
     # Handle destination
-    if dst_path.exists():
-        if overwrite:
-            if dst_path.is_dir():
-                shutil.rmtree(dst_path)
-            else:
-                dst_path.unlink()
-        else:
-            raise FileExistsError(f"Destination exists: {dst}")
+    if dst_path.exists() and not overwrite:
+        raise FileExistsError(f"Destination exists: {dst}")
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Copy based on source type
-    if src_path.is_dir():
-        shutil.copytree(src_path, dst_path)
-    elif any(
-        str(src_path).lower().endswith(ext) for ext in EXTENSIONS
-    ) or zipfile.is_zipfile(src_path):
-        unpack(src_path, dst_path)
-    else:
-        raise ValueError(f"Unknown bundle format: {src_path}")
+    from scitex_io._path_modules._old_file import new_beside
+
+    # The earlier bundle is replaced when the copy is complete.
+    with new_beside(dst_path) as new_path:
+        # Copy based on source type
+        if src_path.is_dir():
+            shutil.copytree(src_path, new_path)
+        elif any(
+            str(src_path).lower().endswith(ext) for ext in EXTENSIONS
+        ) or zipfile.is_zipfile(src_path):
+            unpack(src_path, new_path)
+        else:
+            raise ValueError(f"Unknown bundle format: {src_path}")
 
     return dst_path
 
