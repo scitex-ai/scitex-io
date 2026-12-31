@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Pictures (`.png`, `.jpg`, `.tif`, `.gif`, `.svg`, `.pdf`) are replaced in one step, too: whoever
+  looks at a figure while it is saved again sees the earlier or the new one. Before, there was no
+  file for a moment, or half a picture. Not so for figrecipe figures, which write several files.
+
 ## [0.16.5] — 2027-01-01
 
 Please update if several threads or programs save the same file, or if you add to `.zarr` stores.

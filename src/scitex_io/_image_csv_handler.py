@@ -140,12 +140,35 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
         legend_fig.tight_layout()
 
         legend_filename = f"{base_path}_{legend_params['axis_id']}_legend{ext}"
-        _get_save_image()(legend_fig, legend_filename, **kwargs)
+        _save_picture(legend_fig, legend_filename, **kwargs)
         plt.close(legend_fig)
 
         if not dry_run and _os.path.exists(legend_filename):
             file_size = readable_bytes(getsize(legend_filename))
             logger.success(f"Saved legend to: {legend_filename} ({file_size})")
+
+
+def picture_is_one_file(obj, spath):
+    """True if the picture can be written elsewhere first and then replace ``spath``.
+
+    A figrecipe figure writes its recipe and data beside the picture, under names
+    made from ``spath``. A folder, a pipe or a device is not replaced.
+    """
+    for figure in (obj, getattr(obj, "figure", None)):  # an axis is saved by its figure
+        if hasattr(figure, "save_recipe") and hasattr(figure, "savefig"):
+            return False
+    return _os.path.isfile(spath) or not _os.path.exists(spath)
+
+
+def _save_picture(obj, spath, **kwargs):
+    """Whoever looks at ``spath`` sees the earlier or the new picture, never a part."""
+    if not picture_is_one_file(obj, spath):
+        _get_save_image()(obj, spath, **kwargs)
+        return
+    from ._path_modules._old_file import new_beside
+
+    with new_beside(spath, follow_links=False) as new:
+        _get_save_image()(obj, new, **kwargs)
 
 
 def handle_image_with_csv(
@@ -174,7 +197,7 @@ def handle_image_with_csv(
     if dry_run:
         return
 
-    _get_save_image()(obj, spath, **kwargs)
+    _save_picture(obj, spath, **kwargs)
 
     _save_separate_legends(
         obj, spath, symlink_from_cwd=symlink_from_cwd, dry_run=dry_run, **kwargs

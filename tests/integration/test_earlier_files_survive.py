@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 
 import h5py
+import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -17,6 +19,7 @@ from PIL import Image
 import scitex_io as sio
 from scitex_io.bundle import _core as bundles
 
+matplotlib.use("Agg")
 zarr = pytest.importorskip("zarr")
 
 
@@ -714,6 +717,98 @@ def test_named_pipe_is_written_into(tmp_path):
         received = b"nothing"
     # Assert
     assert (b'"a": 1' in received, path.is_fifo()) == (True, True)
+
+
+def _figure(number):
+    figure = plt.figure(figsize=(2, 2))
+    figure.patch.set_facecolor((number / 100, 0.5, 0.5))
+    return figure
+
+
+def _picture_state(path):
+    if path.endswith((".svg", ".pdf")):
+        ending = {".svg": b"</svg>", ".pdf": b"%%EOF"}[path[-4:]]
+        return "whole" if Path(path).read_bytes().rstrip().endswith(ending) else "half"
+    with Image.open(path) as picture:
+        picture.load()
+    return "whole"
+
+
+@pytest.mark.parametrize("suffix", [".png", ".jpg", ".tif", ".gif", ".svg", ".pdf"])
+def test_figure_saved_again_and_again_is_never_seen_half_written(tmp_path, suffix):
+    # Arrange: figures are drawn in one thread, a reader looks in another
+    path = str(tmp_path / f"x{suffix}")
+    sio.save(_figure(0), path, verbose=False)
+    seen, done = set(), threading.Event()
+
+    def look():
+        while not done.is_set():
+            try:
+                seen.add(_picture_state(path))
+            except Exception as error:
+                seen.add(type(error).__name__)
+
+    reader = threading.Thread(target=look)
+    reader.start()
+    # Act
+    for number in range(1, 15):
+        sio.save(_figure(number), path, verbose=False)
+        plt.close("all")
+    done.set()
+    reader.join()
+    # Assert
+    assert (seen, sorted(p.suffix for p in tmp_path.iterdir())) == ({"whole"}, [suffix])
+
+
+class RecipeFigure:
+    """Writes its recipe beside the picture, as a figrecipe figure does."""
+
+    def save_recipe(self):
+        raise NotImplementedError
+
+    def savefig(self, path, **options):
+        Path(path).write_bytes(b"picture")
+        Path(path).with_suffix(".yaml").write_text("recipe")
+
+
+class RecipeAxis:
+    def __init__(self):
+        self.figure = RecipeFigure()
+
+
+@pytest.mark.parametrize("make", [RecipeFigure, RecipeAxis])
+def test_files_beside_a_picture_are_kept(tmp_path, make):
+    # Arrange
+    path = tmp_path / "x.png"
+    path.write_bytes(b"earlier")
+    # Act
+    sio.save(make(), str(path), verbose=False, no_csv=True)
+    # Assert
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["x.png", "x.yaml"]
+
+
+@pytest.mark.parametrize("suffix", [".png", ".jpg", ".tif", ".gif"])
+def test_picture_saved_by_many_threads_is_never_seen_half_written(tmp_path, suffix):
+    # Arrange
+    path = str(tmp_path / f"x{suffix}")
+    sio.save(_noise(1), path, verbose=False)
+
+    def save_often(number):
+        for _ in range(8):
+            sio.save(_noise(number), path, verbose=False)
+
+    workers = [threading.Thread(target=save_often, args=(n,)) for n in range(2, 6)]
+    seen = set()
+    # Act
+    for worker in workers:
+        worker.start()
+    while any(worker.is_alive() for worker in workers):
+        try:
+            seen.add(_picture_state(path))
+        except Exception as error:
+            seen.add(type(error).__name__)
+    # Assert
+    assert seen == {"whole"}
 
 
 def _writer(path, number, start):

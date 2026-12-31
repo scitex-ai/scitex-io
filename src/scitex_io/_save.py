@@ -36,7 +36,10 @@ from typing import Any, Union
 
 from scitex_logging import getLogger as _getLogger
 
-from ._image_csv_handler import handle_image_with_csv  # noqa: F401
+from ._image_csv_handler import (  # noqa: F401
+    handle_image_with_csv,
+    picture_is_one_file,
+)
 from ._path_modules._symlink import _symlink, _symlink_to, sh  # noqa: F401
 from ._registry import get_saver  # noqa: F401
 from ._save_dispatch import (  # noqa: F401 — re-exported dispatch layer
@@ -419,6 +422,10 @@ def save(
         if (
             module == "scitex_io._save_modules._hdf5"
             or _writes_one_whole_file(handler, spath_final, kwargs)
+            or (
+                handler is handle_image_with_csv
+                and picture_is_one_file(obj, spath_final)
+            )
             or (is_csv and str(kwargs.get("mode", "w")).startswith("a"))
             or (is_zarr and is_zip)  # replaced when the new archive is whole
         ):
