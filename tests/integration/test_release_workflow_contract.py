@@ -52,7 +52,7 @@ def test_release_jobs_require_successful_predecessors(workflow, job, required):
     assert actual == required
 
 
-def test_release_grants_oidc_only_to_the_pypi_job(workflow):
+def test_release_grants_oidc_only_to_the_two_jobs_that_talk_to_pypi(workflow):
     # Arrange
     jobs = workflow["jobs"]
     # Act
@@ -62,7 +62,72 @@ def test_release_grants_oidc_only_to_the_pypi_job(workflow):
         if job.get("permissions", {}).get("id-token") == "write"
     }
     # Assert
-    assert grants == {"publish": "pypi"}
+    assert grants == {"known-publisher": "pypi", "publish": "pypi"}
+
+
+def test_release_uploads_to_pypi_only_in_the_publish_job(workflow):
+    # Arrange
+    jobs = workflow["jobs"]
+    # Act
+    uploaders = [
+        name
+        for name, job in jobs.items()
+        for step in job["steps"]
+        if step.get("uses", "").startswith("pypa/gh-action-pypi-publish@")
+    ]
+    # Assert
+    assert uploaders == ["publish"]
+
+
+def test_known_publisher_has_no_permission_but_oidc(workflow):
+    # Arrange
+    job = workflow["jobs"]["known-publisher"]
+    # Act
+    permissions = job["permissions"]
+    # Assert
+    assert permissions == {"id-token": "write"}
+
+
+def test_known_publisher_runs_one_script_and_no_action(workflow):
+    # Arrange
+    steps = workflow["jobs"]["known-publisher"]["steps"]
+    # Act
+    kinds = [sorted(step) for step in steps]
+    # Assert
+    assert kinds == [["name", "run"]]
+
+
+@pytest.mark.parametrize(
+    ("job", "condition"),
+    [
+        (
+            "known-publisher",
+            "github.event_name == 'workflow_dispatch'"
+            " && github.ref == 'refs/heads/main' && inputs.ask",
+        ),
+        (
+            "prove",
+            "github.event_name == 'push'"
+            " || (github.ref == 'refs/heads/main' && !inputs.ask)",
+        ),
+    ],
+)
+def test_asking_pypi_and_releasing_exclude_each_other(workflow, job, condition):
+    # Arrange
+    jobs = workflow["jobs"]
+    # Act
+    actual = jobs[job]["if"]
+    # Assert
+    assert actual == condition
+
+
+def test_only_the_first_jobs_have_a_condition_of_their_own(workflow):
+    # Arrange
+    jobs = workflow["jobs"]
+    # Act
+    conditional = {name for name, job in jobs.items() if "if" in job}
+    # Assert
+    assert conditional == {"known-publisher", "prove"}
 
 
 @pytest.mark.parametrize("job", ["inspect", "install", "publish", "github-release"])
