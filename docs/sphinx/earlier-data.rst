@@ -3,7 +3,7 @@ Earlier data and failed saves
 
 .. warning::
 
-   scitex-io **0.1.0 to 0.16.3 can lose earlier data**. Please use 0.16.4 or later.
+   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store. Please use 0.16.5 or later.
 
 Lost although the disk was fine
 -------------------------------
