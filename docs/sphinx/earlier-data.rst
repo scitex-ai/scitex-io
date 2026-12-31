@@ -5,8 +5,13 @@ Earlier data and failed saves
 
    scitex-io **0.1.0 to 0.16.3 can lose earlier data**. Please use 0.16.4 or later.
 
-**An .h5 file "cannot be opened"? Do not throw it away.** The earlier data is still in it. This
-writes it to a new file (``scitex_io.load`` reads the damaged one, too):
+Lost without any failure
+------------------------
+
+1. **.bib saved with append=True** (0.2.12 to 0.16.3). The earlier entries were removed every time, without an error; only the entries added last are in the file. Please look for the earlier ones in a backup or in the git history of that ``.bib`` file.
+2. **.h5 saved with key= into a file that exists** (0.12.0 to 0.16.3, from about 2000 values in one array). The save raised an error, and h5py cannot open the file any more. **Do not throw it away: the earlier data is still in it.** ``scitex_io.load("file.h5")`` reads it as it is.
+
+To get a normal file again:
 
 .. code-block:: python
 
@@ -17,9 +22,12 @@ writes it to a new file (``scitex_io.load`` reads the damaged one, too):
            for name in old:
                old.copy(name, new)
 
-.. list-table:: **What could be lost**
+Lost when a save failed
+-----------------------
+
+.. list-table::
    :header-rows: 1
-   :widths: 40 35 25
+   :widths: 45 35 20
 
    * - What was done
      - What was lost
@@ -27,17 +35,14 @@ writes it to a new file (``scitex_io.load`` reads the damaged one, too):
    * - A save over an earlier file failed
      - The earlier file
      - 0.1.0 to 0.16.1
-   * - ``.h5`` with ``key=``, about 2000 values or more added
-     - h5py cannot open the file; see above
-     - 0.12.0 to 0.16.3
-   * - ``.bib`` with ``append=True``
-     - The earlier entries, without an error
-     - 0.2.12 to 0.16.3
    * - ``.jpg`` saved on a full disk
      - The earlier picture, without an error
      - up to 0.16.3
-   * - Bundles, ``cache``, ``embed_metadata``, HDF5 to Zarr, ``.zarr`` with ``key=``
-     - The earlier data, if it failed
+   * - HDF5 to Zarr, or ``compress_hdf5``, on a full disk
+     - Values in the new file, without an error
+     - up to 0.16.3
+   * - Bundles, ``cache``, ``embed_metadata``, HDF5 to Zarr, ``.zarr`` with ``key=``: failed or broken off
+     - The earlier data
      - up to 0.16.3
 
 What 0.16.4 still leaves

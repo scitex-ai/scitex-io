@@ -12,16 +12,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 Please update: 0.1.0 to 0.16.3 can lose earlier data. 0.16.3 mended a part only; every fault below
 is in 0.16.3, too.
 
-**Keep `.h5` files that "cannot be opened": the earlier data is still in them.**
-`scitex_io.load("file.h5")` reads them.
+Two faults lost data without any failure:
+
+1. `.bib` with `append=True`: look for the earlier entries in a backup or in the git history.
+2. `.h5` with `key=`: **keep files that "cannot be opened", the earlier data is still in them.**
+   `scitex_io.load("file.h5")` reads them.
 
 ### Fixed
 
+- Adding entries to a `.bib` file with `append=True` removed the earlier entries, without an error.
+  **Affected: 0.2.12 to 0.16.3.**
 - Adding to an `.h5` file with `key=` left a file that h5py cannot open, if an array had about
   2000 values or more. The file is now copied, and the complete copy takes its place: the disk
   holds it twice for a moment. **Affected: 0.12.0 to 0.16.3** (tried with h5py 3.16, HDF5 2.0).
-- Adding entries to a `.bib` file with `append=True` removed the earlier entries, without an error.
-  **Affected: 0.2.12 to 0.16.3.**
 - A `.jpg` saved on a full disk replaced the earlier picture by half a picture, without an error.
   **Affected: 0.16.3 and earlier, first version not checked.**
 - `compress_hdf5` could end without an error on a full disk, with values missing. Now it fails, and
