@@ -95,7 +95,14 @@ class TestStartServer:
     @pytest.fixture
     def dry_run_custom_res(self, runner):
         return runner.invoke(
-            start_server, ["--dry-run", "--host", "0.0.0.0", "--port", "9100"]
+            start_server,
+            [
+                "--dry-run",
+                "--host",
+                "127.0.0.2",
+                "--port",
+                "9100",
+            ],
         )
 
     def test_help_flag_exits_with_zero_status(self, help_res):
@@ -128,17 +135,11 @@ class TestStartServer:
         # Assert
         assert "DRY RUN" in dry_run_res.output
 
-    def test_dry_run_output_shows_default_host(self, dry_run_res):
+    def test_dry_run_output_shows_stdio_by_default(self, dry_run_res):
         # Arrange
         # Act
         # Assert
-        assert "127.0.0.1" in dry_run_res.output
-
-    def test_dry_run_output_shows_default_port(self, dry_run_res):
-        # Arrange
-        # Act
-        # Assert
-        assert "8100" in dry_run_res.output
+        assert "standard input/output" in dry_run_res.output
 
     def test_dry_run_custom_host_port_exits_with_zero_status(self, dry_run_custom_res):
         # Arrange
@@ -146,17 +147,17 @@ class TestStartServer:
         # Assert
         assert dry_run_custom_res.exit_code == 0
 
-    def test_dry_run_custom_host_shows_in_output(self, dry_run_custom_res):
+    def test_dry_run_uses_stdio_with_legacy_network_options(self, dry_run_custom_res):
         # Arrange
         # Act
         # Assert
-        assert "0.0.0.0" in dry_run_custom_res.output
+        assert "standard input/output" in dry_run_custom_res.output
 
-    def test_dry_run_custom_port_shows_in_output(self, dry_run_custom_res):
+    def test_dry_run_warns_about_legacy_network_options(self, dry_run_custom_res):
         # Arrange
         # Act
         # Assert
-        assert "9100" in dry_run_custom_res.output
+        assert "legacy --host/--port options are ignored" in dry_run_custom_res.output
 
 
 class TestDoctor:
@@ -230,7 +231,7 @@ class TestInstall:
         # Arrange
         # Act
         # Assert
-        assert "pip install scitex-io[mcp]" in default_res.output
+        assert 'python -m pip install "scitex-io[mcp]"' in default_res.output
 
     def test_default_pretty_shows_mcp_start_command(self, default_res):
         # Arrange
@@ -254,7 +255,9 @@ class TestInstall:
         # Arrange
         # Act
         # Assert
-        assert json_payload["install_command"] == "pip install scitex-io[mcp]"
+        assert (
+            json_payload["install_command"] == 'python -m pip install "scitex-io[mcp]"'
+        )
 
     def test_json_payload_config_has_mcp_servers(self, json_payload):
         # Arrange
@@ -267,6 +270,14 @@ class TestInstall:
         # Act
         # Assert
         assert "scitex-io" in json_payload["config"]["mcpServers"]
+
+    def test_json_payload_launches_the_package_stdio_cli(self, json_payload):
+        # Arrange
+        servers = json_payload["config"]["mcpServers"]
+        # Act
+        config = servers["scitex-io"]
+        # Assert
+        assert config == {"command": "scitex-io", "args": ["mcp", "start"]}
 
     def test_dry_run_yes_flags_exit_with_zero_status(self, dry_run_yes_res):
         # Arrange
@@ -302,13 +313,17 @@ class TestInstallationDeprecated:
         # Assert
         assert "mcp install" in deprecated_res.output
 
-    def test_show_installation_deprecated_exits_with_status_2(self, show_deprecated_res):
+    def test_show_installation_deprecated_exits_with_status_2(
+        self, show_deprecated_res
+    ):
         # Arrange
         # Act
         # Assert
         assert show_deprecated_res.exit_code == 2
 
-    def test_show_installation_deprecated_mentions_mcp_install(self, show_deprecated_res):
+    def test_show_installation_deprecated_mentions_mcp_install(
+        self, show_deprecated_res
+    ):
         # Arrange
         # Act
         # Assert

@@ -2,19 +2,20 @@
 # -*- coding: utf-8 -*-
 """Main CLI entry point for scitex-io."""
 
-
 import click
 
 # scitex-dev is a hard dependency: a name that is missing there is an error, not a
 # reason to leave a command out.
-from scitex_dev.cli import attach_shell_completion, docs_click_group
+from scitex_dev.cli import attach_shell_completion
 
 from .. import __version__
 from ._apis import list_python_apis
 from ._configs import configs_deprecated, load_configs_cmd
+from ._docs import docs_group
 from ._info import info_deprecated, show_info
 from ._mcp import mcp
 from ._reading_changes import list_reading_changes_cmd
+from ._skills import skills_group
 from ._version import version as version_cmd
 
 CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
@@ -121,8 +122,7 @@ def main(ctx, help_recursive, as_json):
     """scitex-io: Universal scientific data I/O with plugin registry.
 
     \b
-    Config is loaded with the SciTeX precedence chain:
-      config.yaml -> $SCITEX_IO_CONFIG -> ~/.scitex/io/config.yaml -> defaults
+    Use load-configs to inspect project YAML from ./config or an explicit directory.
     """
     ctx.ensure_object(dict)
     ctx.obj["as_json"] = as_json
@@ -165,8 +165,5 @@ main.add_command(list_reading_changes_cmd, "list-reading-changes")
 main.add_command(mcp)
 main.add_command(version_cmd, "version")
 
-main.add_command(docs_click_group(package="scitex-io"))
-
-from ._skills import skills_group
-
+main.add_command(docs_group)
 main.add_command(skills_group)

@@ -55,7 +55,8 @@ def _get_apis(module, prefix="", max_depth=3, _depth=0, _visited=None):
     _visited.add(mid)
 
     results = []
-    for name in sorted(dir(module)):
+    public_names = getattr(module, "__all__", None)
+    for name in sorted(dir(module) if public_names is None else public_names):
         if name.startswith("_"):
             continue
         try:
@@ -87,7 +88,9 @@ TYPE_COLORS = {"M": "blue", "C": "magenta", "F": "green", "V": "cyan"}
 
 
 @click.command("list-python-apis")
-@click.option("-v", "--verbose", count=True, help="-v names, -vv sigs, -vvv docs")
+@click.option(
+    "-v", "--verbose", count=True, help="-v signatures, -vv signatures and summaries."
+)
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 def list_python_apis(verbose, as_json):
     """List public Python APIs in scitex-io.
