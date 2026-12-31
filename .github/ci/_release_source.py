@@ -43,7 +43,12 @@ def git_read(argv, source_root, stdin=None):
 def declared_public_omissions(project):
     """IO's reviewed Hatch mapping ships every tracked public package file."""
     build = project["tool"]["hatch"]["build"]
-    if build != {"targets": {"wheel": {"packages": ["src/scitex_io"]}}}:
+    if build != {
+        "targets": {
+            "wheel": {"packages": ["src/scitex_io"]},
+            "sdist": {"exclude": ["/examples/*_out", "/examples/*_out/**"]},
+        }
+    }:
         raise ValueError("reviewed IO package mapping changed")
     return set()
 
