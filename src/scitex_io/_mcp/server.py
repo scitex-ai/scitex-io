@@ -15,9 +15,7 @@ from typing import Any, Dict, Optional
 try:
     from fastmcp import FastMCP
 except ImportError as exc:
-    raise ImportError(
-        "MCP requires fastmcp; install scitex-io[mcp]."
-    ) from exc
+    raise ImportError("MCP requires fastmcp; install scitex-io[mcp].") from exc
 
 mcp = FastMCP(
     name="scitex-io",
@@ -120,10 +118,10 @@ def io_save(
 
     try:
         data = json.loads(data_json)
-        save(data, path, verbose=verbose)
+        saved_path = save(data, path, verbose=verbose)
         return {
             "success": True,
-            "path": os.path.abspath(path),
+            "path": os.path.abspath(saved_path),
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
