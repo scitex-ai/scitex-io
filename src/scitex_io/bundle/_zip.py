@@ -498,14 +498,14 @@ def zip_directory(
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # Listed first: the unfinished archive may stand inside source_dir.
+    files = [path for path in source_dir.rglob("*") if path.is_file()]
     temp_path = _unfinished_path(output_path)
 
     try:
         with zipfile.ZipFile(temp_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            for file_path in source_dir.rglob("*"):
-                if file_path.is_file() and file_path.absolute() != temp_path:
-                    arcname = file_path.relative_to(source_dir)
-                    zf.write(file_path, arcname)
+            for file_path in files:
+                zf.write(file_path, file_path.relative_to(source_dir))
 
         os.replace(temp_path, output_path)
 

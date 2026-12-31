@@ -63,6 +63,7 @@ with ZipBundle("existing.plot.zip", mode="a") as bundle:
 Changes commit on successful context exit. Exceptions or an explicit `close()`
 discard pending changes. Use `mode="w"` only to intentionally replace contents.
 This API edits ZIP members; it does not migrate legacy bundle schemas.
+A killed process can leave its unfinished `.<random name>.zip` beside the bundle.
 
 ## Format registry
 

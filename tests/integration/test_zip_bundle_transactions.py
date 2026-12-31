@@ -361,12 +361,15 @@ def test_failed_update_leaves_only_the_old_bundle(tmp_path, mode):
     assert (error, left) == ("stop", {path: before})
 
 
-def test_directory_zipped_into_itself_holds_no_unfinished_file(tmp_path):
+@pytest.mark.parametrize("spelling", ["panel.plot", "other/../panel.plot", "link.plot"])
+def test_directory_zipped_into_itself_holds_no_unfinished_file(tmp_path, spelling):
     # Arrange
     source = tmp_path / "panel.plot"
     source.mkdir()
     (source / "spec.json").write_text("{}")
+    (tmp_path / "other").mkdir()
+    (tmp_path / "link.plot").symlink_to(source)
     # Act
-    result = zip_directory(source, source / "panel.zip")
+    result = zip_directory(tmp_path / spelling, source / "panel.zip")
     # Assert
     assert set(_contents(result)) == {"spec.json"}
