@@ -60,6 +60,7 @@ EXPECTED_SAVE_EXTS = [
     ".feather",
 ]
 
+# Optional provider formats such as .db are tested in the provider tests.
 EXPECTED_LOAD_EXTS = [
     "",
     ".yaml",
@@ -82,7 +83,6 @@ EXPECTED_LOAD_EXTS = [
     ".xlsb",
     ".parquet",
     ".feather",
-    ".db",
     ".npy",
     ".npz",
     ".mat",
@@ -151,8 +151,6 @@ def test_saver_registered_and_callable_ext_in_builtin_savers(ext):
     assert ext in _builtin_savers
 
 
-
-
 @pytest.mark.parametrize("ext", EXPECTED_LOAD_EXTS)
 def test_loader_registered_and_callable_fn_is_not_none(ext):
     # Arrange
@@ -187,8 +185,6 @@ def test_loader_registered_and_callable_ext_in_builtin_loaders(ext):
     # Assert
     # Assert
     assert ext in _builtin_loaders
-
-
 
 
 def test_module_exposes_saver_map_via_imports_bh_save_csv_is_not_none():
@@ -244,8 +240,6 @@ def test_module_exposes_saver_map_via_imports_bh_save_zarr_is_not_none():
     # Act
     # Assert
     assert bh.save_zarr is not None
-
-
 
 
 def test_loader_funcs_present_bh_load_json_is_not_none():
@@ -308,8 +302,6 @@ def test_loader_funcs_present_bh_load_docx_is_not_none():
     assert bh._load_docx is not None
 
 
-
-
 def test_reimport_idempotent_get_saver_csv_is_not_none():
     # Arrange
     # Arrange
@@ -330,8 +322,6 @@ def test_reimport_idempotent_get_loader_json_is_not_none():
     # Assert
     # Assert
     assert get_loader(".json") is not None
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -404,6 +394,7 @@ def test_saver_missing_optional_returns_none():
     state = _reload_with_poisoned("scitex_io._save_modules._parquet")
     try:
         from scitex_io._registry import get_saver as _gs
+
         # Act
         result = _gs(".parquet")
         # Assert
@@ -421,14 +412,13 @@ def test_saver_missing_optional_emits_warning():
     state = _reload_with_poisoned("scitex_io._save_modules._parquet")
     try:
         from scitex_io._registry import get_saver as _gs
+
         with warnings.catch_warnings(record=True) as captured:
             warnings.simplefilter("always")
             # Act
             _gs(".parquet")
         msgs = [str(item.message) for item in captured]
-        saver_warns = [
-            m for m in msgs if "saver" in m and "not registered" in m
-        ]
+        saver_warns = [m for m in msgs if "saver" in m and "not registered" in m]
         # Assert
         assert saver_warns
     finally:
@@ -449,9 +439,7 @@ def test_loader_missing_optional_emits_warning():
             # Act
             _gl(".md")
         msgs = [str(item.message) for item in captured]
-        loader_warns = [
-            m for m in msgs if "loader" in m and "not registered" in m
-        ]
+        loader_warns = [m for m in msgs if "loader" in m and "not registered" in m]
         # Assert
         assert loader_warns
     finally:
@@ -467,6 +455,7 @@ def test_loader_missing_optional_returns_none():
     state = _reload_with_poisoned("scitex_io._load_modules._markdown")
     try:
         from scitex_io._registry import get_loader as _gl
+
         # Act
         result = _gl(".md")
         # Assert

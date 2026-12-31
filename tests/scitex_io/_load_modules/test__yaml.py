@@ -234,6 +234,71 @@ def test_load_yaml_with_lower_preserves_value_for_lowered_key(mixed_case_yaml_pa
     assert lower_data["uppercase"] == "value1"
 
 
+def test_load_yaml_refuses_colliding_lowercase_keys(tmp_path):
+    # Arrange
+    from scitex_io import load
+
+    path = tmp_path / "settings.yaml"
+    path.write_text("Rate: 1\nrate: 2\n", encoding="utf-8")
+    # Act
+    error = pytest.raises(yaml.YAMLError, match=r"settings\.yaml:.*'Rate'.*'rate'")
+    # Assert
+    with error:
+        load(path, lower=True)
+
+
+def test_load_yaml_preserves_case_distinct_keys_by_default(tmp_path):
+    # Arrange
+    from scitex_io import load
+
+    path = tmp_path / "settings.yaml"
+    path.write_text("Rate: 1\nrate: 2\n", encoding="utf-8")
+    # Act
+    result = load(path)
+    # Assert
+    assert result == {"Rate": 1, "rate": 2}
+
+
+def test_load_yaml_lower_preserves_typed_keys(tmp_path):
+    # Arrange
+    from scitex_io import load
+
+    path = tmp_path / "settings.yaml"
+    path.write_text(
+        '42: number\n"42": text\ntrue: flag\nName: value\n', encoding="utf-8"
+    )
+    # Act
+    result = load(path, lower=True)
+    # Assert
+    assert [(type(key), key, value) for key, value in result.items()] == [
+        (int, 42, "number"),
+        (str, "42", "text"),
+        (bool, True, "flag"),
+        (str, "name", "value"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("document", "expected"),
+    [
+        ("", None),
+        ("42\n", 42),
+        ('"Name"\n', "Name"),
+        ("- Name: value\n", [{"Name": "value"}]),
+    ],
+)
+def test_load_yaml_lower_preserves_non_mapping_roots(tmp_path, document, expected):
+    # Arrange
+    from scitex_io import load
+
+    path = tmp_path / "settings.yaml"
+    path.write_text(document, encoding="utf-8")
+    # Act
+    result = load(path, lower=True)
+    # Assert
+    assert result == expected
+
+
 def test_load_yaml_nonexistent_path_raises_filenotfounderror_for_txt():
     # Arrange
     from scitex_io._load_modules._yaml import _load_yaml
