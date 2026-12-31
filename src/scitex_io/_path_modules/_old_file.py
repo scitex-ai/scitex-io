@@ -82,6 +82,9 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         if aside is not None and os.path.exists(aside):
             if elsewhere:
                 _write_back(aside, path)
+            elif os.path.isdir(path):  # the block has begun a folder there
+                shutil.rmtree(path)
+                os.replace(aside, path)
             else:
                 os.replace(aside, path)
         raise
@@ -90,36 +93,56 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
 
 
 
-def _remove(path: str) -> None:
-    if os.path.isdir(path) and not os.path.islink(path):
-        shutil.rmtree(path)
-    elif os.path.lexists(path):
-        os.unlink(path)
+def _exchange(new: str, path: str, old: str) -> None:
+    """Put ``new`` at ``path``; what stood there goes to ``old``."""
+    if os.path.isfile(path) and os.path.isfile(new):
+        shutil.copymode(path, new)
+        os.replace(new, path)
+        return
+    if os.path.lexists(path):
+        os.rename(path, old)
+    try:
+        os.rename(new, path)
+    except BaseException:
+        if os.path.lexists(old):
+            os.rename(old, path)
+        raise
 
 
 @contextmanager
 def new_beside(path) -> Iterator[str]:
-    """Give a free name in the folder of ``path`` for a new file or folder.
+    """Give a free path for a new file or folder that is to replace ``path``.
 
-    When the block ends well, what stands under that name takes the place of
-    ``path``. When it fails, it is removed, and ``path`` stays as it was.
+    When the block ends well, what it wrote takes the place of ``path``; when it
+    fails, ``path`` stays as it was. A link is followed: what it points to is
+    replaced. The new one is built in a folder ``.<random name>`` beside
+    ``path``, closed to other users. If the process is killed, that folder
+    stays; killed between the two steps of replacing a folder, it holds the
+    earlier one with ``.old`` after its name.
+
+    If the folder of an existing file allows nothing new, the file is written
+    in place at the end.
     """
-    path = os.path.abspath(path)
-    name = uuid.uuid4().hex
-    folder, suffix = os.path.dirname(path), os.path.splitext(path)[1]
-    new = os.path.join(folder, f".{name}{suffix}")
-    old = os.path.join(folder, f".{name}.old")
+    path = os.path.realpath(path)
+    folder, name = os.path.split(path)
+    in_place = os.path.isfile(path) and not os.access(folder, os.W_OK)
+    if in_place:
+        room = tempfile.mkdtemp()
+    else:
+        room = os.path.join(folder, f".{uuid.uuid4().hex}")
+        os.mkdir(room, 0o700)
+    new = os.path.join(room, name)
     try:
         yield new
-        if os.path.isdir(path) and not os.path.islink(path):
-            os.rename(path, old)
-        os.replace(new, path)
-    except BaseException:
-        if os.path.lexists(old) and not os.path.lexists(path):
-            os.rename(old, path)
-        _remove(new)
-        raise
-    _remove(old)
+        if in_place:
+            with old_file_kept(path, in_place=True):
+                shutil.copyfile(new, path)
+        else:
+            _exchange(new, path, os.path.join(room, f"{name}.old"))
+    finally:
+        shutil.rmtree(room, ignore_errors=True)
+        if os.path.exists(room):
+            logger.warning(f"{room} could not be removed; it is not needed any more.")
 
 
 # EOF

@@ -13,6 +13,7 @@ Each bundle can exist in two forms:
     - ZIP archive: Figure1.figure.zip, plot.plot.zip, results.stats.zip
 """
 
+import os
 import shutil
 import tempfile
 import zipfile
@@ -253,28 +254,52 @@ def unpack(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     # pack() puts the files into a top folder, ZipBundle does not. Both end up
-    # in output_path, whatever the top folder is called.
-    with tempfile.TemporaryDirectory(prefix=".", dir=output_path.parent) as folder:
-        files = Path(folder) / "files"  # with the usual permissions
-        files.mkdir()
+    # in output_path, whatever the top folder is called. Other files that are
+    # in output_path already stay there.
+    from scitex_io._path_modules._old_file import new_beside
+
+    with new_beside(output_path) as new_path:
+        files = Path(f"{new_path}.extracted")
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(files)
-        shutil.copytree(_bundle_root(files), output_path, dirs_exist_ok=True)
+        if output_path.is_dir():
+            shutil.copytree(output_path, new_path, symlinks=True)
+        _lay_over(_bundle_root(files, zip_path), Path(new_path))
 
     return output_path
 
 
-def _bundle_root(folder: Path) -> Path:
+def _lay_over(source: Path, target: Path) -> None:
+    """Put the files of ``source`` into ``target``, never through a link."""
+    if target.is_symlink():
+        target.unlink()
+    target.mkdir(exist_ok=True)
+    for entry in source.iterdir():
+        place = target / entry.name
+        if entry.is_dir():
+            _lay_over(entry, place)
+        else:
+            if place.is_symlink():
+                place.unlink()
+            os.replace(entry, place)
+
+
+def _bundle_root(folder: Path, zip_path: Path) -> Path:
     """The folder with the bundle's files in an extracted archive."""
     from scitex_io.bundle._types import DIR_EXTENSIONS
 
     entries = list(folder.iterdir())
-    if len(entries) == 1 and entries[0].is_dir():
-        top = entries[0]
-        if top.name.lower().endswith((*DIR_EXTENSIONS, ".d")) or any(
-            (top / name).is_file() for name in ("spec.json", "manifest.json")
-        ):
-            return top
+    if len(entries) != 1 or not entries[0].is_dir():
+        return folder
+    top = entries[0]
+    kind = Path(zip_path.stem).suffix.lower()
+    if kind in DIR_EXTENSIONS and top.suffix.lower() in DIR_EXTENSIONS:
+        # A figure archive with one panel only has a top folder, too.
+        return top if top.suffix.lower() == kind else folder
+    if top.name.lower().endswith((*DIR_EXTENSIONS, ".d")) or any(
+        (top / name).is_file() for name in ("spec.json", "manifest.json")
+    ):
+        return top
     return folder
 
 
@@ -698,7 +723,9 @@ def copy(
     with new_beside(dst_path) as new_path:
         # Copy based on source type
         if src_path.is_dir():
-            shutil.copytree(src_path, new_path)
+            # dst_path can lie inside src_path, and the new copy with it.
+            unfinished = shutil.ignore_patterns(Path(new_path).parent.name)
+            shutil.copytree(src_path, new_path, ignore=unfinished)
         elif any(
             str(src_path).lower().endswith(ext) for ext in EXTENSIONS
         ) or zipfile.is_zipfile(src_path):

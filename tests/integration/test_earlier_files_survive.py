@@ -259,3 +259,150 @@ def test_zarr_store_that_cannot_be_opened_is_not_emptied(tmp_path):
     error = _error(sio.save, {"y": np.arange(3)}, str(path), verbose=False)
     # Assert
     assert (error is not None, _tree(path)) == (True, before)
+
+
+def _groups(path):
+    store = str(path)
+    if path.is_file():
+        store = zarr.storage.ZipStore(store, mode="r")
+    groups = zarr.open(store, mode="r").groups()
+    return {name: sorted(group.array_keys()) for name, group in groups}
+
+
+def test_zip_store_keeps_its_other_groups(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    options = {"store_type": "zip", "verbose": False}
+    sio.save({"x": np.arange(3)}, str(path), key="one", **options)
+    # Act
+    sio.save({"y": np.arange(3)}, str(path), key="two", **options)
+    # Assert
+    assert _groups(path) == {"one": ["x"], "two": ["y"]}
+
+
+def test_zip_store_survives_a_group_that_fails(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    options = {"store_type": "zip", "verbose": False}
+    sio.save({"x": np.arange(3)}, str(path), key="one", **options)
+    before = _tree(tmp_path)
+    # Act
+    error = _error(sio.save, {"y": Unsavable()}, str(path), key="two", **options)
+    # Assert
+    assert (error, _tree(tmp_path)) == (TypeError, before)
+
+
+def test_group_in_a_store_of_format_2_can_be_read(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    zarr.open_group(str(path), mode="w", zarr_format=2)
+    # Act
+    sio.save({"x": np.arange(3)}, str(path), key="one", compressor=None, verbose=False)
+    # Assert
+    assert _groups(path) == {"one": ["x"]}
+
+
+def test_consolidated_store_shows_what_was_added(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    sio.save({"x": np.arange(3)}, str(path), key="one", verbose=False)
+    zarr.consolidate_metadata(str(path))
+    # Act
+    sio.save({"y": np.arange(9)}, str(path), key="two", verbose=False)
+    sio.save({"z": np.arange(9)}, str(path), key="one", verbose=False)
+    # Assert
+    assert _groups(path) == {"one": ["z"], "two": ["y"]}
+
+
+def test_replaced_file_keeps_its_permissions(tmp_path):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot")
+    path = tmp_path / "a.plot.zip"
+    path.write_text("private")
+    path.chmod(0o600)
+    # Act
+    bundles.pack(source, path)
+    # Assert
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_link_in_the_target_path_is_followed_before_the_dots(tmp_path):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot")
+    (tmp_path / "far/in").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "far/in")
+    (tmp_path / "x.plot.zip").write_text("somebody else's")
+    # Act
+    bundles.pack(source, f"{tmp_path}/link/../x.plot.zip")
+    other = (tmp_path / "x.plot.zip").read_text()
+    # Assert
+    assert ((tmp_path / "far/x.plot.zip").is_file(), other) == (True, "somebody else's")
+
+
+def test_file_behind_a_link_is_the_one_replaced(tmp_path):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot")
+    (tmp_path / "real.zip").write_text("old")
+    link = tmp_path / "x.plot.zip"
+    link.symlink_to(tmp_path / "real.zip")
+    # Act
+    bundles.pack(source, link)
+    # Assert
+    assert (link.is_symlink(), zipfile.is_zipfile(tmp_path / "real.zip")) == (True, True)
+
+
+@pytest.mark.parametrize("name", ["x.plot", "old", "new"])
+def test_folder_can_replace_a_file(tmp_path, name):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot")
+    (tmp_path / name).write_text("old")
+    # Act
+    bundles.copy(source, tmp_path / name, overwrite=True)
+    # Assert
+    assert _tree(tmp_path / name) == _tree(source)
+
+
+def test_figure_copied_into_its_own_panel_ends(tmp_path):
+    # Arrange
+    figure = _bundle(tmp_path / "f.figure")
+    _bundle(figure / "A.plot")
+    before = _tree(figure)
+    # Act
+    bundles.copy(figure, figure / "A.plot", overwrite=True)
+    # Assert
+    assert _tree(figure / "A.plot") == before
+
+
+def test_unpack_does_not_write_through_a_link(tmp_path):
+    # Arrange
+    archive = bundles.pack(_bundle(tmp_path / "a.plot"))
+    (tmp_path / "outside.json").write_text("mine")
+    target = tmp_path / "b.plot"
+    target.mkdir()
+    (target / "spec.json").symlink_to(tmp_path / "outside.json")
+    (target / "notes.txt").write_text("mine")
+    # Act
+    bundles.unpack(archive, target)
+    kept = (tmp_path / "outside.json").read_text(), (target / "notes.txt").read_text()
+    # Assert
+    assert kept == ("mine", "mine")
+
+
+def test_figure_archive_with_one_panel_keeps_the_panel_folder(tmp_path):
+    # Arrange
+    with zipfile.ZipFile(tmp_path / "f.figure.zip", "w") as archive:
+        archive.writestr("A.plot/spec.json", "{}")
+    # Act
+    result = bundles.unpack(tmp_path / "f.figure.zip")
+    # Assert
+    assert sorted(_tree(result)) == ["A.plot/spec.json"]
+
+
+def test_file_comes_back_when_a_folder_was_begun_in_its_place(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    path.write_text("a file")
+    # Act
+    error = _error(sio.save, {"x": Unsavable()}, str(path), verbose=False)
+    # Assert
+    assert (error, _tree(tmp_path)) == (TypeError, {"store.zarr": b"a file"})

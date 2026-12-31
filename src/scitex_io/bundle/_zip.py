@@ -16,6 +16,7 @@ extracting to disk. Supports:
 import io
 import json
 import os
+import shutil
 import uuid
 import zipfile
 from pathlib import Path
@@ -157,6 +158,8 @@ class ZipBundle:
             self._zipfile.writestr(entry, data)
         self._zipfile.close()
         self._closed = True
+        if self.path.is_file():
+            shutil.copymode(self.path, self._temp_path)
 
         if os.name == "nt" and self.path.exists():
             backup_path = self.path.with_suffix(self.path.suffix + ".bak")
@@ -507,6 +510,8 @@ def zip_directory(
             for file_path in files:
                 zf.write(file_path, file_path.relative_to(source_dir))
 
+        if output_path.is_file():
+            shutil.copymode(output_path, temp_path)
         os.replace(temp_path, output_path)
 
     except Exception:

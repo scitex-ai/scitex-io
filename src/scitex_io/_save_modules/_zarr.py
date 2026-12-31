@@ -4,6 +4,7 @@
 # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_zarr.py
 # ----------------------------------------
 import os
+import zipfile
 
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
@@ -103,6 +104,12 @@ def _save_zarr(
         else:
             store_type = "directory"
 
+    if store_type == "zip" and parts and os.path.isfile(spath):
+        _add_to_zip_store(
+            obj, spath, key, compressor=compressor, chunks=chunks, **kwargs
+        )
+        return
+
     # Create appropriate store
     if store_type == "zip":
         store = ZipStore(spath, mode="w")
@@ -190,11 +197,19 @@ def _save_zarr(
         for part in parts[:-1]:
             group = group[part] if part in group else group.create_group(part)
         with new_beside(os.path.join(spath, *parts)) as new_path:
-            write_datasets(zarr.open_group(new_path, mode="w"))
+            write_datasets(
+                zarr.open_group(
+                    new_path, mode="w", zarr_format=root.metadata.zarr_format
+                )
+            )
 
     # Close ZIP store if needed
     if store_type == "zip":
         store.close()
+
+    # The list of a consolidated store does not know what was just written.
+    if getattr(root.metadata, "consolidated_metadata", None) is not None:
+        zarr.consolidate_metadata(root.store)
 
     # Consolidate metadata if requested (directory stores only)
     if store_type == "directory" and consolidate_metadata:
@@ -205,6 +220,23 @@ def _save_zarr(
             log.info(f"✅ Saved to Zarr: {spath}" + (f"/{key}" if key else ""))
     else:
         log.info(f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else ""))
+
+
+
+def _add_to_zip_store(obj, spath, key, **options):
+    """Save a group into an existing ZIP store and keep its other groups."""
+    from .._path_modules._old_file import new_beside
+
+    with new_beside(spath) as new_path:
+        folder = f"{new_path}.extracted"
+        with zipfile.ZipFile(spath) as archive:
+            archive.extractall(folder)
+        _save_zarr(obj, folder, key=key, store_type="directory", **options)
+        with zipfile.ZipFile(new_path, "w", zipfile.ZIP_STORED) as archive:
+            for parent, _, names in os.walk(folder):
+                for name in names:
+                    path = os.path.join(parent, name)
+                    archive.write(path, os.path.relpath(path, folder))
 
 
 # EOF

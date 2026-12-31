@@ -414,7 +414,9 @@ def save(
         ):
             earlier = nullcontext()
         else:
-            earlier = old_file_kept(spath_final, in_place=is_csv)
+            # A Zarr store in a ZIP file keeps its other groups.
+            is_zarr = getattr(handler, "__module__", "").endswith("._zarr")
+            earlier = old_file_kept(spath_final, in_place=is_csv or is_zarr)
 
         with capture_writes(spath_final) as capture:
             with earlier:

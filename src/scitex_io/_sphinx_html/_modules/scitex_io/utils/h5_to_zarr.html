@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io.utils.h5_to_zarr &mdash; SciTeX IO v0.16.3</title>
+  <title>scitex_io.utils.h5_to_zarr &mdash; SciTeX IO v0.16.4</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=4a1014be"></script>
+      <script src="../../../_static/documentation_options.js?v=81998473"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -371,22 +371,23 @@
 
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">h5_path</span><span class="p">),</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5_file</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">zarr_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="n">overwrite</span><span class="p">:</span>
-                <span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.._path_modules._old_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">new_beside</span>
 
-                <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span>
+            <span class="c1"># An earlier store is replaced when the new one is complete.</span>
+            <span class="k">with</span> <span class="n">new_beside</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">new_path</span><span class="p">:</span>
+                <span class="n">zarr_store</span> <span class="o">=</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">new_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">)</span>
+                <span class="n">copy_h5_attributes</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">)</span>
+                <span class="n">migrate_group</span><span class="p">(</span>
+                    <span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">compressor_obj</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">show_progress</span>
+                <span class="p">)</span>
 
-            <span class="n">zarr_store</span> <span class="o">=</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">)</span>
-            <span class="n">copy_h5_attributes</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">)</span>
-            <span class="n">migrate_group</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">compressor_obj</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">show_progress</span><span class="p">)</span>
-
-            <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
-                <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Migration complete!"</span><span class="p">)</span>
-
-            <span class="k">if</span> <span class="n">validate</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
-                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Validating migration..."</span><span class="p">)</span>
-                <span class="n">validate_migration</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">show_progress</span><span class="p">)</span>
+                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Migration complete!"</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="n">validate</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
+                        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Validating migration..."</span><span class="p">)</span>
+                    <span class="n">validate_migration</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">show_progress</span><span class="p">)</span>
 
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="k">if</span> <span class="s2">"Unable to open file"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"bad symbol table"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>

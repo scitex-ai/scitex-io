@@ -347,7 +347,8 @@ def _replace_by_copy(source_path: Path, target_path: Path) -> None:
 
     with new_beside(target_path) as new_path:
         if source_path.is_dir():
-            shutil.copytree(source_path, new_path)
+            unfinished = shutil.ignore_patterns(Path(new_path).parent.name)
+            shutil.copytree(source_path, new_path, ignore=unfinished)
         else:
             shutil.copy2(source_path, new_path)
 

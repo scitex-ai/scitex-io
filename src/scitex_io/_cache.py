@@ -85,7 +85,7 @@ def cache(id, *args, cache_root=None):
         data_to_cache = {arg: caller_locals[arg] for arg in args}
         from ._path_modules._old_file import new_beside
 
-        with new_beside(cache_file.resolve()) as new_file, open(new_file, "wb") as f:
+        with new_beside(cache_file) as new_file, open(new_file, "wb") as f:
             pickle.dump(data_to_cache, f)
         return tuple(data_to_cache.values())
     else:
