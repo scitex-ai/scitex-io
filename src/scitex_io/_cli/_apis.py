@@ -15,7 +15,22 @@ def _format_signature(func):
         return ""
 
     params = []
+    previous_kind = None
     for name, param in sig.parameters.items():
+        kind = param.kind
+        if previous_kind == param.POSITIONAL_ONLY and kind != param.POSITIONAL_ONLY:
+            params.append("/")
+        if kind == param.KEYWORD_ONLY and previous_kind not in (
+            param.VAR_POSITIONAL,
+            param.KEYWORD_ONLY,
+        ):
+            params.append("*")
+        if kind == param.VAR_POSITIONAL:
+            name = f"*{name}"
+        elif kind == param.VAR_KEYWORD:
+            name = f"**{name}"
+        previous_kind = kind
+
         if param.annotation != inspect.Parameter.empty:
             ann = param.annotation
             type_str = ann.__name__ if hasattr(ann, "__name__") else str(ann)
@@ -38,6 +53,8 @@ def _format_signature(func):
                 p = click.style(name, bold=True)
         params.append(p)
 
+    if previous_kind == inspect.Parameter.POSITIONAL_ONLY:
+        params.append("/")
     return f"({', '.join(params)})"
 
 
@@ -55,7 +72,8 @@ def _get_apis(module, prefix="", max_depth=3, _depth=0, _visited=None):
     _visited.add(mid)
 
     results = []
-    for name in sorted(dir(module)):
+    public_names = getattr(module, "__all__", None)
+    for name in sorted(dir(module) if public_names is None else public_names):
         if name.startswith("_"):
             continue
         try:
@@ -87,7 +105,9 @@ TYPE_COLORS = {"M": "blue", "C": "magenta", "F": "green", "V": "cyan"}
 
 
 @click.command("list-python-apis")
-@click.option("-v", "--verbose", count=True, help="-v names, -vv sigs, -vvv docs")
+@click.option(
+    "-v", "--verbose", count=True, help="-v signatures, -vv signatures and summaries."
+)
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 def list_python_apis(verbose, as_json):
     """List public Python APIs in scitex-io.
@@ -108,7 +128,12 @@ def list_python_apis(verbose, as_json):
         payload = {
             "module": "scitex_io",
             "apis": [
-                {"kind": kind, "name": name, "signature": sig, "doc": doc}
+                {
+                    "kind": kind,
+                    "name": name,
+                    "signature": click.unstyle(sig),
+                    "doc": doc,
+                }
                 for kind, name, sig, doc in apis
             ],
         }

@@ -3,6 +3,9 @@
 """CLI command for loading YAML configurations."""
 
 import json
+import sys
+from contextlib import nullcontext, redirect_stdout
+from pathlib import Path
 
 import click
 
@@ -22,7 +25,12 @@ def configs_deprecated(ctx):
 
 
 @click.command("load-configs")
-@click.option("-d", "--config-dir", default="./config", help="Config directory path.")
+@click.option(
+    "-d",
+    "--config-dir",
+    type=click.Path(exists=True, file_okay=False, readable=True),
+    help="Use an existing directory instead of ./config.",
+)
 @click.option("--debug/--no-debug", default=None, help="Force debug mode on/off.")
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 @click.option("-v", "--verbose", is_flag=True, help="Show debug key promotions.")
@@ -38,13 +46,27 @@ def load_configs_cmd(config_dir, debug, as_json, verbose):
       $ scitex-io load-configs -d ./my-config --json
       $ scitex-io load-configs --debug -v
     """
+    if config_dir is None:
+        config_dir = "./config"
+    elif not Path(config_dir).is_dir():
+        raise click.BadParameter(
+            "Expected a directory.", param_hint="'-d' / '--config-dir'"
+        )
+
     from scitex_io import load_configs
 
-    result = load_configs(
-        IS_DEBUG=debug,
-        config_dir=config_dir,
-        verbose=verbose,
-    )
+    from .._loading._load_configs import ConfigLoadError
+
+    # Keep loader diagnostics visible while reserving stdout for JSON.
+    try:
+        with redirect_stdout(sys.stderr) if as_json else nullcontext():
+            result = load_configs(
+                IS_DEBUG=debug,
+                config_dir=config_dir,
+                verbose=verbose,
+            )
+    except (ConfigLoadError, ValueError) as error:
+        raise click.ClickException(str(error)) from error
 
     if as_json:
         click.echo(json.dumps(result.to_dict(), indent=2, default=str))
