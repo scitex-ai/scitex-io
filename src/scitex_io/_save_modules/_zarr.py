@@ -4,6 +4,8 @@
 # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_zarr.py
 # ----------------------------------------
 import os
+import shutil
+import uuid
 import zipfile
 
 __FILE__ = __file__
@@ -24,6 +26,11 @@ try:
     from zarr.codecs import GzipCodec, ZstdCodec  # noqa: E402
 except ImportError:  # optional: pip install scitex-io[all]
     GzipCodec = ZstdCodec = None
+
+try:
+    from zarr.errors import ContainsArrayError
+except ImportError:  # optional: pip install scitex-io[all]
+    ContainsArrayError = ValueError
 
 import scitex_logging as slogging
 
@@ -64,6 +71,7 @@ def _save_zarr(
     chunks=True,
     store_type="auto",
     consolidate_metadata=False,
+    _building=False,
     **kwargs,
 ):
     """
@@ -108,6 +116,20 @@ def _save_zarr(
         _add_to_zip_store(
             obj, spath, key, compressor=compressor, chunks=chunks, **kwargs
         )
+        return
+
+    if store_type == "zip" and not _building:  # the whole archive, or nothing
+        with new_beside(spath) as new_path:
+            _save_zarr(
+                obj,
+                new_path,
+                key=key,
+                compressor=compressor,
+                chunks=chunks,
+                store_type="zip",
+                _building=True,
+                **kwargs,
+            )
         return
 
     # Create appropriate store
@@ -187,8 +209,23 @@ def _save_zarr(
                     )
                     ds[...] = data_array
 
-    if not parts:
+    if not parts and store_type == "zip":
         write_datasets(root)
+    elif not parts:
+        for name in obj:
+            above = str(name).split("/")[:-1]
+            taken = ["/".join(above[:i]) for i in range(1, len(above) + 1)]
+            if name in root or any(isinstance(root.get(x), zarr.Array) for x in taken):
+                raise ContainsArrayError(spath, name)
+        # Nothing is added before all of it is written.
+        room = os.path.join(spath, f".{uuid.uuid4().hex}")
+        try:
+            write_datasets(
+                zarr.open_group(room, mode="w", zarr_format=root.metadata.zarr_format)
+            )
+            _move_into(room, spath)
+        finally:
+            shutil.rmtree(room, ignore_errors=True)
     elif store_type == "zip":  # always a new file
         write_datasets(root.create_group("/".join(parts)))
     else:
@@ -221,6 +258,16 @@ def _save_zarr(
     else:
         log.info(f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else ""))
 
+
+
+def _move_into(room, folder):
+    """Move what stands in the group ``room`` into the group ``folder``."""
+    for name in sorted(os.listdir(room)):
+        new, path = os.path.join(room, name), os.path.join(folder, name)
+        if not os.path.lexists(path):
+            os.rename(new, path)
+        elif os.path.isdir(new):  # a group that both have
+            _move_into(new, path)
 
 
 def _add_to_zip_store(obj, spath, key, **options):

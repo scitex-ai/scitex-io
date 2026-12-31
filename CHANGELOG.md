@@ -14,6 +14,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   `.npz`, `.pkl`, `.txt`, `.xlsx`, `.bib` and so on) are now written beside and replaced in one step:
   everyone sees the earlier or the new file. Not yet so: pictures, bundles, `.zarr`, `.mp4`, and
   adding to a `.csv` or `.bib` file. The new file keeps the permissions of the earlier one.
+- `.zarr` saved without `key=` into a store that exists: after an error or on a full disk, some of the
+  new arrays could stay, one of them half written. Now all are written first and then moved in, and
+  a name that exists is refused before anything is written. Interrupted while they are moved, some
+  new arrays can be there already, each of them whole. A `.zarr` in a ZIP file is written whole or
+  not at all.
 
 ## [0.16.4] — 2027-01-01
 

@@ -147,6 +147,8 @@ def _writes_one_whole_file(handler, spath, kwargs):
     module = getattr(handler, "__module__", None)
     if module not in _ONE_FILE_SAVERS or _os.path.isdir(spath):
         return False
+    if hasattr(handler, "__wrapped__"):
+        return False  # a wrapper of ours or the caller's may report the path
     if module.endswith("._csv") and _os.path.exists(spath):
         if not _os.access(spath, _os.W_OK):
             return False  # refused, as before
