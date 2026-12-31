@@ -105,7 +105,7 @@ caller's job.
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
 | `.txt` | list[str] | str | Plain text |
-| `.md` | str | str | Markdown, rendered to plain text (`style="html"` for HTML) |
+| `.md` | str | str | Markdown, rendered to plain text with `scitex-io[markdown]`, otherwise as written (`style="html"` for HTML) |
 | `.log` | list[str] | str | Log files |
 | `.event` | list[str] | — | Event files |
 | `.py` | list[str] | str | Python source |

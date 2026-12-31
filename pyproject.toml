@@ -38,7 +38,6 @@ dependencies = [
     "PyYAML",
     "ruamel.yaml",
     "markdown",   # Markdown-to-HTML conversion
-    "html2text",  # Default Markdown text conversion
     "GitPython",  # scitex_io.path.find_the_git_root_dir
     # mne is INTENTIONALLY OMITTED from core deps. Bare `pip install
     # scitex-io` must not pull ~150MB of mne + its sklearn / pooch /
@@ -81,6 +80,11 @@ mne = [
 ]
 mcp = [
     "fastmcp>=2.0",
+]
+# html2text is GPL-3.0-or-later: only for those who ask for it, never a core
+# dependency. Without it, Markdown loads as it is written.
+markdown = [
+    "html2text",
 ]
 scientific = [
     "scipy",
@@ -155,6 +159,7 @@ dev = [
     "pdfplumber",         # _pdf_content_extractors table extraction
     "PyMuPDF",            # _pdf_content_extractors fitz backend (image/metadata)
     "scikit-learn",       # optuna visualization (importances plot)
+    "html2text",          # see [markdown]
     "piexif",             # JPEG metadata sidecar in _image_csv_handler
     # tests/scitex_io/test__notebook.py executes real notebooks in real
     # kernels (nbclient / nbconvert / papermill / jupyter execute) and runs

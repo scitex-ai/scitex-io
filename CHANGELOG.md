@@ -20,12 +20,16 @@ versions follow [Semantic Versioning](https://semver.org/).
   if a check fails. Its messages no longer repeat raw settings values.
 - `scitex-io mcp start` says that it serves over standard input/output. `--host` and
   `--port` never had an effect; they are still accepted, with a warning.
-- `markdown`, `html2text` and `GitPython` are installed with the package.
+- `markdown` and `GitPython` are installed with the package. `html2text` is not: it comes
+  with the new extra `pip install 'scitex-io[markdown]'`. Without it, a `.md` file loads as
+  it is written, with a warning; with it, the result is as before.
+- New `style="html2text"` for `.md` files: the same conversion as the default, but an error
+  that names the extra if `html2text` is missing.
 
 ### Fixed
 
 - Loading Markdown and `scitex_io.path.find_the_git_root_dir` work after a plain
-  `pip install scitex-io`. The libraries they need were not declared.
+  `pip install scitex-io`. Libraries they need were not declared.
 - `scitex-io load-configs --json` prints only JSON on standard output, and errors in the
   YAML files appear as a short message instead of a traceback.
 - `scitex-io docs list` and `docs get` show the documentation bundled with the package.

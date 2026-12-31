@@ -52,6 +52,7 @@ Install extras as needed:
 ```bash
 pip install 'scitex-io[scientific]'   # HDF5 + Zarr + scipy + matplotlib
 pip install 'scitex-io[optuna]'       # Optuna study load/save
+pip install 'scitex-io[markdown]'     # Markdown converted to plain text
 pip install pypdf Pillow              # PDF / image metadata
 pip install mne                       # EEG (.edf, .vhdr, .set, …)
 pip install opencv-python             # MP4 video
