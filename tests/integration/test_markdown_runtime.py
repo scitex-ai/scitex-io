@@ -12,7 +12,7 @@ from scitex_io import load
 
 def test_core_dependencies_declare_markdown_and_git_helpers():
     # Arrange
-    project_file = Path(__file__).resolve().parents[3] / "pyproject.toml"
+    project_file = Path(__file__).resolve().parents[2] / "pyproject.toml"
     required = {"markdown", "html2text", "gitpython"}
 
     # Act

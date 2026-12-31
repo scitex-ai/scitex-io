@@ -19,7 +19,13 @@ def docs_group(ctx):
 @docs_group.command("list")
 @click.option("--json", "as_json", is_flag=True, help="List available pages as JSON.")
 def docs_list(as_json):
-    """List available documentation pages."""
+    """List available documentation pages.
+
+    \b
+    Example:
+      $ scitex-io docs list
+      $ scitex-io docs list --json
+    """
     paths = [page.relative_to(_DOCS) for page in sorted(_DOCS.rglob("*.html"))]
     if as_json:
         pages = []
@@ -44,6 +50,11 @@ def get_docs_page(ctx, page_name, as_json, fmt):
     """Show a documentation page, or list available pages if no name is given.
 
     Use `docs get api` for the Python API reference.
+
+    \b
+    Example:
+      $ scitex-io docs get quickstart
+      $ scitex-io docs get api --json
     """
     as_json = as_json or fmt == "json"
     if page_name is None:

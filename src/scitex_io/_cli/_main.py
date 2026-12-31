@@ -94,6 +94,8 @@ def main(ctx, help_recursive, as_json):
 
     \b
     Use load-configs to inspect project YAML from ./config or an explicit directory.
+    In an interactive session, save() puts relative paths under
+    ~/.scitex/io/runtime/cache/ ($SCITEX_DIR replaces ~/.scitex).
     """
     ctx.ensure_object(dict)
     ctx.obj["as_json"] = as_json

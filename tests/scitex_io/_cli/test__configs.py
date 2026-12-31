@@ -185,12 +185,19 @@ class TestConfigsDeprecated:
         assert "load-configs" in deprecated_res.output
 
 
-@pytest.mark.parametrize("invalid", ["missing", "file", "device"])
-def test_explicit_config_directory_must_be_a_directory(runner, tmp_path, invalid):
+@pytest.fixture
+def not_a_directory(request, tmp_path):
+    (tmp_path / "file").write_text("VALUE: 1\n", encoding="utf-8")
+    # An absolute name such as os.devnull replaces tmp_path.
+    return tmp_path / request.param
+
+
+@pytest.mark.parametrize(
+    "not_a_directory", ["missing", "file", os.devnull], indirect=True
+)
+def test_explicit_config_directory_must_be_a_directory(runner, not_a_directory):
     # Arrange
-    path = Path(os.devnull) if invalid == "device" else tmp_path / invalid
-    if invalid == "file":
-        path.write_text("VALUE: 1\n", encoding="utf-8")
+    path = not_a_directory
     # Act
     result = runner.invoke(load_configs_cmd, ["--config-dir", str(path), "--json"])
     # Assert
