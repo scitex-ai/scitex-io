@@ -9,13 +9,10 @@ Usage:
     python 04_dotdict.py
 """
 
-import scitex as stx
-
 from scitex_io import DotDict
 
 
-@stx.session
-def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
+def main():
     # Create from nested dict
     PARAMS = DotDict(
         {

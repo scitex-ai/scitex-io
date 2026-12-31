@@ -8,43 +8,39 @@ Usage:
     python 01_basic_save_load.py
 """
 
-import scitex as stx
-import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from scitex_io import load, save
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "01_basic_save_load_out")
-os.makedirs(OUT_DIR, exist_ok=True)
 
-
-@stx.session
-def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
-    save(
+def main():
+    output_dir = Path(__file__).resolve().parent / "01_basic_save_load_out"
+    config_path = save(
         {"experiment": "demo", "values": [1, 2, 3]},
-        os.path.join(OUT_DIR, "config.json"),
+        output_dir / "config.json",
         verbose=False,
     )
-    print(f"JSON: {load(os.path.join(OUT_DIR, 'config.json'))}")
+    print(f"JSON: {load(config_path)}")
 
-    df = pd.DataFrame({"x": np.linspace(0, 1, 5), "y": np.random.randn(5)})
-    save(df, os.path.join(OUT_DIR, "data.csv"), verbose=False)
-    print(f"CSV: {load(os.path.join(OUT_DIR, 'data.csv')).shape}")
+    df = pd.DataFrame({"x": np.linspace(0, 1, 5), "y": np.arange(5)})
+    csv_path = save(df, output_dir / "data.csv", verbose=False)
+    print(f"CSV: {load(csv_path).shape}")
 
-    arr = np.random.randn(10, 3)
-    save(arr, os.path.join(OUT_DIR, "array.npy"), verbose=False)
-    print(f"NPY: shape={load(os.path.join(OUT_DIR, 'array.npy')).shape}")
+    arr = np.arange(12).reshape(3, 4)
+    array_path = save(arr, output_dir / "array.npy", verbose=False)
+    print(f"NPY: shape={load(array_path).shape}")
 
-    save(
+    yaml_path = save(
         {"lr": 0.001, "epochs": 100},
-        os.path.join(OUT_DIR, "config.yaml"),
+        output_dir / "config.yaml",
         verbose=False,
     )
-    print(f"YAML: {load(os.path.join(OUT_DIR, 'config.yaml'))}")
+    print(f"YAML: {load(yaml_path)}")
 
-    print(f"\nAll saved to: {OUT_DIR}")
+    print(f"\nAll saved to: {yaml_path.parent}")
     return 0
 
 

@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.3] — 2026-12-31
+
+Documentation and examples only; loading and saving are unchanged.
+
+### Fixed
+
+- Links and pictures in the README work outside GitHub too, for example on PyPI.
+- The examples in the README, in the Sphinx quickstart and in the bundled guides on
+  installation, first steps, saving, configuration, paths and provenance run as printed.
+- `examples/00_run_all.sh` runs the example scripts in a folder of their own.
+
+### Added
+
+- A bundled guide to custom formats, `scitex-io skills get 18_custom-formats`, and a page on
+  the Claude Code hook in `docs/`.
+
 ## [0.16.2] — 2026-12-31
 
 ### Changed

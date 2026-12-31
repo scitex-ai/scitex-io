@@ -206,25 +206,31 @@
 <h1>Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading"></a></h1>
 <section id="save-and-load">
 <h2>Save and Load<a class="headerlink" href="#save-and-load" title="Link to this heading"></a></h2>
-<p>Format is auto-detected from the file extension:</p>
+<p>The file extension determines the format. Save this example as
+<code class="docutils literal notranslate"><span class="pre">quickstart.py</span></code> and run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">quickstart.py</span></code>. Use the paths returned by
+<code class="docutils literal notranslate"><span class="pre">save()</span></code> to read the files back from <code class="docutils literal notranslate"><span class="pre">quickstart_out/</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">scitex_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">save</span><span class="p">,</span> <span class="n">load</span>
 
 <span class="c1"># DataFrames</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;x&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="s2">&quot;y&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">]})</span>
-<span class="n">save</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="s2">&quot;data.csv&quot;</span><span class="p">)</span>
-<span class="n">loaded</span> <span class="o">=</span> <span class="n">load</span><span class="p">(</span><span class="s2">&quot;data.csv&quot;</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="s2">"y"</span><span class="p">:</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">]})</span>
+<span class="n">csv_path</span> <span class="o">=</span> <span class="n">save</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="s2">"data.csv"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">load</span><span class="p">(</span><span class="n">csv_path</span><span class="p">)</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
 
 <span class="c1"># NumPy arrays</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="n">save</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span> <span class="s2">&quot;data.npy&quot;</span><span class="p">)</span>
+<span class="n">array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+<span class="n">npy_path</span> <span class="o">=</span> <span class="n">save</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="s2">"data.npy"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">load</span><span class="p">(</span><span class="n">npy_path</span><span class="p">),</span> <span class="n">array</span><span class="p">)</span>
 
 <span class="c1"># Dictionaries</span>
-<span class="n">save</span><span class="p">({</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">},</span> <span class="s2">&quot;config.yaml&quot;</span><span class="p">)</span>
-<span class="n">save</span><span class="p">({</span><span class="s2">&quot;nested&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]},</span> <span class="s2">&quot;data.json&quot;</span><span class="p">)</span>
+<span class="n">yaml_path</span> <span class="o">=</span> <span class="n">save</span><span class="p">({</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">},</span> <span class="s2">"config.yaml"</span><span class="p">)</span>
+<span class="n">json_path</span> <span class="o">=</span> <span class="n">save</span><span class="p">({</span><span class="s2">"nested"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]},</span> <span class="s2">"data.json"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">load</span><span class="p">(</span><span class="n">yaml_path</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"key"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">}</span>
+<span class="k">assert</span> <span class="n">load</span><span class="p">(</span><span class="n">json_path</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"nested"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]}</span>
 
 <span class="c1"># Any Python object</span>
-<span class="n">save</span><span class="p">({</span><span class="s2">&quot;complex&quot;</span><span class="p">:</span> <span class="nb">object</span><span class="p">()},</span> <span class="s2">&quot;data.pkl&quot;</span><span class="p">)</span>
+<span class="n">save</span><span class="p">({</span><span class="s2">"complex"</span><span class="p">:</span> <span class="nb">object</span><span class="p">()},</span> <span class="s2">"data.pkl"</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>One function for save, one for load — 30+ formats work the same way.</p>
@@ -245,25 +251,25 @@ Load: 29 built-in formats
 </section>
 <section id="custom-format-registration">
 <h2>Custom Format Registration<a class="headerlink" href="#custom-format-registration" title="Link to this heading"></a></h2>
-<p>Register handlers for any file extension:</p>
+<p>Register handlers for a file extension and use the saved path to read it back.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">scitex_io</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_saver</span><span class="p">,</span> <span class="n">register_loader</span><span class="p">,</span> <span class="n">save</span><span class="p">,</span> <span class="n">load</span>
 
-<span class="nd">@register_saver</span><span class="p">(</span><span class="s2">&quot;.tsv3&quot;</span><span class="p">)</span>
+<span class="nd">@register_saver</span><span class="p">(</span><span class="s2">".tsv3"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">save_tsv3</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Save with 3-space-separated values.&quot;&quot;&quot;</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Save with 3-space-separated values."""</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">obj</span><span class="p">:</span>
-            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">&quot;   &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">row</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"   "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">row</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 
-<span class="nd">@register_loader</span><span class="p">(</span><span class="s2">&quot;.tsv3&quot;</span><span class="p">)</span>
+<span class="nd">@register_loader</span><span class="p">(</span><span class="s2">".tsv3"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_tsv3</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load 3-space-separated values.&quot;&quot;&quot;</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;   &quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">"""Load 3-space-separated values."""</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"   "</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">]</span>
 
 <span class="c1"># Now .tsv3 works like any built-in format</span>
-<span class="n">save</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]],</span> <span class="s2">&quot;data.tsv3&quot;</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">load</span><span class="p">(</span><span class="s2">&quot;data.tsv3&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="p">[[</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;2&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;3&quot;</span><span class="p">,</span> <span class="s2">&quot;4&quot;</span><span class="p">]]</span>
+<span class="n">path</span> <span class="o">=</span> <span class="n">save</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]],</span> <span class="s2">"data.tsv3"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">==</span> <span class="p">[[</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"3"</span><span class="p">,</span> <span class="s2">"4"</span><span class="p">]]</span>
 </pre></div>
 </div>
 <div class="admonition note">

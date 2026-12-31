@@ -4,7 +4,9 @@ Quickstart
 Save and Load
 -------------
 
-Format is auto-detected from the file extension:
+The file extension determines the format. Save this example as
+``quickstart.py`` and run ``python quickstart.py``. Use the paths returned by
+``save()`` to read the files back from ``quickstart_out/``.
 
 .. code-block:: python
 
@@ -13,16 +15,20 @@ Format is auto-detected from the file extension:
    # DataFrames
    import pandas as pd
    df = pd.DataFrame({"x": [1, 2, 3], "y": [4, 5, 6]})
-   save(df, "data.csv")
-   loaded = load("data.csv")
+   csv_path = save(df, "data.csv")
+   assert load(csv_path).equals(df)
 
    # NumPy arrays
    import numpy as np
-   save(np.array([1, 2, 3]), "data.npy")
+   array = np.array([1, 2, 3])
+   npy_path = save(array, "data.npy")
+   assert np.array_equal(load(npy_path), array)
 
    # Dictionaries
-   save({"key": "value"}, "config.yaml")
-   save({"nested": [1, 2]}, "data.json")
+   yaml_path = save({"key": "value"}, "config.yaml")
+   json_path = save({"nested": [1, 2]}, "data.json")
+   assert load(yaml_path) == {"key": "value"}
+   assert load(json_path) == {"nested": [1, 2]}
 
    # Any Python object
    save({"complex": object()}, "data.pkl")
@@ -81,7 +87,7 @@ List Available Formats
 Custom Format Registration
 --------------------------
 
-Register handlers for any file extension:
+Register handlers for a file extension and use the saved path to read it back.
 
 .. code-block:: python
 
@@ -90,19 +96,19 @@ Register handlers for any file extension:
    @register_saver(".tsv3")
    def save_tsv3(obj, path, **kwargs):
        """Save with 3-space-separated values."""
-       with open(path, "w") as f:
+       with open(path, "w", encoding="utf-8") as f:
            for row in obj:
                f.write("   ".join(str(v) for v in row) + "\n")
 
    @register_loader(".tsv3")
    def load_tsv3(path, **kwargs):
        """Load 3-space-separated values."""
-       with open(path) as f:
-           return [line.strip().split("   ") for line in f]
+       with open(path, encoding="utf-8") as f:
+           return [line.rstrip("\n").split("   ") for line in f]
 
    # Now .tsv3 works like any built-in format
-   save([[1, 2], [3, 4]], "data.tsv3")
-   assert load("data.tsv3") == [["1", "2"], ["3", "4"]]
+   path = save([[1, 2], [3, 4]], "data.tsv3")
+   assert load(path) == [["1", "2"], ["3", "4"]]
 
 .. note::
 
