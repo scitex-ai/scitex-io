@@ -408,13 +408,18 @@ def save(
         # Nothing is set aside where the earlier content stays anyway: our HDF5
         # handler replaces the file when the new one is whole, and CSV with
         # ``mode="a"`` only adds rows.
-        is_csv = spath_final.endswith(".csv")
-        if getattr(handler, "__module__", "") == "scitex_io._save_modules._hdf5" or (
+        is_csv = spath_final.lower().endswith(".csv")
+        module = getattr(handler, "__module__", None)
+        if module == "scitex_io._save_modules._hdf5" or (
             is_csv and str(kwargs.get("mode", "w")).startswith("a")
         ):
             earlier = nullcontext()
         else:
-            earlier = old_file_kept(spath_final, in_place=is_csv)
+            # A Zarr store in a ZIP file keeps its other groups.
+            is_zarr = module == "scitex_io._save_modules._zarr"
+            adds = bool(kwargs.get("append"))  # such as entries to a .bib file
+            in_place = is_csv or is_zarr or adds
+            earlier = old_file_kept(spath_final, in_place=in_place)
 
         with capture_writes(spath_final) as capture:
             with earlier:

@@ -48,9 +48,23 @@ def _write_back(aside: str, path: str) -> None:
     os.unlink(aside)
 
 
+def _put_back(aside: str, path: str) -> None:
+    """Let the earlier file stand at ``path`` again; the block wrote nothing.
+
+    Another thread may be writing there by now. A link never replaces its file.
+    """
+    logger.warning(f"Nothing was written to {path}; the earlier file stays.")
+    try:
+        os.link(aside, path)
+    except FileExistsError:
+        pass
+    except OSError:  # no hard links on this disk
+        shutil.copy2(aside, path)
+
+
 @contextmanager
 def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
-    """Give the earlier file ``path`` back if the block fails.
+    """Give the earlier file ``path`` back if the block fails or writes nothing.
 
     The block finds no file at ``path``; with ``in_place`` it finds the earlier
     one and may write into it. Until the block ends, the earlier file stands in
@@ -82,11 +96,75 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         if aside is not None and os.path.exists(aside):
             if elsewhere:
                 _write_back(aside, path)
+            elif os.path.isdir(path):  # the block has begun a folder there
+                shutil.rmtree(path)
+                os.replace(aside, path)
             else:
                 os.replace(aside, path)
         raise
     if aside is not None:
+        if not os.path.lexists(path):
+            _put_back(aside, path)
         os.unlink(aside)
+
+
+
+def _exchange(new: str, path: str, old: str) -> None:
+    """Put ``new`` at ``path``; what stood there goes to ``old``."""
+    if os.path.isfile(path) and os.path.isfile(new):
+        shutil.copymode(path, new)
+        os.replace(new, path)
+        return
+    if os.path.isdir(path) and os.path.isdir(new):
+        shutil.copymode(path, new)
+    if os.path.lexists(path):
+        os.rename(path, old)
+    os.rename(new, path)
+
+
+@contextmanager
+def new_beside(path) -> Iterator[str]:
+    """Give a free path for a new file or folder that is to replace ``path``.
+
+    When the block ends well, what it wrote takes the place of ``path``; when it
+    fails, ``path`` stays as it was. A link is followed: what it points to is
+    replaced. The new one is built in a folder ``.<random name>`` beside
+    ``path``, closed to other users. If the process is killed, that folder
+    stays; killed between the two steps of replacing a folder, it holds the
+    earlier one with ``.old`` after its name.
+
+    If the folder of an existing file allows nothing new, the file is written
+    in place at the end.
+    """
+    path = os.path.realpath(path)
+    folder, name = os.path.split(path)
+    in_place = os.path.isfile(path) and not os.access(folder, os.W_OK)
+    if in_place:
+        room = tempfile.mkdtemp()
+    else:
+        room = os.path.join(folder, f".{uuid.uuid4().hex}")
+        os.mkdir(room, 0o700)
+    new = os.path.join(room, name)
+    old = f"{new}.old"
+    done = False
+    try:
+        yield new
+        if in_place:
+            with old_file_kept(path, in_place=True):
+                shutil.copyfile(new, path)
+        else:
+            _exchange(new, path, old)
+        done = True
+    finally:
+        # The earlier one is removed only when the new one stands in its place.
+        if not done and os.path.lexists(old) and not os.path.lexists(path):
+            os.rename(old, path)
+        if not done and os.path.lexists(old):
+            logger.error(f"The earlier {path} is in {old}")
+        else:
+            shutil.rmtree(room, ignore_errors=True)
+            if os.path.exists(room):
+                logger.warning(f"{room} could not be removed; it is not needed any more.")
 
 
 # EOF

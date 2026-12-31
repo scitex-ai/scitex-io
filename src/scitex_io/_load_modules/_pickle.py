@@ -9,11 +9,11 @@ import gzip
 
 def _load_pickle(lpath, **kwargs):
     """Load pickle file (compressed or uncompressed)."""
-    if lpath.endswith(".pkl.gz"):
+    if lpath.lower().endswith(".pkl.gz"):
         # Handle gzip compressed pickle
         with gzip.open(lpath, "rb") as f:
             return pickle.load(f, **kwargs)
-    elif lpath.endswith(".pkl") or lpath.endswith(".pickle"):
+    elif lpath.lower().endswith(".pkl") or lpath.lower().endswith(".pickle"):
         # Handle regular pickle
         with open(lpath, "rb") as f:
             return pickle.load(f, **kwargs)

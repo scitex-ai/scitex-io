@@ -21,7 +21,9 @@ def _save_npy(obj, spath):
     -------
     None
     """
-    np.save(spath, obj)
+    # Given a name, NumPy adds ".npy" to one that ends in ".NPY".
+    with open(spath, "wb") as file:
+        np.save(file, obj)
 
 
 def _save_npz(obj, spath):
@@ -44,14 +46,12 @@ def _save_npz(obj, spath):
     ValueError
         If obj is not a dict of arrays or a list/tuple of arrays.
     """
-    if isinstance(obj, dict):
-        np.savez_compressed(spath, **obj)
-    elif isinstance(obj, (list, tuple)) and all(
-        isinstance(x, np.ndarray) for x in obj
-    ):
-        obj = {str(ii): obj[ii] for ii in range(len(obj))}
-        np.savez_compressed(spath, **obj)
-    else:
+    if isinstance(obj, (list, tuple)) and all(isinstance(x, np.ndarray) for x in obj):
+        obj = {str(ii): x for ii, x in enumerate(obj)}
+    if not isinstance(obj, dict):
         raise ValueError(
             "For .npz files, obj must be a dict of arrays or a list/tuple of arrays."
         )
+    # Given a name, NumPy adds ".npz" to one that ends in ".NPZ".
+    with open(spath, "wb") as file:
+        np.savez_compressed(file, **obj)

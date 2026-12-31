@@ -83,7 +83,9 @@ def cache(id, *args, cache_root=None):
     if are_all_variables_defined:
         # If all variables are defined, save them to cache and return as-is
         data_to_cache = {arg: caller_locals[arg] for arg in args}
-        with cache_file.open("wb") as f:
+        from ._path_modules._old_file import new_beside
+
+        with new_beside(cache_file) as new_file, open(new_file, "wb") as f:
             pickle.dump(data_to_cache, f)
         return tuple(data_to_cache.values())
     else:

@@ -1,0 +1,90 @@
+Earlier data and failed saves
+=============================
+
+.. warning::
+
+   scitex-io **0.1.0 to 0.16.3 can lose earlier data**. Please use 0.16.4 or later.
+
+Lost although the disk was fine
+-------------------------------
+
+1. **.bib saved with append=True** (0.2.12 to 0.16.3; with a ``Paper`` or ``PaperCollection`` of scitex-scholar from 0.1.0). The earlier entries were removed every time, without an error; only the entries added last are in the file. Please look for the earlier ones in a backup or in the git history of that ``.bib`` file.
+2. **.h5 saved with key= into a file that exists** (0.12.0 to 0.16.3, from about 2000 values in one array). The save raised an error, and h5py cannot open the file any more. **Do not throw it away: the earlier data is still in it.** ``scitex_io.load("file.h5")`` reads it as it is.
+3. **.csv saved with mode="a"** (0.1.0 to 0.8.0; with the ending ``.CSV`` to 0.16.3). The earlier rows were removed, without an error. Please look for them in a backup.
+4. **Endings with capital letters** (0.2.12 to 0.16.3). A picture saved as ``.PNG``, ``.JPG``, ``.PDF`` and so on was not written, without an error, and an earlier file of that name was removed. With ``a.NPY`` or ``a.NPZ`` an earlier file was removed, too; the new array stands in ``a.NPY.npy`` or ``a.NPZ.npz``.
+
+To get a normal ``.h5`` file again:
+
+.. code-block:: python
+
+   import h5py
+
+   with h5py.File("file.h5", "r", libver="latest", swmr=True) as old:
+       with h5py.File("rescued.h5", "w") as new:
+           new.attrs.update(old.attrs)
+           for name in old:
+               old.copy(name, new)
+
+Also:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 35 20
+
+   * - What was done
+     - What was lost
+     - Versions
+   * - ``save(obj, "name.json")`` in a script, and a file ``name.json`` of your own in the working folder
+     - That file
+     - 0.2.12 to 0.16.1
+   * - ``.zarr`` in a ZIP file (``store_type="zip"``), saved again with another ``key=``
+     - The groups saved before
+     - 0.2.21 or earlier, to 0.16.3
+   * - A figure bundle saved as ``name.figure.zip``, and a folder ``name.figure`` beside it
+     - That folder
+     - 0.2.21 to 0.16.3
+   * - ``bundle.unpack`` of an archive without a top folder
+     - Files of the same name in the folder above the target
+     - 0.2.21 or earlier, to 0.16.3
+   * - ``bundle.copy(..., overwrite=True)`` of a bundle onto itself
+     - The bundle
+     - 0.2.21 to 0.16.3
+
+Lost when a save failed
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 35 20
+
+   * - What was done
+     - What was lost
+     - Versions
+   * - A save over an earlier file failed
+     - The earlier file
+     - 0.1.0 to 0.16.1
+   * - ``.jpg`` saved on a full disk
+     - The earlier picture, without an error
+     - up to 0.16.3
+   * - HDF5 to Zarr, or ``compress_hdf5``, on a full disk
+     - Values in the new file, without an error
+     - up to 0.16.3
+   * - Bundles, ``cache``, ``embed_metadata``, HDF5 to Zarr, ``.zarr`` with ``key=``: failed or broken off
+     - The earlier data
+     - up to 0.16.3
+
+0.16.3 mended the first row of each table; everything else remained and is mended in 0.16.4.
+
+What 0.16.4 still leaves
+------------------------
+
+- ``.zarr`` saved without ``key=``: after a failure a half-written new array can stay. Earlier arrays are kept.
+- ``bundle.unpack`` into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.
+- CSV with ``mode="a"``: after a failure the last row can be cut short. Earlier rows are kept.
+- ``.h5`` on a full disk: h5py can crash Python itself. The earlier file is kept.
+- No earlier file: after a failure half a new file can stay.
+- Several threads or programs saving the same file at once can leave a file mixed from two saves (seen with ``.json``).
+- ``.PKL.GZ`` in capital letters is refused with an error. The earlier file is kept.
+- Program killed: the earlier file can stand in the same folder under a hidden name (``.<random>.old``).
+
+Not tried: ``.mp4``, ``.cbm``, Plotly figures, bundles changed inside their folder, LaTeX table export, network drives, disks without hard links, h5py other than 3.16.

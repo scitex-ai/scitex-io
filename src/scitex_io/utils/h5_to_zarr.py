@@ -108,22 +108,23 @@ def migrate_h5_to_zarr(
 
     try:
         with h5py.File(str(h5_path), "r") as h5_file:
-            if zarr_path.exists() and overwrite:
-                import shutil
+            from .._path_modules._old_file import new_beside
 
-                shutil.rmtree(zarr_path)
+            # An earlier store is replaced when the new one is complete.
+            with new_beside(zarr_path) as new_path:
+                zarr_store = zarr.open(new_path, mode="w")
+                copy_h5_attributes(h5_file, zarr_store)
+                migrate_group(
+                    h5_file, zarr_store, compressor_obj, chunks, show_progress
+                )
 
-            zarr_store = zarr.open(str(zarr_path), mode="w")
-            copy_h5_attributes(h5_file, zarr_store)
-            migrate_group(h5_file, zarr_store, compressor_obj, chunks, show_progress)
-
-            if show_progress:
-                log.info("Migration complete!")
-
-            if validate:
                 if show_progress:
-                    log.info("Validating migration...")
-                validate_migration(h5_file, zarr_store, show_progress)
+                    log.info("Migration complete!")
+
+                if validate:
+                    if show_progress:
+                        log.info("Validating migration...")
+                    validate_migration(h5_file, zarr_store, show_progress)
 
     except OSError as e:
         if "Unable to open file" in str(e) or "bad symbol table" in str(e):

@@ -27,7 +27,7 @@ def _load_docx(lpath: str, **kwargs) -> Any:
     docx.opc.exceptions.PackageNotFoundError
         If the file is not a valid .docx file.
     """
-    if not lpath.endswith(".docx"):
+    if not lpath.lower().endswith(".docx"):
         raise ValueError("File must have .docx extension")
 
     from docx import Document

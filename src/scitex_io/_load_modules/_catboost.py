@@ -52,7 +52,7 @@ def _load_catboost(
     if not CATBOOST_AVAILABLE:
         raise ImportError("CatBoost is not installed. Please install with: pip install catboost")
     
-    if not (lpath.endswith(".cbm") or lpath.endswith(".CBM")):
+    if not (lpath.lower().endswith(".cbm") or lpath.lower().endswith(".CBM")):
         raise ValueError("File must have .cbm extension")
 
     try:

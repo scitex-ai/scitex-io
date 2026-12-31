@@ -64,7 +64,9 @@ def save_bibtex(obj: Union[Dict, List[Dict]], spath: str, **kwargs) -> None:
         encoding = kwargs.get("encoding", "utf-8")
         add_header = kwargs.get("add_header", True)
 
-        with open(spath, "w", encoding=encoding) as f:
+        append = kwargs.get("append", False)
+        add_header = add_header and not append
+        with open(spath, "a" if append else "w", encoding=encoding) as f:
             if add_header:
                 f.write("% BibTeX bibliography\n")
                 f.write(
@@ -82,7 +84,9 @@ def save_bibtex(obj: Union[Dict, List[Dict]], spath: str, **kwargs) -> None:
         encoding = kwargs.get("encoding", "utf-8")
         add_header = kwargs.get("add_header", True)
 
-        with open(spath, "w", encoding=encoding) as f:
+        append = kwargs.get("append", False)
+        add_header = add_header and not append
+        with open(spath, "a" if append else "w", encoding=encoding) as f:
             if add_header:
                 f.write("% BibTeX entry\n")
                 f.write(

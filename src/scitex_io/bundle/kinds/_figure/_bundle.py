@@ -341,6 +341,18 @@ def _save_exports(
                 )
 
 
+def _replace_by_copy(source_path: Path, target_path: Path) -> None:
+    """Copy a panel; an earlier one, maybe the source itself, goes afterwards."""
+    from scitex_io._path_modules._old_file import new_beside
+
+    with new_beside(target_path) as new_path:
+        if source_path.is_dir():
+            unfinished = shutil.ignore_patterns(Path(new_path).parent.name)
+            shutil.copytree(source_path, new_path, ignore=unfinished)
+        else:
+            shutil.copy2(source_path, new_path)
+
+
 def _copy_nested_plot_bundles(plots: Dict[str, Any], dir_path: Path) -> None:
     """Copy nested .plot bundles directly, preserving all files.
 
@@ -358,24 +370,18 @@ def _copy_nested_plot_bundles(plots: Dict[str, Any], dir_path: Path) -> None:
             if source_path.is_dir() and str(source_path).endswith(".plot"):
                 # Source is .plot directory - copy as directory
                 target_path = dir_path / f"{panel_id}.plot"
-                if target_path.exists():
-                    shutil.rmtree(target_path)
-                shutil.copytree(source_path, target_path)
+                _replace_by_copy(source_path, target_path)
 
             elif source_path.is_file() and str(source_path).endswith(".plot.zip"):
                 # Source is .plot.zip file - copy as zip file (preserving zip format)
                 target_path = dir_path / f"{panel_id}.plot.zip"
-                if target_path.exists():
-                    target_path.unlink()
-                shutil.copy2(source_path, target_path)
+                _replace_by_copy(source_path, target_path)
 
             elif source_path.exists():
                 # Unknown format - try to copy as directory
                 target_path = dir_path / f"{panel_id}.plot"
                 if source_path.is_dir():
-                    if target_path.exists():
-                        shutil.rmtree(target_path)
-                    shutil.copytree(source_path, target_path)
+                    _replace_by_copy(source_path, target_path)
 
         elif isinstance(plot_source, dict):
             # Check if it has source_path for direct copy
@@ -384,15 +390,11 @@ def _copy_nested_plot_bundles(plots: Dict[str, Any], dir_path: Path) -> None:
                 if source_path.is_file() and str(source_path).endswith(".plot.zip"):
                     # .plot.zip file
                     target_path = dir_path / f"{panel_id}.plot.zip"
-                    if target_path.exists():
-                        target_path.unlink()
-                    shutil.copy2(source_path, target_path)
+                    _replace_by_copy(source_path, target_path)
                 elif source_path.exists() and source_path.is_dir():
                     # .plot directory
                     target_path = dir_path / f"{panel_id}.plot"
-                    if target_path.exists():
-                        shutil.rmtree(target_path)
-                    shutil.copytree(source_path, target_path)
+                    _replace_by_copy(source_path, target_path)
             else:
                 # Fallback to save (will lose images)
                 from scitex_io.bundle import BundleType, save
