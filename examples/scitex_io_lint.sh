@@ -9,13 +9,7 @@
 #   2 = block — Claude sees the rule output on stderr and must fix
 #   0 = pass — warnings are still surfaced on stderr but don't block
 #
-# Install:
-#   1. cp examples/scitex_io_lint.sh ~/.claude/hooks/post-tool-use/
-#   2. chmod +x ~/.claude/hooks/post-tool-use/scitex_io_lint.sh
-#   3. Wire it up in ~/.claude/settings.json (or <project>/.claude/
-#      settings.json) under hooks.PostToolUse with a matcher of
-#      "Edit|Write|MultiEdit". See the README "Claude Code Integration
-#      as a Hook" section for the JSON snippet.
+# Install and configure the hook as described in docs/claude-code-hook.md.
 #
 # Requires: scitex-dev on PATH (already a hard dep of scitex-io).
 

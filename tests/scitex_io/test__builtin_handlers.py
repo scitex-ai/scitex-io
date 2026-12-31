@@ -17,7 +17,6 @@ from scitex_io._registry import (
 EXPECTED_SAVE_EXTS = [
     ".csv",
     ".xlsx",
-    ".xls",
     ".npy",
     ".npz",
     ".pkl",
@@ -478,3 +477,30 @@ def test_recover_after_poisoned_import():
 
     # Assert
     assert _gs(".parquet") is not None
+
+
+def test_old_excel_format_is_offered_for_loading_only():
+    # Arrange
+    from scitex_io import list_formats
+
+    # Act
+    formats = list_formats()
+    offered = [".xls" in formats[way]["builtin"] for way in ("save", "load")]
+    # Assert
+    assert offered == [False, True]
+
+
+def test_saving_the_old_excel_format_names_the_new_one(tmp_path):
+    # Arrange
+    import pandas as pd
+
+    from scitex_io import save
+
+    message = ""
+    # Act
+    try:
+        save(pd.DataFrame({"a": [1]}), str(tmp_path / "table.xls"), verbose=False)
+    except ValueError as error:
+        message = str(error)
+    # Assert
+    assert "Save the table as .xlsx" in message

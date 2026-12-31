@@ -6,11 +6,11 @@ accessed with attribute syntax: CONFIG.MODEL.HIDDEN_DIM instead of
 CONFIG["MODEL"]["HIDDEN_DIM"].
 
 Usage:
+    python -m pip install scitex  # for @stx.session
     python 04_dotdict.py
 """
 
 import scitex as stx
-
 from scitex_io import DotDict
 
 

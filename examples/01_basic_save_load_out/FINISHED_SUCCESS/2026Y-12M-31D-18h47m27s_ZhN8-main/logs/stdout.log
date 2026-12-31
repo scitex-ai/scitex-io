@@ -1,0 +1,15 @@
+
+========================================
+SciTeX v2.31.0 | 2026Y-12M-31D-18h47m27s_ZhN8 (PID: 61234)
+
+~/proj/scitex-io/examples/01_basic_save_load.py
+
+Arguments:
+========================================
+
+JSON: {'experiment': 'demo', 'values': [1, 2, 3]}
+CSV: (5, 2)
+NPY: shape=(3, 4)
+YAML: {'lr': 0.001, 'epochs': 100}
+
+All saved to: ~/proj/scitex-io/examples/01_basic_save_load_out

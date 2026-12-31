@@ -24,7 +24,7 @@ arr  = io.load("/tmp/data.npy")
 ```
 
 ## Supported Save Formats
-- **Spreadsheet**: .csv, .xlsx, .xls
+- **Spreadsheet**: .csv, .xlsx
 - **NumPy**: .npy, .npz
 - **Pickle**: .pkl, .pickle, .pkl.gz
 - **Binary/ML**: .joblib, .pth, .pt, .mat, .cbm
@@ -82,7 +82,6 @@ FORMATS = """\
 ### Spreadsheet
 - `.csv`  — pandas DataFrame or array-like (comma-separated)
 - `.xlsx` — Excel workbook (openpyxl)
-- `.xls`  — Excel workbook (legacy)
 
 ### NumPy
 - `.npy`  — Single NumPy array
@@ -116,7 +115,7 @@ FORMATS = """\
 - `.html`  — HTML markup (str)
 
 ### Media
-- `.mp4`   — Video (imageio)
+- `.mp4`   — Video (matplotlib with FFmpeg)
 
 ### Images
 - `.png`, `.jpg`, `.jpeg`, `.gif`

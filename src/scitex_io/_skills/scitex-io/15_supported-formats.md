@@ -15,12 +15,17 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 | `.csv` | DataFrame | DataFrame, dict, list | Comma; pass `sep=";"` etc. for others |
 | `.tsv` | DataFrame | str | Tab-separated; saves text only (for a DataFrame: `.csv` with `sep="\t"`) |
 | `.xlsx` | DataFrame | DataFrame | Requires openpyxl |
-| `.xls` | DataFrame | DataFrame | Legacy Excel |
+| `.xls` | DataFrame | — | Legacy Excel; reading requires xlrd |
 | `.xlsm` | DataFrame | — | Macro-enabled Excel |
-| `.xlsb` | DataFrame | — | Binary Excel |
+| `.xlsb` | DataFrame | — | Binary Excel; reading requires pyxlsb |
 | `.parquet` | DataFrame | DataFrame | Apache Parquet (requires pyarrow / fastparquet) |
 | `.feather` | DataFrame | DataFrame | Apache Arrow Feather v2 (requires pyarrow) |
 | `.db` / `.sqlite` | `scitex_db.SQLite3` | — | Requires scitex-db (`pip install 'scitex-io[db]'`) |
+
+A save that fails leaves the earlier file as it was. For this the disk needs room for a second
+copy of the file; without it, the save stops.
+Rows added to a `.csv` with `mode="a"` are the exception: no copy is made, the earlier rows
+stay, but a failure can leave part of a new row at the end.
 
 ## Array
 
@@ -50,8 +55,14 @@ A pandas Series is saved to `.json` as the list of its values. When its row name
 hold them. Keep them with one of:
 
 ```python
-sio.save(series.to_frame(), "counts.json")  # {"index": [...], "count": [...]}
-sio.save(series.to_dict(), "counts.json")   # {"ctrl": 3, "drug": 1}
+import pandas as pd
+import scitex_io as sio
+
+series = pd.Series([3, 1], index=["ctrl", "drug"], name="count")
+table = sio.save(series.to_frame(), "table_counts.json")
+mapping = sio.save(series.to_dict(), "mapping_counts.json")
+assert sio.load(table) == {"index": ["ctrl", "drug"], "count": [3, 1]}
+assert sio.load(mapping) == {"ctrl": 3, "drug": 1}
 ```
 
 ## Serialization
@@ -105,7 +116,7 @@ caller's job.
 | Extension | Load | Save | Notes |
 |-----------|------|------|-------|
 | `.txt` | list[str] | str | Plain text |
-| `.md` | str | str | Markdown, rendered to plain text (`style="html"` for HTML) |
+| `.md` | str | str | Markdown, rendered to plain text with `scitex-io[markdown]`, otherwise as written (`style="html"` for HTML) |
 | `.log` | list[str] | str | Log files |
 | `.event` | list[str] | — | Event files |
 | `.py` | list[str] | str | Python source |

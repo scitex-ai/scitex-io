@@ -8,109 +8,58 @@ tags: [scitex-io-glob, scitex-io, scitex-package]
 
 # Glob
 
-## sio.glob()
+`sio.glob(expression, parse=False, ensure_one=False)` returns matching paths
+in natural order. Use `**` for recursive matching. Braces act as placeholders,
+so `{exp1,exp2}` matches any single path component. For a specific set of
+directory names, make one call per directory.
+
+## Natural sorting and recursive loading
+
+Run from an empty working directory. This example creates three small CSV
+files to demonstrate ordering and how `load()` handles a pattern.
 
 ```python
-def glob(
-    expression,
-    parse=False,
-    ensure_one=False,
-) -> Union[List[str], Tuple[List[str], List[dict]]]:
-```
+from pathlib import Path
 
-- Natural sorting (1, 2, 10 — not 1, 10, 2)
-- Supports `**` recursive; `{...}` is a placeholder that matches like `*`, so
-  `{a,b}` is **not** expanded
-- `ensure_one=True` asserts exactly one match (raises AssertionError otherwise)
-
-### Basic file matching
-
-```python
 import scitex_io as sio
 
-# All CSV files in a directory (naturally sorted)
-paths = sio.glob("data/*.csv")
-# → ['data/file1.csv', 'data/file2.csv', 'data/file10.csv']
-#   (not file1, file10, file2 like standard sorted)
+folder = Path("results") / "group" / "experiment"
+folder.mkdir(parents=True)
+for run in (10, 1, 2):
+    (folder / f"run_{run}.csv").write_text(f"count\n{run}\n", encoding="utf-8")
 
-# Recursive search with **
-paths = sio.glob("project/**/*.npy")
-# → ['project/exp1/data.npy', 'project/exp2/sub/data.npy']
-
-# Several directories — one call each ({exp1,exp2} would match exp3 too)
-paths = [p for d in ("exp1", "exp2") for p in sio.glob(f"results/{d}/*.csv")]
-# → ['results/exp1/accuracy.csv', 'results/exp2/accuracy.csv']
-
-# Ensure exactly one match
-path = sio.glob("config/model_*.yaml", ensure_one=True)
-# → ['config/model_final.yaml']   (AssertionError if 0 or 2+ matches)
+paths = sio.glob("results/**/run_*.csv")
+assert [Path(path).stem for path in paths] == ["run_1", "run_2", "run_10"]
+frames = sio.load("results/**/run_*.csv")
+assert [frame["count"].iloc[0] for frame in frames] == [1, 2, 10]
 ```
 
-### Parsing with {named} placeholders
+`ensure_one=True` raises `AssertionError` for zero or multiple matches.
+With the default `parse=False`, a single match still comes back in a list.
+`sio.load()` raises `FileNotFoundError` if its pattern matches nothing.
 
-Use `{name}` placeholders in the pattern. Each `{name}` acts as a wildcard `*` for matching, and the captured value is returned as a dict. Use each name only once per pattern (a repeated name raises `re.error`). All-digit values come back as `int` (`001` → `1`), others as `str`.
+## Extract values from filenames
+
+Use each placeholder name once per pattern. A placeholder acts like `*`
+within a path component. Parsed integer values become integers: `001`
+becomes `1` and `-002` becomes `-2`. Text such as `pre` stays a string.
+The example only parses paths and can use empty files.
 
 ```python
-# Neuroscience BIDS-style directory
-paths, parsed = sio.glob(
-    "data/sub_{id}/ses_{session}/eeg/*_eeg.vhdr",
-    parse=True
-)
-# paths → [
-#   'data/sub_001/ses_pre/eeg/sub_001_ses_pre_eeg.vhdr',
-#   'data/sub_001/ses_post/eeg/sub_001_ses_post_eeg.vhdr',
-#   'data/sub_002/ses_pre/eeg/sub_002_ses_pre_eeg.vhdr',
-# ]
-# parsed → [
-#   {'id': 1, 'session': 'pre'},
-#   {'id': 1, 'session': 'post'},
-#   {'id': 2, 'session': 'pre'},
-# ]
+from pathlib import Path
 
-# ML experiment results
-paths, parsed = sio.glob(
-    "runs/model_{model}/lr_{lr}/epoch_{epoch}.pt",
-    parse=True
-)
-# parsed → [
-#   {'model': 'resnet50', 'lr': '0.001', 'epoch': 100},
-#   {'model': 'resnet50', 'lr': '0.01',  'epoch': 50},
-# ]
+import scitex_io as sio
 
-# Use parsed values for filtering
-for path, p in zip(paths, parsed):
-    if p['lr'] == '0.001':
-        model = sio.load(path)
+for name in ("data/sub_001/run_pre.csv", "data/sub_002/run_-002.csv"):
+    file = Path(name)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.touch()
+
+paths, fields = sio.parse_glob("data/sub_{id}/run_{stage}.csv")
+assert fields == [{"id": 1, "stage": "pre"}, {"id": 2, "stage": -2}]
+assert sio.glob("data/sub_001/*.csv", ensure_one=True) == [paths[0]]
 ```
 
-## sio.parse_glob()
-
-Convenience wrapper — equivalent to `sio.glob(expr, parse=True)`.
-
-```python
-paths, parsed = sio.parse_glob("data/subj_{id}/run_{run}.csv")
-# Same as: sio.glob("data/subj_{id}/run_{run}.csv", parse=True)
-```
-
-## In sio.load()
-
-Glob patterns work directly in `load()` — all matches loaded as a list:
-
-```python
-# Load all CSVs as list of DataFrames
-dfs = sio.load("results/*.csv")
-# → [DataFrame, DataFrame, DataFrame]
-
-# Recursive: load() does not recurse into ** (it matches one level), so glob first
-arrays = [sio.load(p) for p in sio.glob("features/**/*.npy")]
-```
-
-## Combining with save()
-
-```python
-# Process all subjects, save per-subject results
-for path, p in zip(*sio.parse_glob("raw/sub_{id}/*.edf")):
-    data = sio.load(path)
-    result = process(data)
-    sio.save(result, f"sub_{p['id']:03d}_processed.csv")
-```
+`sio.parse_glob(pattern)` is shorthand for `sio.glob(pattern, parse=True)`.
+When processing matches, iterate over `zip(paths, fields)`. Keep the path
+returned by `sio.save()` when you need to read a routed output back.

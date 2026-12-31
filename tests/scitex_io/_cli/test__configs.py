@@ -1,6 +1,9 @@
 """Tests for scitex_io._cli._configs: load-configs and deprecated configs."""
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -21,6 +24,15 @@ def config_dir(tmp_path: Path) -> Path:
     (cfg / "PATH.yaml").write_text("DATA_DIR: ./data\n")
     (cfg / "PARAMS.yaml").write_text("ALPHA: 0.05\nBETA: 0.2\n")
     return cfg
+
+
+@pytest.fixture
+def debug_config_dir(config_dir):
+    (config_dir / "IS_DEBUG.yaml").write_text("IS_DEBUG: true\n", encoding="utf-8")
+    (config_dir / "MODEL.yaml").write_text(
+        "SIZE: 100\nDEBUG_SIZE: 5\n", encoding="utf-8"
+    )
+    return config_dir
 
 
 class TestLoadConfigs:
@@ -114,6 +126,37 @@ class TestLoadConfigs:
         # Assert
         assert res.exit_code == 0, res.output
 
+    @pytest.mark.parametrize("ci", ["False", "True"])
+    def test_no_debug_keeps_production_value(self, runner, debug_config_dir, ci):
+        # Arrange
+        args = ["-d", str(debug_config_dir), "--no-debug", "--json"]
+        # Act
+        res = runner.invoke(load_configs_cmd, args, env={"CI": ci})
+        # Assert
+        assert json.loads(res.output)["MODEL"]["SIZE"] == 100
+
+    @pytest.fixture
+    def verbose_debug_json(self, debug_config_dir):
+        command = [sys.executable, "-B", "-m", "scitex_io", "load-configs"]
+        command.extend(["-d", str(debug_config_dir), "--debug", "--json", "--verbose"])
+        return subprocess.run(
+            command, capture_output=True, text=True, check=True, timeout=20
+        )
+
+    def test_verbose_debug_stdout_contains_only_json(self, verbose_debug_json):
+        # Arrange
+        stdout = verbose_debug_json.stdout
+        # Act
+        payload = json.loads(stdout)
+        # Assert
+        assert payload["MODEL"]["SIZE"] == 5
+
+    def test_verbose_debug_reports_promotions_on_stderr(self, verbose_debug_json):
+        # Arrange
+        # Act
+        # Assert
+        assert "DEBUG_SIZE -> SIZE" in verbose_debug_json.stderr
+
     def test_missing_dir_does_not_crash(self, runner, tmp_path):
         # Arrange
         missing = tmp_path / "nope"
@@ -140,3 +183,77 @@ class TestConfigsDeprecated:
         # Act
         # Assert
         assert "load-configs" in deprecated_res.output
+
+
+@pytest.fixture
+def not_a_directory(request, tmp_path):
+    (tmp_path / "file").write_text("VALUE: 1\n", encoding="utf-8")
+    # An absolute name such as os.devnull replaces tmp_path.
+    return tmp_path / request.param
+
+
+@pytest.mark.parametrize(
+    "not_a_directory", ["missing", "file", os.devnull], indirect=True
+)
+def test_explicit_config_directory_must_be_a_directory(runner, not_a_directory):
+    # Arrange
+    path = not_a_directory
+    # Act
+    result = runner.invoke(load_configs_cmd, ["--config-dir", str(path), "--json"])
+    # Assert
+    assert (
+        result.exit_code,
+        "Invalid value for '-d' / '--config-dir'" in result.output,
+    ) == (
+        2,
+        True,
+    )
+
+
+def test_missing_default_config_directory_remains_optional(runner, chdir_tmp):
+    # Arrange
+    # Act
+    result = runner.invoke(load_configs_cmd, ["--json"])
+    # Assert
+    assert (result.exit_code, json.loads(result.output)) == (0, {})
+
+
+@pytest.mark.parametrize(
+    ("contents", "details"),
+    [
+        ("values: [1, 2\n", ("settings.yaml", "line 2, column 1")),
+        ("value: 1\nvalue: 2\n", ("settings.yaml", 'duplicate key "value"')),
+        ("VALUE: 1\nvalue: 2\n", ("case collision", "'VALUE'", "'value'")),
+    ],
+)
+@pytest.mark.parametrize("output", [[], ["--json"]])
+def test_invalid_config_reports_details_on_stderr(tmp_path, contents, details, output):
+    # Arrange
+    (tmp_path / "settings.yaml").write_text(contents, encoding="utf-8")
+
+    # Act
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "scitex_io",
+            "load-configs",
+            "-d",
+            str(tmp_path),
+            *output,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    reported = (
+        result.returncode,
+        result.stdout,
+        any(line.startswith("Error:") for line in result.stderr.splitlines()),
+        all(detail in result.stderr for detail in details),
+        "Traceback" in result.stderr,
+    )
+
+    # Assert
+    assert reported == (1, "", True, True, False), result.stderr

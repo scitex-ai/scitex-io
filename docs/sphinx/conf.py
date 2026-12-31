@@ -2,6 +2,8 @@
 
 import os
 import sys
+import tomllib
+from pathlib import Path
 
 sys.path.insert(0, os.path.abspath("../../src"))
 
@@ -11,12 +13,10 @@ project = "SciTeX IO"
 copyright = "2024-2026, Yusuke Watanabe"
 author = "Yusuke Watanabe"
 
-try:
-    from importlib.metadata import version as _get_version
-
-    release = _get_version("scitex-io")
-except Exception:
-    release = "0.1.2"
+# Of this source tree: an installed copy can have another version.
+release = tomllib.loads(
+    (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8")
+)["project"]["version"]
 
 # -- General configuration ---------------------------------------------------
 

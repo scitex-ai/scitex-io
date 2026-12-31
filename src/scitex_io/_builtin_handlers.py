@@ -31,7 +31,6 @@ _LAZY_SAVERS: dict[str, tuple[str, str]] = {
     ".csv": ("scitex_io._save_modules._csv", "_save_csv"),
     # Spreadsheet (heavy: openpyxl)
     ".xlsx": ("scitex_io._save_modules._excel", "save_excel"),
-    ".xls": ("scitex_io._save_modules._excel", "save_excel"),
     # Columnar (heavy: pyarrow)
     ".parquet": ("scitex_io._save_modules._parquet", "_save_parquet"),
     ".feather": ("scitex_io._save_modules._feather", "_save_feather"),

@@ -1,0 +1,18 @@
+
+========================================
+SciTeX v2.31.0 | 2026Y-12M-31D-18h48m19s_ojMr (PID: 62136)
+
+~/proj/scitex-io/examples/04_dotdict.py
+
+Arguments:
+========================================
+
+PARAMS.MODEL.HIDDEN_DIM   = 256
+PARAMS.TRAINING.EPOCHS    = 100
+Namespaces: ['MODEL', 'TRAINING']
+Model keys: ['HIDDEN_DIM', 'N_LAYERS', 'DROPOUT']
+'MODEL' in PARAMS: True
+
+After update: PARAMS.MODEL.HIDDEN_DIM = 512
+Type after to_dict(): dict
+plain['MODEL']['HIDDEN_DIM'] = 512

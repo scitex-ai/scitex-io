@@ -1,0 +1,1032 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>scitex_io._loading._reading_changes &mdash; SciTeX IO v0.16.3</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=4a1014be"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            SciTeX IO
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#requirements">Requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-mcp-server">With MCP Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#full-installation">Full Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#scitex-users">SciTeX Users</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development">Development</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../quickstart.html">Quickstart</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#save-and-load">Save and Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#editing-zip-bundles">Editing ZIP Bundles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#list-available-formats">List Available Formats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#custom-format-registration">Custom Format Registration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#project-configuration">Project Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#dotdict">DotDict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#metadata-embedding">Metadata Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#auto-path-routing">Auto Path Routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#advanced-save-options">Advanced Save Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#glob-and-pattern-matching">Glob and Pattern Matching</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User Guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../formats.html">Supported Formats</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#format-table">Format Table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#two-tier-registry">Two-Tier Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#optional-dependencies">Optional Dependencies</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">CLI Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#commands">Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#format-inspection">Format Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#configuration-inspection">Configuration Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#old-files-and-results">Old Files and Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#api-introspection">API Introspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#shell-completion">Shell Completion</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../mcp.html">MCP Server</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#starting-the-server">Starting the Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#available-tools">Available Tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#tool-details">Tool Details</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#diagnostics">Diagnostics</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../registry.html">Plugin Registry</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#architecture">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#how-dispatch-works">How Dispatch Works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#registering-handlers">Registering Handlers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#handler-contract">Handler Contract</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explorers.html">Interactive Explorers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#h5explorer">H5Explorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#zarrexplorer">ZarrExplorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#migration-hdf5-to-zarr">Migration: HDF5 to Zarr</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../examples.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-1-basic-save-load">Example 1: Basic Save/Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-2-custom-format">Example 2: Custom Format</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-3-project-configuration">Example 3: Project Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-4-dotdict">Example 4: DotDict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-5-metadata-embedding">Example 5: Metadata Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#part-of-scitex">Part of SciTeX</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/scitex_io.html">scitex_io</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#functionalities">Functionalities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#io">IO</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#dependencies">Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_saver"><code class="docutils literal notranslate"><span class="pre">register_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_loader"><code class="docutils literal notranslate"><span class="pre">register_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_saver"><code class="docutils literal notranslate"><span class="pre">get_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_loader"><code class="docutils literal notranslate"><span class="pre">get_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.list_formats"><code class="docutils literal notranslate"><span class="pre">list_formats()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_info"><code class="docutils literal notranslate"><span class="pre">register_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.unregister_saver"><code class="docutils literal notranslate"><span class="pre">unregister_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.unregister_loader"><code class="docutils literal notranslate"><span class="pre">unregister_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.read_cells"><code class="docutils literal notranslate"><span class="pre">read_cells()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell"><code class="docutils literal notranslate"><span class="pre">Cell</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.row"><code class="docutils literal notranslate"><span class="pre">Cell.row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.column"><code class="docutils literal notranslate"><span class="pre">Cell.column</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.value"><code class="docutils literal notranslate"><span class="pre">Cell.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.number_format"><code class="docutils literal notranslate"><span class="pre">Cell.number_format</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.ref"><code class="docutils literal notranslate"><span class="pre">Cell.ref</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.is_percent"><code class="docutils literal notranslate"><span class="pre">Cell.is_percent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.printed"><code class="docutils literal notranslate"><span class="pre">Cell.printed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.shown"><code class="docutils literal notranslate"><span class="pre">Cell.shown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.unrounded"><code class="docutils literal notranslate"><span class="pre">Cell.unrounded</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.__init__"><code class="docutils literal notranslate"><span class="pre">Cell.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.load_configs"><code class="docutils literal notranslate"><span class="pre">load_configs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.list_reading_changes"><code class="docutils literal notranslate"><span class="pre">list_reading_changes()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.glob"><code class="docutils literal notranslate"><span class="pre">glob()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.parse_glob"><code class="docutils literal notranslate"><span class="pre">parse_glob()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.reload"><code class="docutils literal notranslate"><span class="pre">reload()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.flush"><code class="docutils literal notranslate"><span class="pre">flush()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.cache"><code class="docutils literal notranslate"><span class="pre">cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.configure_cache"><code class="docutils literal notranslate"><span class="pre">configure_cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_cache_info"><code class="docutils literal notranslate"><span class="pre">get_cache_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.clear_load_cache"><code class="docutils literal notranslate"><span class="pre">clear_load_cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict"><code class="docutils literal notranslate"><span class="pre">DotDict</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.__init__"><code class="docutils literal notranslate"><span class="pre">DotDict.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict._resolve_key"><code class="docutils literal notranslate"><span class="pre">DotDict._resolve_key()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.get"><code class="docutils literal notranslate"><span class="pre">DotDict.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.to_dict"><code class="docutils literal notranslate"><span class="pre">DotDict.to_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.keys"><code class="docutils literal notranslate"><span class="pre">DotDict.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.values"><code class="docutils literal notranslate"><span class="pre">DotDict.values()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.items"><code class="docutils literal notranslate"><span class="pre">DotDict.items()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.update"><code class="docutils literal notranslate"><span class="pre">DotDict.update()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.setdefault"><code class="docutils literal notranslate"><span class="pre">DotDict.setdefault()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.pop"><code class="docutils literal notranslate"><span class="pre">DotDict.pop()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.copy"><code class="docutils literal notranslate"><span class="pre">DotDict.copy()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_post_save_hook"><code class="docutils literal notranslate"><span class="pre">register_post_save_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_post_load_hook"><code class="docutils literal notranslate"><span class="pre">register_post_load_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.observer_failures"><code class="docutils literal notranslate"><span class="pre">observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.reset_observer_failures"><code class="docutils literal notranslate"><span class="pre">reset_observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.provenance_scope"><code class="docutils literal notranslate"><span class="pre">provenance_scope()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ProvenanceError"><code class="docutils literal notranslate"><span class="pre">ProvenanceError</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.iter_io_bypass_targets"><code class="docutils literal notranslate"><span class="pre">iter_io_bypass_targets()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer"><code class="docutils literal notranslate"><span class="pre">H5Explorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__init__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__enter__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__enter__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__exit__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__exit__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.close"><code class="docutils literal notranslate"><span class="pre">H5Explorer.close()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.explore"><code class="docutils literal notranslate"><span class="pre">H5Explorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.show"><code class="docutils literal notranslate"><span class="pre">H5Explorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.keys"><code class="docutils literal notranslate"><span class="pre">H5Explorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.load"><code class="docutils literal notranslate"><span class="pre">H5Explorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_info"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_info()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.find"><code class="docutils literal notranslate"><span class="pre">H5Explorer.find()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_shape"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_shape()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_dtype"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_dtype()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.explore_h5"><code class="docutils literal notranslate"><span class="pre">explore_h5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_h5_key"><code class="docutils literal notranslate"><span class="pre">has_h5_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.__init__"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.explore"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.show"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.keys"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.load"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.has_key"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.has_key()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.explore_zarr"><code class="docutils literal notranslate"><span class="pre">explore_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_zarr_key"><code class="docutils literal notranslate"><span class="pre">has_zarr_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_image"><code class="docutils literal notranslate"><span class="pre">save_image()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_text"><code class="docutils literal notranslate"><span class="pre">save_text()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_mp4"><code class="docutils literal notranslate"><span class="pre">save_mp4()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_listed_dfs_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_dfs_as_csv()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_listed_scalars_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_scalars_as_csv()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_optuna_study_as_csv_and_pngs"><code class="docutils literal notranslate"><span class="pre">save_optuna_study_as_csv_and_pngs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.mv_to_tmp"><code class="docutils literal notranslate"><span class="pre">mv_to_tmp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.compress_hdf5"><code class="docutils literal notranslate"><span class="pre">compress_hdf5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.json2md"><code class="docutils literal notranslate"><span class="pre">json2md()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr_batch"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr_batch()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.embed_metadata"><code class="docutils literal notranslate"><span class="pre">embed_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.read_metadata"><code class="docutils literal notranslate"><span class="pre">read_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_metadata"><code class="docutils literal notranslate"><span class="pre">has_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#core-i-o">Core I/O</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#registry">Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#former-load-cache-no-effect">Former Load Cache (no effect)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#dict-utilities">Dict Utilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#metadata">Metadata</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#explorers">Explorers</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">SciTeX IO</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">scitex_io._loading._reading_changes</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for scitex_io._loading._reading_changes</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="sd">"""List what ``load`` reads differently since scitex-io 0.12.0.</span>
+
+<span class="sd">The new reading is asked from the loaders of this package. The old reading, that</span>
+<span class="sd">of 0.11.1 and earlier, follows from a few rules. It was compared with the real 0.9.1</span>
+<span class="sd">and 0.11.1, which read all these files in the same way:</span>
+
+<span class="sd">- YAML was read by ``yaml.safe_load``, which is YAML 1.1.</span>
+<span class="sd">- In CSV, TSV and Excel the words in ``OLD_MISSING_WORDS`` were missing values.</span>
+<span class="sd">- In CSV every column whose title begins with "Unnamed" was left out; pandas gives</span>
+<span class="sd">  such a title to a column that has none.</span>
+<span class="sd">- A text file that is not UTF-8 was read as Latin-1.</span>
+
+<span class="sd">Files are only read: nothing is written, run or unpickled.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">codecs</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">stat</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">DEFAULT_MAX_MB</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="n">ROWS_PER_CHUNK</span> <span class="o">=</span> <span class="mi">100_000</span>
+
+<span class="c1"># What pandas takes for missing by default, without the three that still are:</span>
+<span class="c1"># the empty cell, NaN and nan.</span>
+<span class="n">OLD_MISSING_WORDS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"#N/A,#N/A N/A,#NA,-1.#IND,-1.#QNAN,-NaN,-nan,1.#IND,1.#QNAN,&lt;NA&gt;,N/A,NA,NULL,"</span>
+    <span class="s2">"None,n/a,null"</span>
+<span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span>
+<span class="n">STILL_MISSING</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"NaN"</span><span class="p">,</span> <span class="s2">"nan"</span><span class="p">]</span>
+
+<span class="n">YAML_EXTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"yaml"</span><span class="p">,</span> <span class="s2">"yml"</span><span class="p">}</span>
+<span class="n">EXCEL_EXTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"xls"</span><span class="p">,</span> <span class="s2">"xlsx"</span><span class="p">,</span> <span class="s2">"xlsm"</span><span class="p">,</span> <span class="s2">"xlsb"</span><span class="p">}</span>
+<span class="n">TABLE_EXTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"csv"</span><span class="p">,</span> <span class="s2">"tsv"</span><span class="p">}</span> <span class="o">|</span> <span class="n">EXCEL_EXTS</span>
+<span class="n">HDF5_EXTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"h5"</span><span class="p">,</span> <span class="s2">"hdf5"</span><span class="p">}</span>
+<span class="n">OLD_EXCEL_START</span> <span class="o">=</span> <span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="s2">"d0cf11e0a1b11ae1"</span><span class="p">)</span>  <span class="c1"># .xls, also under another name</span>
+<span class="c1"># The files that 0.11.1 read as text; "" is a name without extension.</span>
+<span class="n">TEXT_EXTS</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span>
+    <span class="s2">" txt tex log mmd dot gv def cfg ini toml sh bash zsh rst py css js event"</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
+        <span class="s2">" "</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+
+<span class="n">SKIPPED_FOLDERS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">".git"</span><span class="p">,</span> <span class="s2">".github"</span><span class="p">,</span> <span class="s2">".gitlab"</span><span class="p">,</span> <span class="s2">".hg"</span><span class="p">,</span> <span class="s2">".svn"</span><span class="p">,</span> <span class="s2">".venv"</span><span class="p">,</span> <span class="s2">"venv"</span><span class="p">,</span> <span class="s2">".tox"</span><span class="p">,</span> <span class="s2">".nox"</span><span class="p">,</span>
+    <span class="s2">".eggs"</span><span class="p">,</span> <span class="s2">"node_modules"</span><span class="p">,</span> <span class="s2">"site-packages"</span><span class="p">,</span> <span class="s2">"__pycache__"</span><span class="p">,</span> <span class="s2">".ipynb_checkpoints"</span><span class="p">,</span>
+    <span class="s2">".mypy_cache"</span><span class="p">,</span> <span class="s2">".pytest_cache"</span><span class="p">,</span> <span class="s2">".ruff_cache"</span><span class="p">,</span>
+<span class="p">}</span>  <span class="c1"># fmt: skip</span>
+
+<span class="n">NOT_VISIBLE</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"text or dates missing in HDF5 files"</span><span class="p">,</span>
+    <span class="s2">"HDF5 files that kept an older result"</span><span class="p">,</span>
+    <span class="s2">"row names missing in a saved table"</span><span class="p">,</span>
+    <span class="s2">"columns lost because two had the same name"</span><span class="p">,</span>
+    <span class="s1">'the order in which load("f*.csv") gave its files'</span><span class="p">,</span>
+    <span class="s2">"debug runs of load_configs"</span><span class="p">,</span>
+    <span class="s2">"files read with options such as sep="</span><span class="p">,</span>
+    <span class="s2">"data changed in memory and loaded again in one run, before 0.11.1"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="n">ENCODING_NAMES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cp932"</span><span class="p">:</span> <span class="s2">"Shift-JIS"</span><span class="p">,</span> <span class="s2">"euc_jp"</span><span class="p">:</span> <span class="s2">"EUC-JP"</span><span class="p">}</span>
+
+
+<div class="viewcode-block" id="list_reading_changes">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.list_reading_changes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_reading_changes</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">max_mb</span><span class="o">=</span><span class="n">DEFAULT_MAX_MB</span><span class="p">,</span> <span class="n">count_only</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""List the places that ``load`` reads differently since scitex-io 0.12.0.</span>
+
+<span class="sd">    Compares ``load(file)`` without options as it is now with 0.11.1 and earlier,</span>
+<span class="sd">    for YAML, CSV, TSV, Excel and text files. Also lists table cells that hold only</span>
+<span class="sd">    a few values of a long array, such as ``[0. 1. 2. ... 1998. 1999.]``. Only reads.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    paths : str, Path or list of them</span>
+<span class="sd">        Folders or files. Links that lead out of a folder are not followed.</span>
+<span class="sd">    max_mb : float</span>
+<span class="sd">        YAML, Excel and non-UTF-8 text files above this size (in MB) are left out</span>
+<span class="sd">        and listed in ``not_checked``. CSV and TSV files of any size are read.</span>
+<span class="sd">    count_only : bool</span>
+<span class="sd">        Return numbers only. No file, folder, key, column or value is named in the</span>
+<span class="sd">        result, in a warning or in an error, so that they can be shown to somebody</span>
+<span class="sd">        who may not see the files.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``changes``: list of dicts with ``file``, ``kind``, ``line``, ``place``,</span>
+<span class="sd">        ``old``, ``new``, ``count`` and ``message``;</span>
+<span class="sd">        ``n_checked``: number of files compared;</span>
+<span class="sd">        ``not_checked``: list of dicts with ``file``, ``kind`` and ``reason``;</span>
+<span class="sd">        ``skipped_folders``: folders that were not entered;</span>
+<span class="sd">        ``hdf5_files``: files that may lack data, which cannot be seen in them;</span>
+<span class="sd">        ``not_visible``: what this function cannot find.</span>
+<span class="sd">        With ``count_only``: ``n_checked``, ``n_changed`` (files with a change),</span>
+<span class="sd">        ``n_changes`` (places), ``changes_by_kind``, ``not_checked_by_kind``,</span>
+<span class="sd">        ``n_skipped_folders``, ``n_hdf5_files`` and ``not_visible``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; result = list_reading_changes("./data")          # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; [c["message"] for c in result["changes"]]        # doctest: +SKIP</span>
+<span class="sd">    ["was false, is text 'NO'"]</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">)):</span>
+        <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">paths</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">count_only</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_list_changes</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">)</span>
+    <span class="c1"># Raised outside of `except`, so that the first error, which may name a file, is</span>
+    <span class="c1"># not kept in the new one.</span>
+    <span class="n">result</span><span class="p">,</span> <span class="n">error</span> <span class="o">=</span> <span class="n">_try</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">_list_changes</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="ne">FileNotFoundError</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="s2">"One of the given files or folders does not exist"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Counting stopped with an error: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_count_changes</span><span class="p">(</span><span class="n">result</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count_changes</span><span class="p">(</span><span class="n">result</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The numbers in ``result``, without any name or value from the files."""</span>
+    <span class="n">changes</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"changes"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"n_checked"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"n_checked"</span><span class="p">],</span>
+        <span class="s2">"n_changed"</span><span class="p">:</span> <span class="nb">len</span><span class="p">({</span><span class="n">change</span><span class="p">[</span><span class="s2">"file"</span><span class="p">]</span> <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="p">}),</span>
+        <span class="s2">"n_changes"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">changes</span><span class="p">),</span>
+        <span class="s2">"changes_by_kind"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">change</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="p">)),</span>
+        <span class="s2">"not_checked_by_kind"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"not_checked"</span><span class="p">])),</span>
+        <span class="s2">"n_skipped_folders"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"skipped_folders"</span><span class="p">]),</span>
+        <span class="s2">"n_hdf5_files"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"hdf5_files"</span><span class="p">]),</span>
+        <span class="s2">"not_visible"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"not_visible"</span><span class="p">],</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_list_changes</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"changes"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"n_checked"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s2">"not_checked"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"skipped_folders"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"hdf5_files"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"not_visible"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">NOT_VISIBLE</span><span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_find_files</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">result</span><span class="p">):</span>
+        <span class="n">ext</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="n">ext</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">HDF5_EXTS</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"hdf5_files"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+            <span class="k">continue</span>
+        <span class="n">find_changes</span> <span class="o">=</span> <span class="n">_get_finder</span><span class="p">(</span><span class="n">ext</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">find_changes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">ext</span> <span class="o">!=</span> <span class="n">ext</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">and</span> <span class="n">ext</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">TABLE_EXTS</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="n">_NotChecked</span><span class="p">(</span>
+                        <span class="s2">"extension in capital letters"</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s2">"load takes only .</span><span class="si">{</span><span class="n">ext</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="si">}</span><span class="s2">, not .</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="n">changes</span> <span class="o">=</span> <span class="n">find_changes</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">)</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">_NotChecked</span><span class="p">):</span>
+                <span class="n">reason</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cannot be read: </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">_add_not_checked</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">_get_error_kind</span><span class="p">(</span><span class="n">error</span><span class="p">),</span> <span class="n">reason</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"n_checked"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"changes"</span><span class="p">]</span> <span class="o">+=</span> <span class="p">[{</span><span class="s2">"file"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="o">**</span><span class="n">change</span><span class="p">}</span> <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">result</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_NotChecked</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A file is left out; the message says why, the kind says it without names."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">=</span> <span class="n">kind</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_error_kind</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">_NotChecked</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">error</span><span class="o">.</span><span class="n">kind</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="ne">UnicodeDecodeError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"not UTF-8"</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="ne">PermissionError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"no permission"</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="ne">ImportError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"library missing"</span>
+    <span class="k">return</span> <span class="s2">"load cannot read it"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_add_not_checked</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">reason</span><span class="p">):</span>
+    <span class="n">result</span><span class="p">[</span><span class="s2">"not_checked"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"file"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="n">reason</span><span class="p">})</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_files</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">result</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Yield every file once, in order, without following links out of a folder."""</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">top</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">top</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No such file or folder: </span><span class="si">{</span><span class="n">top</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">top</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_walk</span><span class="p">(</span><span class="n">top</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">top</span><span class="p">)</span> <span class="k">else</span> <span class="p">[</span><span class="n">top</span><span class="p">]:</span>
+            <span class="n">real</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">real</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+                <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">real</span><span class="p">)</span>
+                <span class="k">yield</span> <span class="n">path</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_walk</span><span class="p">(</span><span class="n">top</span><span class="p">,</span> <span class="n">result</span><span class="p">):</span>
+    <span class="c1"># os.path, not Path: in a folder that may not be read, Path raises an error.</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">top</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">note_error</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="n">_get_error_kind</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+        <span class="n">reason</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cannot be read: </span><span class="si">{</span><span class="n">error</span><span class="o">.</span><span class="n">strerror</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">_add_not_checked</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">filename</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_own</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A link inside the folder leads to a file that is found anyway."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">islink</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+            <span class="n">_add_not_checked</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="s2">"link to nothing"</span><span class="p">,</span> <span class="s2">"is a link to nothing"</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">path</span><span class="p">))</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">):</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="s2">"is a link that leads out of the folder"</span>
+            <span class="n">_add_not_checked</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="s2">"link out of the folder"</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_file</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_ISREG</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">st_mode</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">note_error</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+    <span class="k">for</span> <span class="n">folder</span><span class="p">,</span> <span class="n">subfolders</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">top</span><span class="p">,</span> <span class="n">onerror</span><span class="o">=</span><span class="n">note_error</span><span class="p">):</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+        <span class="n">skipped</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">subfolders</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">SKIPPED_FOLDERS</span>
+            <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span> <span class="o">/</span> <span class="s2">"pyvenv.cfg"</span><span class="p">)</span>
+        <span class="p">}</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"skipped_folders"</span><span class="p">]</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">skipped</span><span class="p">)]</span>
+        <span class="n">subfolders</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">name</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">subfolders</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">skipped</span> <span class="ow">and</span> <span class="n">is_own</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">names</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">is_own</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span> <span class="ow">and</span> <span class="n">is_file</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">name</span><span class="p">):</span>
+                <span class="k">yield</span> <span class="n">folder</span> <span class="o">/</span> <span class="n">name</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_finder</span><span class="p">(</span><span class="n">ext</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">YAML_EXTS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_find_in_yaml</span>
+    <span class="k">if</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">EXCEL_EXTS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_find_in_excel</span>
+    <span class="k">if</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">TABLE_EXTS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_find_in_csv</span>
+    <span class="k">if</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">TEXT_EXTS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_find_in_text</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_refuse_large</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">):</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">/</span> <span class="mf">1e6</span>
+    <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">max_mb</span><span class="p">:</span>
+        <span class="n">reason</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"has </span><span class="si">{</span><span class="n">size</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> MB, more than the limit of </span><span class="si">{</span><span class="n">max_mb</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> MB"</span>
+        <span class="k">raise</span> <span class="n">_NotChecked</span><span class="p">(</span><span class="s2">"too large"</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_change</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">place</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span>
+        <span class="s2">"line"</span><span class="p">:</span> <span class="n">line</span><span class="p">,</span>
+        <span class="s2">"place"</span><span class="p">:</span> <span class="n">place</span><span class="p">,</span>
+        <span class="s2">"old"</span><span class="p">:</span> <span class="n">old</span><span class="p">,</span>
+        <span class="s2">"new"</span><span class="p">:</span> <span class="n">new</span><span class="p">,</span>
+        <span class="s2">"count"</span><span class="p">:</span> <span class="n">count</span><span class="p">,</span>
+        <span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_shorten</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">40</span><span class="p">):</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">text</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">length</span> <span class="k">else</span> <span class="n">text</span><span class="p">[:</span> <span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"..."</span>
+
+
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="c1"># YAML</span>
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_in_yaml</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">):</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._load_modules._yaml</span><span class="w"> </span><span class="kn">import</span> <span class="n">_load_yaml</span>
+
+    <span class="n">_refuse_large</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+    <span class="n">old</span><span class="p">,</span> <span class="n">old_error</span> <span class="o">=</span> <span class="n">_try</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+    <span class="n">new</span><span class="p">,</span> <span class="n">new_error</span> <span class="o">=</span> <span class="n">_try</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">_load_yaml</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">old_error</span> <span class="ow">and</span> <span class="n">new_error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">_NotChecked</span><span class="p">(</span>
+            <span class="s2">"load cannot read it"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"load cannot read it, before or now: </span><span class="si">{</span><span class="n">_describe</span><span class="p">(</span><span class="n">old_error</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">old_error</span><span class="p">:</span>
+        <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="s2">"an error"</span><span class="p">,</span> <span class="s2">"read"</span>
+        <span class="n">why</span> <span class="o">=</span> <span class="n">_describe</span><span class="p">(</span><span class="n">old_error</span><span class="p">)</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"load stopped with an error before (</span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">), reads it now"</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">_change</span><span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">new_error</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_is_same</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+
+    <span class="n">changes</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_try</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">_compare_yaml_nodes</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+    <span class="n">changes</span> <span class="o">=</span> <span class="n">changes</span> <span class="ow">or</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">new_error</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">change</span><span class="p">[</span><span class="s2">"new"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"an error"</span> <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">changes</span><span class="p">):</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"load stops with an error now (</span><span class="si">{</span><span class="n">_describe</span><span class="p">(</span><span class="n">new_error</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+        <span class="n">mark</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">new_error</span><span class="o">.</span><span class="n">__cause__</span><span class="p">,</span> <span class="s2">"problem_mark"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">mark</span><span class="o">.</span><span class="n">line</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">mark</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">changes</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">_change</span><span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">,</span> <span class="s2">"an error"</span><span class="p">,</span> <span class="n">message</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">changes</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="s2">"is read differently; the place was not found"</span>
+        <span class="n">changes</span> <span class="o">=</span> <span class="p">[</span><span class="n">_change</span><span class="p">(</span><span class="s2">"yaml value"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">message</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">changes</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_try</span><span class="p">(</span><span class="n">function</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return (result, None) or (None, error)."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">function</span><span class="p">(),</span> <span class="kc">None</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">error</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_describe</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""What a value is, in words."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
+        <span class="n">cause</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">__cause__</span> <span class="ow">or</span> <span class="n">value</span>
+        <span class="k">return</span> <span class="n">_shorten</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">cause</span><span class="p">,</span> <span class="s2">"problem"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="n">cause</span><span class="p">,</span> <span class="mi">80</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"nothing (null)"</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"text </span><span class="si">{</span><span class="n">_shorten</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"number </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_shorten</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_same</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">seen</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Whether two loaded values are equal, also in type; NaN equals NaN."""</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span> <span class="k">if</span> <span class="n">seen</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">seen</span>
+    <span class="k">if</span> <span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">old</span><span class="p">),</span> <span class="nb">id</span><span class="p">(</span><span class="n">new</span><span class="p">))</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">old</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">type</span><span class="p">(</span><span class="n">new</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="nb">id</span><span class="p">(</span><span class="n">old</span><span class="p">),</span> <span class="nb">id</span><span class="p">(</span><span class="n">new</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">old</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">_is_same</span><span class="p">(</span><span class="n">k1</span><span class="p">,</span> <span class="n">k2</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_is_same</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">k1</span><span class="p">,</span> <span class="n">v1</span><span class="p">),</span> <span class="p">(</span><span class="n">k2</span><span class="p">,</span> <span class="n">v2</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">old</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">new</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="nb">id</span><span class="p">(</span><span class="n">old</span><span class="p">),</span> <span class="nb">id</span><span class="p">(</span><span class="n">new</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">old</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">new</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">_is_same</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="p">(</span><span class="nb">set</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="p">{(</span><span class="nb">type</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">old</span><span class="p">}</span> <span class="o">==</span> <span class="p">{(</span><span class="nb">type</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">new</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">old</span> <span class="o">==</span> <span class="n">new</span> <span class="ow">or</span> <span class="p">(</span><span class="n">old</span> <span class="o">!=</span> <span class="n">old</span> <span class="ow">and</span> <span class="n">new</span> <span class="o">!=</span> <span class="n">new</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_compare_yaml_nodes</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Walk both readings of one YAML text side by side and list the differences."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ruamel.yaml</span><span class="w"> </span><span class="kn">import</span> <span class="n">YAML</span>
+
+    <span class="n">old_loader</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">SafeLoader</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="n">old_root</span> <span class="o">=</span> <span class="n">old_loader</span><span class="o">.</span><span class="n">get_single_node</span><span class="p">()</span>
+    <span class="n">new_loader</span> <span class="o">=</span> <span class="n">YAML</span><span class="p">(</span><span class="n">typ</span><span class="o">=</span><span class="s2">"safe"</span><span class="p">,</span> <span class="n">pure</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">new_loader</span><span class="o">.</span><span class="n">allow_duplicate_keys</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">new_root</span> <span class="o">=</span> <span class="n">new_loader</span><span class="o">.</span><span class="n">compose</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="n">changes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">old_node</span><span class="p">,</span> <span class="n">new_node</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">old_loader</span><span class="o">.</span><span class="n">construct_object</span><span class="p">(</span><span class="n">old_node</span><span class="p">,</span> <span class="n">deep</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+            <span class="n">new_loader</span><span class="o">.</span><span class="n">constructor</span><span class="o">.</span><span class="n">construct_object</span><span class="p">(</span><span class="n">new_node</span><span class="p">,</span> <span class="n">deep</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_repeated</span><span class="p">(</span><span class="n">old_map</span><span class="p">,</span> <span class="n">new_map</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""List keys that are the same as one before, in the old or new reading."""</span>
+        <span class="n">old_lines</span><span class="p">,</span> <span class="n">new_lines</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">key_node</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="p">(</span><span class="n">new_key_node</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">old_map</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">new_map</span><span class="o">.</span><span class="n">value</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key_node</span><span class="p">,</span> <span class="n">yaml</span><span class="o">.</span><span class="n">ScalarNode</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">key_node</span><span class="o">.</span><span class="n">start_mark</span><span class="o">.</span><span class="n">line</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">key_node</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="s2">"&lt;&lt;"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">key_node</span><span class="o">.</span><span class="n">style</span><span class="p">:</span>
+                <span class="n">old_key</span> <span class="o">=</span> <span class="n">new_key</span> <span class="o">=</span> <span class="s2">"&lt;&lt;"</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">old_key</span><span class="p">,</span> <span class="n">new_key</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">key_node</span><span class="p">,</span> <span class="n">new_key_node</span><span class="p">)</span>
+            <span class="n">was</span><span class="p">,</span> <span class="n">now</span> <span class="o">=</span> <span class="n">old_lines</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">old_key</span><span class="p">),</span> <span class="n">new_lines</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">new_key</span><span class="p">)</span>
+            <span class="n">old_lines</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">old_key</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+            <span class="n">new_lines</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">new_key</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">was</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">now</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">old</span> <span class="o">=</span> <span class="s2">"the last one"</span> <span class="k">if</span> <span class="n">was</span> <span class="k">else</span> <span class="s2">"both"</span>
+            <span class="n">new</span> <span class="o">=</span> <span class="s2">"an error"</span> <span class="k">if</span> <span class="n">now</span> <span class="k">else</span> <span class="s2">"both"</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"is the same key as on line </span><span class="si">{</span><span class="n">was</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">now</span><span class="si">}</span><span class="s2">; "</span> <span class="o">+</span> <span class="p">(</span>
+                <span class="s2">"the last one was taken"</span> <span class="k">if</span> <span class="n">was</span> <span class="k">else</span> <span class="s2">"both were read"</span>
+            <span class="p">)</span>
+            <span class="n">message</span> <span class="o">+=</span> <span class="s2">", now load stops with an error"</span> <span class="k">if</span> <span class="n">now</span> <span class="k">else</span> <span class="s2">", now both are read"</span>
+            <span class="n">place</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"key </span><span class="si">{</span><span class="n">_join</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">key_node</span><span class="o">.</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">changes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_change</span><span class="p">(</span><span class="s2">"repeated key"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">place</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">))</span>
+
+    <span class="c1"># A stack, not recursion: files may be nested deeper than Python allows.</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">old_root</span><span class="p">,</span> <span class="n">new_root</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="kc">False</span><span class="p">)]</span>
+    <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="n">old_node</span><span class="p">,</span> <span class="n">new_node</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">is_key</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">old_node</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">new_node</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">id</span><span class="p">(</span><span class="n">old_node</span><span class="p">)</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">old_node</span><span class="p">))</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">old_node</span><span class="p">,</span> <span class="n">yaml</span><span class="o">.</span><span class="n">MappingNode</span><span class="p">):</span>
+            <span class="n">add_repeated</span><span class="p">(</span><span class="n">old_node</span><span class="p">,</span> <span class="n">new_node</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">k1</span><span class="p">,</span> <span class="n">v1</span><span class="p">),</span> <span class="p">(</span><span class="n">k2</span><span class="p">,</span> <span class="n">v2</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">old_node</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">new_node</span><span class="o">.</span><span class="n">value</span><span class="p">):</span>
+                <span class="n">key</span> <span class="o">=</span> <span class="n">_join</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">k1</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">k1</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"?"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">k1</span><span class="o">.</span><span class="n">value</span> <span class="o">!=</span> <span class="s2">"&lt;&lt;"</span> <span class="ow">or</span> <span class="n">k1</span><span class="o">.</span><span class="n">style</span><span class="p">:</span>
+                    <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k1</span><span class="p">,</span> <span class="n">k2</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">v1</span><span class="p">,</span> <span class="n">v2</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">old_node</span><span class="p">,</span> <span class="n">yaml</span><span class="o">.</span><span class="n">SequenceNode</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">item1</span><span class="p">,</span> <span class="n">item2</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">old_node</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">new_node</span><span class="o">.</span><span class="n">value</span><span class="p">)):</span>
+                <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">item1</span><span class="p">,</span> <span class="n">item2</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">old_node</span><span class="p">,</span> <span class="n">new_node</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_same</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">):</span>
+                <span class="n">line</span> <span class="o">=</span> <span class="n">old_node</span><span class="o">.</span><span class="n">start_mark</span><span class="o">.</span><span class="n">line</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="n">_describe</span><span class="p">(</span><span class="n">old</span><span class="p">),</span> <span class="n">_describe</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"was </span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2">, is </span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2">"</span>
+                <span class="k">if</span> <span class="n">is_key</span><span class="p">:</span>
+                    <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the key itself </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span>
+                <span class="n">place</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"key </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="kc">None</span>
+                <span class="n">changes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">_change</span><span class="p">(</span><span class="s2">"yaml value"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">place</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+                <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">changes</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">change</span><span class="p">:</span> <span class="n">change</span><span class="p">[</span><span class="s2">"line"</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_join</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">key</span>
+
+
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="c1"># CSV, TSV and Excel</span>
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_in_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">):</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._save_modules._csv</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_plain_index</span>
+
+    <span class="n">is_csv</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".csv"</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"sep"</span><span class="p">:</span> <span class="s2">","</span> <span class="k">if</span> <span class="n">is_csv</span> <span class="k">else</span> <span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"keep_default_na"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
+    <span class="n">titles</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">nrows</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+    <span class="c1"># Cells are compared as they are written. Only a first column without title is</span>
+    <span class="c1"># read as `load` reads it, to see whether it counts the rows.</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="s2">"Unnamed: 0"</span> <span class="k">if</span> <span class="n">is_csv</span> <span class="ow">and</span> <span class="n">titles</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Unnamed: 0"</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">types</span> <span class="o">=</span> <span class="p">{</span><span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="k">for</span> <span class="n">title</span> <span class="ow">in</span> <span class="n">titles</span> <span class="k">if</span> <span class="n">title</span> <span class="o">!=</span> <span class="n">first</span><span class="p">}</span>
+
+    <span class="n">n_names</span> <span class="o">=</span> <span class="n">_count_row_names</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">options</span><span class="p">[</span><span class="s2">"sep"</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">titles</span><span class="p">))</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">counts_rows</span> <span class="o">=</span> <span class="n">first</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="n">n_rows</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">_read_chunks</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">types</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+        <span class="c1"># Without row names pandas counts the rows; names that count them are no words.</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">RangeIndex</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">nlevels</span><span class="p">):</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_level_values</span><span class="p">(</span><span class="n">i</span><span class="p">))</span>
+                <span class="n">columns</span><span class="o">.</span><span class="n">setdefault</span><span class="p">((</span><span class="n">i</span><span class="p">,</span> <span class="s2">"row names"</span><span class="p">),</span> <span class="n">_Column</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">chunk</span><span class="o">.</span><span class="n">columns</span><span class="p">):</span>
+            <span class="n">column</span> <span class="o">=</span> <span class="n">columns</span><span class="o">.</span><span class="n">setdefault</span><span class="p">((</span><span class="n">i</span> <span class="o">+</span> <span class="n">n_names</span><span class="p">,</span> <span class="n">title</span><span class="p">),</span> <span class="n">_Column</span><span class="p">())</span>
+            <span class="n">column</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">chunk</span><span class="p">[</span><span class="n">title</span><span class="p">],</span> <span class="n">n_rows</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">counts_rows</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">):</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">chunk</span><span class="p">[</span><span class="n">first</span><span class="p">]</span>
+            <span class="n">counts_rows</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">api</span><span class="o">.</span><span class="n">types</span><span class="o">.</span><span class="n">is_integer_dtype</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="ow">and</span> <span class="n">is_plain_index</span><span class="p">(</span>
+                <span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">array</span> <span class="o">-</span> <span class="n">n_rows</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="n">n_rows</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_rows</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="p">{(</span><span class="n">i</span><span class="p">,</span> <span class="n">title</span><span class="p">):</span> <span class="n">_Column</span><span class="p">()</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">titles</span><span class="p">)}</span>
+
+    <span class="n">lost</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">is_csv</span><span class="p">:</span>
+        <span class="n">lost</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">columns</span> <span class="k">if</span> <span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Unnamed"</span><span class="p">)}</span>
+        <span class="k">if</span> <span class="n">counts_rows</span><span class="p">:</span>
+            <span class="n">lost</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">lost</span> <span class="k">if</span> <span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">first</span><span class="p">}</span>
+            <span class="n">columns</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">c</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">first</span><span class="p">}</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">_find_lines</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">options</span><span class="p">[</span><span class="s2">"sep"</span><span class="p">],</span> <span class="n">columns</span><span class="p">,</span> <span class="n">lost</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_describe_columns</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">lost</span><span class="p">,</span> <span class="n">lines</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_Column</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What was seen in one column of a table."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">words</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># word -&gt; number of cells</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rows</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># word -&gt; row of the first one, counted from 0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_shortened</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">shortened</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># text of the first such cell</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_empty</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># "numbers", "true and false" or "text", without the words</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">n_before</span><span class="p">):</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+        <span class="n">is_word</span> <span class="o">=</span> <span class="n">cells</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">OLD_MISSING_WORDS</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">is_word</span><span class="o">.</span><span class="n">nonzero</span><span class="p">()[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="n">word</span> <span class="o">=</span> <span class="n">cells</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">words</span><span class="p">[</span><span class="n">word</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">words</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="n">n_before</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">))</span>
+
+        <span class="n">rest</span> <span class="o">=</span> <span class="n">cells</span><span class="p">[</span><span class="o">~</span><span class="n">is_word</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">cells</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">STILL_MISSING</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()]</span>
+        <span class="n">rest</span> <span class="o">=</span> <span class="n">rest</span><span class="p">[</span><span class="n">rest</span><span class="o">.</span><span class="n">notna</span><span class="p">()]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">is_empty</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_empty</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">words</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">rest</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">rest</span><span class="o">.</span><span class="n">isin</span><span class="p">([</span><span class="s2">"True"</span><span class="p">,</span> <span class="s2">"False"</span><span class="p">,</span> <span class="s2">"TRUE"</span><span class="p">,</span> <span class="s2">"FALSE"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">,</span> <span class="s2">"false"</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"true and false"</span>
+        <span class="k">elif</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">rest</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"coerce"</span><span class="p">)</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"numbers"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="s2">"text"</span>
+            <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">rest</span><span class="p">:</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_is_shortened</span><span class="p">(</span><span class="n">cell</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">shortened</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shortened</span> <span class="ow">or</span> <span class="n">cell</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">n_shortened</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="o">=</span> <span class="n">kind</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">kind</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"text"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_describe_columns</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">lost</span><span class="p">,</span> <span class="n">lines</span><span class="p">):</span>
+    <span class="n">changes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">title</span><span class="p">),</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">place</span> <span class="o">=</span> <span class="s2">"row names"</span> <span class="k">if</span> <span class="n">title</span> <span class="o">==</span> <span class="s2">"row names"</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"column </span><span class="si">{</span><span class="n">title</span><span class="si">!r}</span><span class="s2">"</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span> <span class="ow">in</span> <span class="n">lost</span><span class="p">:</span>
+            <span class="n">empty</span> <span class="o">=</span> <span class="s2">", it is empty"</span> <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">is_empty</span> <span class="k">else</span> <span class="s2">""</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"was left out, is read (column </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> of the file</span><span class="si">{</span><span class="n">empty</span><span class="si">}</span><span class="s2">)"</span>
+            <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="s2">"left out"</span><span class="p">,</span> <span class="s2">"read"</span>
+            <span class="n">changes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_change</span><span class="p">(</span><span class="s2">"lost column"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">place</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">word</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">column</span><span class="o">.</span><span class="n">words</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="s2">"missing value"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"text </span><span class="si">{</span><span class="n">word</span><span class="si">!r}</span><span class="s2">"</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"was a </span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2">, is </span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="s1">'cell'</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+                <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"numbers"</span><span class="p">,</span> <span class="s2">"true and false"</span><span class="p">):</span>
+                    <span class="n">message</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"; it is no longer a column of </span><span class="si">{</span><span class="n">column</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span>
+                <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">i</span><span class="p">,</span> <span class="n">word</span><span class="p">))</span>
+                <span class="n">changes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">_change</span><span class="p">(</span><span class="s2">"missing value"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">place</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">n_shortened</span><span class="p">:</span>
+            <span class="n">count</span> <span class="o">=</span> <span class="n">column</span><span class="o">.</span><span class="n">n_shortened</span>
+            <span class="n">old</span> <span class="o">=</span> <span class="n">new</span> <span class="o">=</span> <span class="n">_shorten</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">shortened</span><span class="p">)</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">old</span><span class="si">!r}</span><span class="s2"> holds only a few values of an array; the others are not in "</span>
+                <span class="sa">f</span><span class="s2">"the file (</span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="s1">'cell'</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+            <span class="p">)</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">i</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+            <span class="n">changes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">_change</span><span class="p">(</span><span class="s2">"shortened array"</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">place</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">changes</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">noun</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s2">s"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_chunks</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+    <span class="c1"># `with` closes the file also after an error; Python would warn with its name.</span>
+    <span class="k">with</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="n">ROWS_PER_CHUNK</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span> <span class="k">as</span> <span class="n">chunks</span><span class="p">:</span>
+        <span class="k">yield from</span> <span class="n">chunks</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count_row_names</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">n_titles</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""How many cells the first row has more than the title line.</span>
+
+<span class="sd">    pandas takes these first cells of every row as its names.</span>
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8-sig"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">records</span> <span class="o">=</span> <span class="p">(</span><span class="n">record</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="n">sep</span><span class="p">)</span> <span class="k">if</span> <span class="n">record</span><span class="p">)</span>
+            <span class="nb">next</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="p">[]))</span> <span class="o">-</span> <span class="n">n_titles</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">csv</span><span class="o">.</span><span class="n">Error</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_lines</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">lost</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Map (column, word) to the line of the first such cell; None is an array."""</span>
+    <span class="n">wanted</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">word</span><span class="p">)</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">title</span><span class="p">),</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">lost</span>
+        <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">column</span><span class="o">.</span><span class="n">words</span>
+    <span class="p">}</span>
+    <span class="n">wanted</span> <span class="o">|=</span> <span class="p">{(</span><span class="n">i</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">for</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">n_shortened</span><span class="p">}</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8-sig"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">reader</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="n">sep</span><span class="p">)</span>
+        <span class="n">is_title</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">reader</span> <span class="k">if</span> <span class="n">wanted</span> <span class="k">else</span> <span class="p">():</span>
+                <span class="n">line</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="n">start</span><span class="p">,</span> <span class="n">reader</span><span class="o">.</span><span class="n">line_num</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">record</span> <span class="ow">or</span> <span class="n">is_title</span><span class="p">:</span>
+                    <span class="n">is_title</span> <span class="o">=</span> <span class="n">is_title</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">record</span>
+                    <span class="k">continue</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">word</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">wanted</span><span class="p">):</span>
+                    <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">record</span><span class="p">):</span>
+                        <span class="k">continue</span>
+                    <span class="k">if</span> <span class="n">record</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="n">word</span> <span class="k">if</span> <span class="n">word</span> <span class="k">else</span> <span class="n">_is_shortened</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="n">i</span><span class="p">]):</span>
+                        <span class="n">lines</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">word</span><span class="p">]</span> <span class="o">=</span> <span class="n">line</span>
+                        <span class="n">wanted</span><span class="o">.</span><span class="n">discard</span><span class="p">((</span><span class="n">i</span><span class="p">,</span> <span class="n">word</span><span class="p">))</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">wanted</span><span class="p">:</span>
+                    <span class="k">break</span>
+        <span class="k">except</span> <span class="n">csv</span><span class="o">.</span><span class="n">Error</span><span class="p">:</span>
+            <span class="k">pass</span>  <span class="c1"># such as a very long cell: the change is listed without its line</span>
+    <span class="k">return</span> <span class="n">lines</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_in_excel</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">):</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+    <span class="n">_refuse_large</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">)</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span> <span class="o">==</span> <span class="n">OLD_EXCEL_START</span><span class="p">:</span>
+            <span class="c1"># xlrd prints its warnings to stdout, which may be JSON.</span>
+            <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"engine"</span><span class="p">:</span> <span class="s2">"xlrd"</span><span class="p">,</span> <span class="s2">"engine_kwargs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"logfile"</span><span class="p">:</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">()}}</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_excel</span><span class="p">(</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">,</span> <span class="n">na_values</span><span class="o">=</span><span class="n">STILL_MISSING</span><span class="p">,</span> <span class="n">keep_default_na</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span>
+    <span class="p">)</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">columns</span><span class="p">):</span>
+        <span class="n">columns</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">title</span><span class="p">)]</span> <span class="o">=</span> <span class="n">_Column</span><span class="p">()</span>
+        <span class="n">columns</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">title</span><span class="p">)]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>  <span class="c1"># pandas leaves out empty rows of a single column</span>
+        <span class="k">for</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">lines</span> <span class="o">|=</span> <span class="p">{(</span><span class="n">i</span><span class="p">,</span> <span class="n">word</span><span class="p">):</span> <span class="n">row</span> <span class="o">+</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">word</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">column</span><span class="o">.</span><span class="n">rows</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">return</span> <span class="n">_describe_columns</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="nb">set</span><span class="p">(),</span> <span class="n">lines</span><span class="p">)</span>
+
+
+<span class="n">_ARRAY_IN_LIST</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:array|tensor)\((\[.*?\])[,)]"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
+<span class="n">_LONG_SERIES</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"\n\s*\.\.\.?\s.*\n(?:Name: .*, )?Length: \d+, dtype: "</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span>
+<span class="p">)</span>
+<span class="n">_ARRAY_ITEM</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"""'[^'\n]*'|"[^"\n]*"|[^\s\[\]]+"""</span><span class="p">)</span>
+<span class="n">_ARRAY_VALUE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""['"].*|True|False|None|nan|NaT|[-+]?inf"""</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""|[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?([-+](\d+\.?\d*|nan|inf)(e[-+]?\d+)?j)?"""</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_shortened</span><span class="p">(</span><span class="n">cell</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Whether a cell is the text of a long array, written with "..." in it.</span>
+
+<span class="sd">    numpy, torch and pandas write the first and the last values; numpy and torch</span>
+<span class="sd">    three of each. Other text with "..." in it is not meant.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="s2">".."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cell</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">_LONG_SERIES</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">cell</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="s2">"array(["</span> <span class="ow">in</span> <span class="n">cell</span> <span class="ow">or</span> <span class="s2">"tensor(["</span> <span class="ow">in</span> <span class="n">cell</span><span class="p">:</span>
+        <span class="n">arrays</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">","</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">_ARRAY_IN_LIST</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">cell</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">_is_shortened_array</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arrays</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_is_shortened_array</span><span class="p">(</span><span class="n">cell</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_shortened_array</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"["</span><span class="p">)</span> <span class="ow">and</span> <span class="n">text</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"]"</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="n">_ARRAY_ITEM</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"..."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">items</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"..."</span><span class="p">)</span>
+    <span class="n">last</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">items</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"..."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">first</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">last</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="n">item</span> <span class="o">==</span> <span class="s2">"..."</span> <span class="ow">or</span> <span class="n">_ARRAY_VALUE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">)</span>
+
+
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="c1"># Text</span>
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_find_in_text</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">):</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._load_modules._txt</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_encoding</span>
+
+    <span class="k">if</span> <span class="n">_is_utf8</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">_refuse_large</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">)</span>
+    <span class="n">encoding</span> <span class="o">=</span> <span class="n">_check_encoding</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">encoding</span> <span class="o">==</span> <span class="s2">"latin1"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+    <span class="n">is_foreign</span> <span class="o">=</span> <span class="p">[</span><span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">isascii</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">]</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">is_foreign</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">old</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Latin-1 </span><span class="si">{</span><span class="n">_shorten</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">first</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'latin1'</span><span class="p">))</span><span class="si">!r}</span><span class="s2">"</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">ENCODING_NAMES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">encoding</span><span class="p">,</span> <span class="n">encoding</span><span class="p">)</span>
+    <span class="n">new</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">_shorten</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">first</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">encoding</span><span class="p">))</span><span class="si">!r}</span><span class="s2">"</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">is_foreign</span><span class="p">)</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"was read as </span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2">, is read as </span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="s1">'line'</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">_change</span><span class="p">(</span><span class="s2">"encoding"</span><span class="p">,</span> <span class="n">first</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">count</span><span class="p">)]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_utf8</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="n">decoder</span> <span class="o">=</span> <span class="n">codecs</span><span class="o">.</span><span class="n">getincrementaldecoder</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)()</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">while</span> <span class="n">block</span> <span class="o">:=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">):</span>
+                <span class="n">decoder</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
+            <span class="n">decoder</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="sa">b</span><span class="s2">""</span><span class="p">,</span> <span class="n">final</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">UnicodeDecodeError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+
+<span class="c1"># EOF</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024-2026, Yusuke Watanabe.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

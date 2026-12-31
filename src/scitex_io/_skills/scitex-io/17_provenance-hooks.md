@@ -71,11 +71,15 @@ sio.register_post_load_hook(on_load)  # 2-arg hooks still work
 A run-level observer only knows "this output came from a run that read
 these files". When you know an output used only some of them, say so:
 
+Run this example in a directory with CSV files named `used.csv` and
+`unused.csv`. Both files need a header row.
+
 ```python
+import scitex_io as sio
+
 df_used = sio.load("used.csv")
-df_other = sio.load("unused.csv")          # read, but not used below
-sio.save(summary(df_used), "result.json",
-         derived_from=[df_used])           # or ["used.csv"]
+sio.load("unused.csv")                    # read, but not used below
+sio.save({"rows": len(df_used)}, "result.json", derived_from=[df_used])
 ```
 
 scitex-clew stores this per output, and `clew.slice(target, level=2)`
@@ -106,6 +110,8 @@ or the sidecar scan fails, scitex-io:
 3. in strict mode, **raises** `scitex_io.ProvenanceError` instead.
 
 ```python
+import scitex_io as sio
+
 report = sio.observer_failures()
 # {"total": 0, "by_kind": {}, "events": [], "unscoped_saves": 0,
 #  "unscoped_loads": 0, "scope": None, "strict": False}
@@ -119,9 +125,16 @@ zeroes the tally.
 
 ## Scopes (session / run windows)
 
+Run this example in an empty working directory.
+
 ```python
+from pathlib import Path
+
+import pandas as pd
+import scitex_io as sio
+
 with sio.provenance_scope("2026Y-11M-16D-run") as scope:
-    sio.save(df, "/abs/out.csv")
+    sio.save(pd.DataFrame({"value": [1, 2, 3]}), Path("out.csv").absolute())
 scope.failures()        # same shape, only this scope's failures
 ```
 

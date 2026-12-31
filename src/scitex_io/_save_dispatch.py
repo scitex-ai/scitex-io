@@ -83,6 +83,11 @@ def _resolve_save_handler(spath):
     if ext in _IMAGE_EXTS:
         return handle_image_with_csv
     handler = get_saver(ext)
+    if handler is None and ext == ".xls":
+        raise ValueError(
+            "The old Excel format .xls can be loaded, but not saved. "
+            "Save the table as .xlsx."
+        )
     if handler is None:
         raise ValueError(
             f"No save handler registered for '{ext}'.\n"
