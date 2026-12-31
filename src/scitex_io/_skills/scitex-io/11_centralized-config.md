@@ -10,13 +10,13 @@ tags: [scitex-io-centralized-config, scitex-io, scitex-package]
 
 ## load_configs()
 
-```python
-def load_configs(
+```text
+load_configs(
     IS_DEBUG=None,
     show=False,
     verbose=False,
     config_dir=None,   # defaults to "./config"
-) -> DotDict:
+) -> DotDict
 ```
 
 ### Directory layout
@@ -39,12 +39,16 @@ project/
 ### DEBUG_ prefix override
 
 ```python
+from scitex_io import load_configs
+
 # MODEL.yaml: { HIDDEN_DIM: 256, DEBUG_HIDDEN_DIM: 32 }
 CONFIG = load_configs(IS_DEBUG=True)
 CONFIG.MODEL.HIDDEN_DIM  # → 32 (DEBUG_ prefix stripped, value promoted)
 ```
 
-If `IS_DEBUG=None`: reads from `IS_DEBUG.yaml` or `CI` env var.
+Run this from a directory containing `config/MODEL.yaml` with the keys shown.
+With `IS_DEBUG=None`, the loader uses `CI=True` or the flag in
+`IS_DEBUG.yaml`. Passing `True` or `False` forces the mode.
 
 ## Flags are true or false
 
@@ -55,6 +59,8 @@ is meant, use quotes: `COUNTRY: "NO"`.
 ## DotDict
 
 ```python
+from scitex_io import DotDict
+
 cfg = DotDict({"database": {"host": "localhost", "port": 5432}})
 cfg.database.host          # "localhost" — attribute access
 cfg["database"]["port"]    # 5432 — item access

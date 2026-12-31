@@ -17,19 +17,15 @@ tags: [scitex-io-save-and-load, scitex-io, scitex-package]
 ## Import
 
 ```python
-# Standalone install (pip install scitex-io):
 import scitex_io as sio
-
-# Umbrella install (pip install scitex):
-import scitex.io as sio
 ```
 
-Both forms resolve to the same module. Examples below use `sio` which
-works for either. See `SKILL.md` for the dual-install rationale.
+With the SciTeX umbrella installed, `import scitex.io as sio` also works.
+Run each example as a script in an empty working directory.
 
 ## save()
 
-```python
+```text
 def save(
     obj,
     specified_path,
@@ -63,13 +59,15 @@ When `specified_path` is relative, the output directory is auto-determined:
 | Absolute path | Used as-is | `/data/output/results.csv` |
 
 ```python
-# In script ~/proj/scripts/analysis.py:
-sio.save(df, "results.csv")
-# → ~/proj/scripts/analysis_out/results.csv
+from pathlib import Path
+import scitex_io as sio
 
-# Absolute path bypasses routing:
-sio.save(df, "/data/shared/results.csv")
-# → /data/shared/results.csv
+path = sio.save({"status": "ok"}, "results.json")
+assert path.parent.name == Path(__file__).stem + "_out"
+
+# An absolute path bypasses routing.
+destination = Path("shared/results.json").absolute()
+assert sio.save({"status": "ok"}, destination) == destination
 ```
 
 ### use_caller_path
@@ -79,10 +77,13 @@ By default (`True`), `save()` walks up the call stack, skips every frame inside 
 Your own wrapper is not skipped, with either value:
 
 ```python
-# File: ~/proj/mylib/helpers.py
-def save_results(df, path):
-    sio.save(df, "results.csv")  # → ~/proj/mylib/helpers_out/results.csv
-    sio.save(df, path)           # let the calling script pass an absolute path
+from pathlib import Path
+import scitex_io as sio
+
+def save_results(records, path):
+    return sio.save(records, Path(path).absolute())
+
+assert save_results([1, 2, 3], "results.json") == Path("results.json").absolute()
 ```
 
 ### symlink_from_cwd
@@ -90,12 +91,12 @@ def save_results(df, path):
 After saving to the auto-routed path, creates a **symlink from your current working directory** back to the saved file. Useful when you want quick access from cwd.
 
 ```python
-# cwd: ~/proj/
-# Script: ~/proj/scripts/analysis.py
+from pathlib import Path
+import scitex_io as sio
 
-sio.save(df, "results.csv", symlink_from_cwd=True)
-# Saves to:    ~/proj/scripts/analysis_out/results.csv
-# Symlinks:    ~/proj/results.csv → ~/proj/scripts/analysis_out/results.csv
+path = sio.save({"status": "ok"}, "results.json", symlink_from_cwd=True)
+link = Path("results.json")
+assert link.is_symlink() and link.resolve() == path.resolve()
 ```
 
 ### symlink_to
@@ -103,26 +104,32 @@ sio.save(df, "results.csv", symlink_from_cwd=True)
 Creates a symlink at a **specific path** pointing to the saved file.
 
 ```python
-sio.save(fig, "fig1.png", symlink_to="/data/latest/fig1.png")
-# Saves to:    ~/proj/scripts/analysis_out/fig1.png
-# Symlinks:    /data/latest/fig1.png → ~/proj/scripts/analysis_out/fig1.png
+from pathlib import Path
+import scitex_io as sio
 
-# Combine both:
-sio.save(df, "results.csv", symlink_from_cwd=True, symlink_to="/shared/results.csv")
-# Saves to:    ~/proj/scripts/analysis_out/results.csv
-# Symlinks:    ~/proj/results.csv → (saved file)
-#              /shared/results.csv → (saved file)
+latest = Path("latest.json")
+path = sio.save(
+    {"status": "ok"}, "results.json", symlink_from_cwd=True, symlink_to=latest
+)
+assert latest.resolve() == Path("results.json").resolve() == path.resolve()
 ```
 
 ### no_csv
 
 Image saves (`.png`, `.jpg`, `.gif`, `.tiff`, `.tif`, `.svg`, `.pdf`) export a companion `.csv` when the figure or one of its axes has an `export_as_csv()` method. Disable with `no_csv=True`. A plain matplotlib figure has none, so only the image is written.
 
-A figrecipe / `scitex.plt` figure writes its recipe and data instead; disable with `save_recipe=False`.
+The following example requires figrecipe. A figrecipe / `scitex.plt` figure writes its recipe and data instead; disable with `save_recipe=False`.
 
 ```python
-sio.save(fig, "plot.png")                    # → plot.png + plot.yaml + plot_data/
-sio.save(fig, "plot.png", save_recipe=False) # → plot.png only
+import figrecipe as fr
+import scitex_io as sio
+
+fig, ax = fr.subplots()
+ax.plot([1, 2], [3, 4])
+with_recipe = sio.save(fig, "plot.png")
+image_only = sio.save(fig, "image_only.png", save_recipe=False)
+assert with_recipe.with_suffix(".yaml").is_file()
+assert image_only.is_file() and not image_only.with_suffix(".yaml").exists()
 ```
 
 ### dry_run
@@ -130,8 +137,11 @@ sio.save(fig, "plot.png", save_recipe=False) # → plot.png only
 Simulates the save without writing any files. Prints the resolved path.
 
 ```python
-sio.save(df, "results.csv", dry_run=True)
-# Prints: (dry run) Saved to: ./scripts/analysis_out/results.csv
+from pathlib import Path
+import scitex_io as sio
+
+assert sio.save({"status": "ok"}, "results.json", dry_run=True) is None
+assert not Path(Path(__file__).stem + "_out", "results.json").exists()
 ```
 
 ### f-string paths
@@ -139,14 +149,16 @@ sio.save(df, "results.csv", dry_run=True)
 Paths starting with `f"` or `f'` are evaluated with the caller's variables:
 
 ```python
+import scitex_io as sio
+
 epoch = 10
-sio.save(model, 'f"model_epoch_{epoch}.pt"')
-# → analysis_out/model_epoch_10.pt
+path = sio.save({"epoch": epoch}, 'f"checkpoint_{epoch}.json"')
+assert path.name == "checkpoint_10.json"
 ```
 
 ## load()
 
-```python
+```text
 def load(
     lpath,
     ext=None,
@@ -163,28 +175,51 @@ def load(
 - Symlinks resolved automatically
 
 ```python
-df = sio.load("data.csv")              # single file
-dfs = sio.load("results/*.csv")        # glob → list
-arr = sio.load("data.h5", key="/grp")  # HDF5 with key
+import pandas as pd
+import scitex_io as sio
+
+first = sio.save(pd.DataFrame({"value": [1]}), "results/run_1.csv")
+sio.save(pd.DataFrame({"value": [2]}), "results/run_2.csv")
+assert sio.load(first)["value"].tolist() == [1]
+assert [frame["value"].iloc[0] for frame in sio.load(first.parent / "*.csv")] == [1, 2]
+```
+
+To select one HDF5 dataset, pass `key="/group/dataset"` to `load()`.
+This example requires h5py.
+
+```python
+import h5py
+import scitex_io as sio
+
+with h5py.File("data.h5", "w") as store:
+    store["group/dataset"] = [1, 2, 3]
+
+assert sio.load("data.h5", key="/group/dataset").tolist() == [1, 2, 3]
 ```
 
 ## Two-tier registry
 
 ```python
-from scitex_io import register_saver, register_loader
+from pathlib import Path
+import scitex_io as sio
 
 # Decorator form
-@register_saver(".custom")
+@sio.register_saver(".custom")
 def save_custom(obj, path, **kwargs):
-    ...
+    Path(path).write_text(obj, encoding="utf-8")
 
-@register_loader(".custom")
+@sio.register_loader(".custom")
 def load_custom(path, **kwargs):
-    ...
+    return Path(path).read_text(encoding="utf-8")
+
+path = sio.save("hello", "message.custom")
+assert sio.load(path) == "hello"
 
 # Direct form
-register_saver(".custom", my_fn)
-register_loader(".custom", my_fn)
+sio.register_saver(".alternate", save_custom)
+sio.register_loader(".alternate", load_custom)
+path = sio.save("hello", "message.alternate")
+assert sio.load(path) == "hello"
 ```
 
 - **Built-in** handlers: registered at import (lower priority)
