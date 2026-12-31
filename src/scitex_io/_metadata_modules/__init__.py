@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata_modules/__init__.py
+# File: ~/proj/scitex-code/src/scitex/io/_metadata_modules/__init__.py
 
 """
 Image and PDF metadata embedding and extraction for research reproducibility.

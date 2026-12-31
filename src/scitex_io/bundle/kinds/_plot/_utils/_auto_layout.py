@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_fig/_utils/_auto_layout.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_fig/_utils/_auto_layout.py
 
 """Auto layout utilities for FTS elements."""
 

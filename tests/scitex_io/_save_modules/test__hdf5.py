@@ -148,12 +148,12 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_hdf5.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_hdf5.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-07-14 05:28:34 (ywatanabe)"
-# # File: /ssh:sp:/home/ywatanabe/proj/scitex_repo/src/scitex/io/_save_modules/_hdf5.py
+# # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_hdf5.py
 # # ----------------------------------------
 # import os
 #
@@ -414,7 +414,7 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_hdf5.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_hdf5.py
 # --------------------------------------------------------------------------------
 
 

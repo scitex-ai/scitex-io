@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-21
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fts/_kinds/_table/__init__.py
+# File: ~/proj/scitex-code/src/scitex/fts/_kinds/_table/__init__.py
 
 """Table kind - Tabular data with LaTeX export.
 

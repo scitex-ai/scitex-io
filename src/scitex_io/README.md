@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2025-10-09 04:18:23
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex_repo/src/scitex/io/README.md
+!-- File: ~/proj/scitex_repo/src/scitex/io/README.md
 !-- --- -->
 
 # SciTeX I/O Module

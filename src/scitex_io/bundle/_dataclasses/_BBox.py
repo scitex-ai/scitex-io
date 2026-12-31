@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_dataclasses/BBox.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_dataclasses/BBox.py
 
 """BBox - Bounding box in normalized coordinates (0-1)."""
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-08-11 05:54:51 (ywatanabe)"
-# File: /home/ywatanabe/proj/SciTeX-Code/src/scitex/io/_load.py
+# File: ~/proj/SciTeX-Code/src/scitex/io/_load.py
 # ----------------------------------------
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 ========================================
 SciTeX v2.27.3 | 2026Y-05M-07D-12h00m26s_2xVm (PID: 326473)
 
-/home/ywatanabe/proj/scitex-io/examples/05_metadata_embedding.py
+~/proj/scitex-io/examples/05_metadata_embedding.py
 
 Arguments:
 ========================================
@@ -12,4 +12,4 @@ EXPERIMENT : exp_042
 MODEL      : resnet50
 ACCURACY   : 0.94
 
-Metadata also saved to /home/ywatanabe/proj/scitex-io/examples/05_metadata_embedding_out/figure_metadata.json
+Metadata also saved to ~/proj/scitex-io/examples/05_metadata_embedding_out/figure_metadata.json

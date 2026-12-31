@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_fig/_utils/_const_sizes.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_fig/_utils/_const_sizes.py
 
 """Journal and publication figure size constants (mm)."""
 

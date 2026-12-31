@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-11 15:44:42 (ywatanabe)"
-# File: /ssh:sp:/home/ywatanabe/proj/scitex_repo/src/scitex/io/_load_modules/_zarr.py
+# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_load_modules/_zarr.py
 # ----------------------------------------
 import os
 

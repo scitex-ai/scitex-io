@@ -227,6 +227,9 @@ Issues = "https://github.com/scitex-ai/scitex-io/issues"
 [tool.hatch.build.targets.wheel]
 packages = ["src/scitex_io"]
 
+[tool.hatch.build.targets.sdist]
+exclude = ["/examples/*_out", "/examples/*_out/**"]
+
 [tool.scitex-linter]
 library_dirs = ["src", "tests", "examples"]
 

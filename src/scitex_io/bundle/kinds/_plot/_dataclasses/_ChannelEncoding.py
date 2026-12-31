@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_dataclasses/ChannelEncoding.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_dataclasses/ChannelEncoding.py
 
 """ChannelEncoding - Single channel encoding."""
 

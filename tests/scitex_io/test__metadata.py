@@ -18,11 +18,11 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_metadata.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
-# # File: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata.py
+# # File: ~/proj/scitex-code/src/scitex/io/_metadata.py
 #
 # """
 # Image and PDF metadata embedding and extraction for research reproducibility.
@@ -69,5 +69,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_metadata.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_metadata.py
 # --------------------------------------------------------------------------------

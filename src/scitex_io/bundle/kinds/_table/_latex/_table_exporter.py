@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_tables/_latex/_table_exporter.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_tables/_latex/_table_exporter.py
 
 """Export FTS tables to LaTeX using booktabs."""
 

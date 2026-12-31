@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-10-01 21:30:00 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex_repo/src/scitex/io/_save_modules/_tex.py
+# File: ~/proj/scitex_repo/src/scitex/io/_save_modules/_tex.py
 # ----------------------------------------
 import os
 

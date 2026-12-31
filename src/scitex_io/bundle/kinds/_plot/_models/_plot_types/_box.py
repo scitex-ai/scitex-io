@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: 2025-12-20
-# File: /home/ywatanabe/proj/scitex-code/src/scitex/fsb/_fig/_models/_plot_types/_box.py
+# File: ~/proj/scitex-code/src/scitex/fsb/_fig/_models/_plot_types/_box.py
 
 """Box plot configurations."""
 

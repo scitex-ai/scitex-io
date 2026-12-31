@@ -874,14 +874,14 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_glob.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_glob.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Time-stamp: "2024-11-25 00:31:08 (ywatanabe)"
 # # File: ./scitex_repo/src/scitex/io/_glob.py
 #
-# THIS_FILE = "/home/ywatanabe/proj/scitex_repo/src/scitex/io/_glob.py"
+# THIS_FILE = "~/proj/scitex_repo/src/scitex/io/_glob.py"
 #
 # import re as _re
 # from glob import glob as _glob
@@ -987,5 +987,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_glob.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_glob.py
 # --------------------------------------------------------------------------------

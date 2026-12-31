@@ -18,12 +18,12 @@ if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])
 
 # --------------------------------------------------------------------------------
-# Start of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_tex.py
+# Start of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_tex.py
 # --------------------------------------------------------------------------------
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-10-01 21:30:00 (ywatanabe)"
-# # File: /home/ywatanabe/proj/scitex_repo/src/scitex/io/_save_modules/_tex.py
+# # File: ~/proj/scitex_repo/src/scitex/io/_save_modules/_tex.py
 # # ----------------------------------------
 # import os
 #
@@ -300,5 +300,5 @@ if __name__ == "__main__":
 # # EOF
 
 # --------------------------------------------------------------------------------
-# End of Source Code from: /home/ywatanabe/proj/scitex-code/src/scitex/io/_save_modules/_tex.py
+# End of Source Code from: ~/proj/scitex-code/src/scitex/io/_save_modules/_tex.py
 # --------------------------------------------------------------------------------
