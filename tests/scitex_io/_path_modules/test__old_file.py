@@ -162,12 +162,12 @@ import scitex_io as sio
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
 resource.setrlimit(resource.RLIMIT_FSIZE, (100_000, 100_000))
-sio.save(pd.DataFrame({"a": [2]}), sys.argv[1], mode=sys.argv[2], verbose=False)
+sio.save(pd.DataFrame({"a": [2] * 150_000}), sys.argv[1], mode=sys.argv[2], verbose=False)
 """
 
 
 @pytest.mark.parametrize("mode", ["w", "a"])
-def test_no_room_for_a_copy_leaves_the_whole_earlier_table(tmp_path, mode):
+def test_no_room_for_the_new_table_leaves_the_whole_earlier_one(tmp_path, mode):
     # Arrange
     path = tmp_path / "log.csv"
     path.write_text("a\n" + "1\n" * 150_000)

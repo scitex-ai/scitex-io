@@ -7,6 +7,40 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.5] — 2027-01-01
+
+Please update if several threads or programs save the same file, or if you add to `.zarr` stores.
+
+What could be lost before (0.16.4 and earlier):
+
+- **Groups in a `.zarr` ZIP file**, without an error, when several added groups (`key=`) at once.
+- **A whole file:** several saving the same file at once could leave a mix of two saves, and a reader
+  could find half a file or none.
+- **Whole new arrays:** a failed save into a `.zarr` store (without `key=`) could leave some of the
+  new arrays, one of them half written.
+
+What is safe now:
+
+- `.json`, `.yaml`, `.csv`, `.npy`, `.npz`, `.pkl`, `.txt`, `.xlsx`, `.bib` and other files with one
+  part are written beside and replaced in one step: everyone sees the earlier or the new file.
+- Savers of the same `.zarr` store wait for each other. All groups are kept.
+- A `.zarr` save adds nothing before all its arrays are written. A name that exists is refused before
+  anything is written. A `.zarr` ZIP file is written whole or not at all.
+
+What changes for you:
+
+- **Saving a `.zarr` can wait:** while another program has locked the folder of the store, the save
+  waits until the lock ends. After 10 seconds the log says which folder it waits for.
+- The new file keeps the permissions of the earlier one.
+- A `.csv` with a second name (hard link) no longer changes under the other name.
+
+What still can happen:
+
+- Pictures, bundles, `.mp4`, adding to a `.csv` or `.bib` file, and savers you registered yourself:
+  not yet replaced in one step.
+- A `.zarr` save stopped while its arrays are moved in: some of them are there, each of them whole.
+- A folder that cannot be locked, as on some network drives: `.zarr` savers are not kept apart.
+
 ## [0.16.4] — 2027-01-01
 
 Please update: 0.1.0 to 0.16.3 can lose earlier data. 0.16.3 mended a part only; every fault below
