@@ -7,6 +7,47 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.4] — 2027-01-01
+
+More functions that destroyed earlier files. 0.16.3 mended `save()` only; every fault below is in
+0.16.3, too.
+
+### Fixed
+
+- `bundle.copy(..., overwrite=True)` deleted the earlier bundle first. It was lost if the copy
+  failed, and always if a bundle was copied onto itself. **Affected: 0.2.21 to 0.16.3.**
+- Saving a figure bundle as `name.figure.zip` deleted a folder `name.figure` beside it, without
+  a message. **Affected: 0.2.21 to 0.16.3.**
+- Saving a figure again with its own panel as the source lost the panel.
+  **Affected: 0.16.3 and earlier, first version not checked.**
+- `bundle.unpack` ignored the name of the target folder. Files of an archive without a top
+  folder landed in the folder above, over files of the same name there. It also wrote through
+  links in the target folder into files outside.
+  **Affected: 0.16.3 and earlier, first version not checked.**
+- `cache` gives the earlier values back if the new ones cannot be stored.
+  **Affected: 0.1.0 to 0.16.3.**
+- `embed_metadata` gives the earlier picture back if it fails, for example on a full disk.
+  **Affected: 0.16.3 and earlier, first version not checked.**
+- `migrate_h5_to_zarr(..., overwrite=True)` gives the earlier store back if it fails. A conversion
+  that fails leaves no half store. **Affected: 0.16.3 and earlier, first version not checked.**
+- Saving to `.zarr` with `key=` gives the earlier group back if it fails, and a key with `..` is
+  refused. **Affected: 0.16.3 and earlier, first version not checked.**
+- Saving with `key=` to an existing Zarr store in a ZIP file (`store_type="zip"`) keeps the other
+  groups; up to now they were thrown away.
+  **Affected: 0.16.3 and earlier, first version not checked.**
+- A group added to a `.zarr` store with consolidated metadata can be read at once.
+- Saving to a `.zarr` store that cannot be opened is an error; up to now the store was emptied.
+  **Affected: 0.16.3 and earlier, first version not checked.**
+- Replaced bundle archives keep their permissions; a private one became readable for others.
+
+### Known faults
+
+- `bundle.unpack` into a folder that exists replaces its files one by one. If it is broken off in
+  between, some files are new and some are the earlier ones; none is cut short.
+- If saving to `.zarr` without `key=` fails, a half-written new array can stay in the store. The
+  arrays that were there before are kept. Look at the store after an error before you use it.
+- Groups can be added to a store of Zarr format 2 with `compressor=None` only.
+
 ## [0.16.3] — 2026-12-31
 
 The versions 0.16.2 and 0.16.3 are one release; 0.16.2 was not published.
@@ -17,9 +58,11 @@ The versions 0.16.2 and 0.16.3 are one release; 0.16.2 was not published.
   that an error (a value that JSON cannot hold, a missing Excel engine) left no file or half a
   file. While a file is being written, the disk holds the earlier one, too. Rows added to a CSV
   with `mode="a"` are written as before, without a copy.
+  **Affected: 0.1.0 to 0.16.1.** Up to 0.2.19 a failed save raised no error; it logged a message
+  and returned `False`.
 - `save(obj, "name.json")` in a script no longer deletes a file or link `name.json` of your own in
   the working folder. With `symlink_from_cwd=True`, a real file there stays, and a warning says that
-  no link was made; up to now the link replaced it.
+  no link was made; up to now the link replaced it. **Affected: 0.2.12 to 0.16.1.**
 - `.xls` is no longer listed as a format to save in. Saving it always failed (`No engine for
   filetype`); the message now says to use `.xlsx`. Loading `.xls` is unchanged.
 - `ZipBundle` saves a bundle also when the system's temporary folder is on another disk. Up to now

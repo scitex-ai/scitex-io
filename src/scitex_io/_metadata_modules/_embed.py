@@ -37,9 +37,17 @@ def embed_metadata(image_path: str, metadata: Dict[str, Any]) -> None:
     # Serialize metadata to JSON
     metadata_json = serialize_metadata(metadata)
 
+    from .._path_modules._old_file import old_file_kept
+
+    # The picture is written in place: a failure gives the earlier one back.
+    with old_file_kept(image_path, in_place=True):
+        _embed(image_path, metadata_json, metadata)
+
+
+def _embed(image_path: str, metadata_json: str, metadata: Dict[str, Any]) -> None:
+    """Dispatch to the handler of the format."""
     path_lower = image_path.lower()
 
-    # Dispatch to format-specific handlers
     if path_lower.endswith(".png"):
         from .embed_metadata_png import embed_metadata_png
 

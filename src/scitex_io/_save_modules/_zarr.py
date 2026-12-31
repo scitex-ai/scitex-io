@@ -4,6 +4,7 @@
 # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_zarr.py
 # ----------------------------------------
 import os
+import zipfile
 
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
@@ -85,7 +86,12 @@ def _save_zarr(
     consolidate_metadata : bool
         Consolidate metadata to reduce file count (directory stores only)
     """
+    from .._path_modules._old_file import new_beside
+
     ZipStore = _require_zarr_save(spath, compressor, store_type)
+    parts = [part for part in (key or "").split("/") if part]
+    if {".", ".."} & set(parts):
+        raise ValueError(f"A group name in a Zarr store cannot be . or ..: {key!r}")
 
     # Convert to dict if needed
     if not isinstance(obj, dict):
@@ -98,6 +104,12 @@ def _save_zarr(
         else:
             store_type = "directory"
 
+    if store_type == "zip" and parts and os.path.isfile(spath):
+        _add_to_zip_store(
+            obj, spath, key, compressor=compressor, chunks=chunks, **kwargs
+        )
+        return
+
     # Create appropriate store
     if store_type == "zip":
         store = ZipStore(spath, mode="w")
@@ -108,11 +120,8 @@ def _save_zarr(
         if os.path.exists(spath) and not os.path.isdir(spath):
             os.remove(spath)
 
-        # Open or create Zarr store
-        try:
-            root = zarr.open(spath, mode="a")
-        except:
-            root = zarr.open(spath, mode="w")
+        # Open or create the store. One that cannot be opened is not replaced.
+        root = zarr.open(spath, mode="a")
 
     # Handle compressor configuration — zarr v3 accepts a list of
     # zarr.codecs.* instances on `create_array(..., compressors=[...])`.
@@ -126,27 +135,6 @@ def _save_zarr(
         }
         compressor = compressor_map.get(compressor.lower(), [ZstdCodec(level=3)])
 
-    # Navigate to target group
-    if key:
-        # Create nested groups as needed
-        parts = [p for p in key.split("/") if p]
-        current_group = root
-
-        for part in parts[:-1]:
-            if part not in current_group:
-                current_group = current_group.create_group(part)
-            else:
-                current_group = current_group[part]
-
-        final_key = parts[-1] if parts else ""
-        if final_key:
-            if final_key in current_group:
-                del current_group[final_key]  # Override
-            target_group = current_group.create_group(final_key)
-        else:
-            target_group = current_group
-    else:
-        target_group = root
 
     # Save datasets. Zarr v3 deprecated `Group.create_dataset` in favour
     # of `Group.create_array`. Use create_array with explicit shape/
@@ -154,53 +142,74 @@ def _save_zarr(
     def _create(group, name, data, **kw):
         return group.create_array(name, shape=data.shape, dtype=data.dtype, **kw)
 
-    for dataset_name, data in obj.items():
-        if isinstance(data, str):
-            # String data — no compression.
-            arr = np.array(data)
-            ds = _create(target_group, dataset_name, arr, compressors=None)
-            ds[...] = arr
-        elif isinstance(data, (int, float, bool)):
-            # Scalar — wrap in 0-d array.
-            arr = np.array(data)
-            ds = _create(target_group, dataset_name, arr)
-            ds[...] = arr
-        else:
-            # Array data
-            data_array = np.asarray(data)
-
-            if data_array.dtype == np.object_:
-                # Complex objects — pickle them.
-                import pickle
-
-                pickled_data = pickle.dumps(data)
-                arr = np.frombuffer(pickled_data, dtype=np.uint8)
-                ds = _create(
-                    target_group,
-                    dataset_name,
-                    arr,
-                    compressors=compressor,
-                )
+    def write_datasets(target_group):
+        for dataset_name, data in obj.items():
+            if isinstance(data, str):
+                # String data — no compression.
+                arr = np.array(data)
+                ds = _create(target_group, dataset_name, arr, compressors=None)
                 ds[...] = arr
-                ds.attrs["_type"] = "pickled"
+            elif isinstance(data, (int, float, bool)):
+                # Scalar — wrap in 0-d array.
+                arr = np.array(data)
+                ds = _create(target_group, dataset_name, arr)
+                ds[...] = arr
             else:
-                # Regular array data. Zarr v3 wants `chunks` either as
-                # a concrete tuple or the literal "auto" — convert
-                # legacy `chunks=True` to "auto".
-                z_chunks = "auto" if chunks is True else chunks
-                ds = _create(
-                    target_group,
-                    dataset_name,
-                    data_array,
-                    chunks=z_chunks,
-                    compressors=compressor,
-                    **kwargs,
+                # Array data
+                data_array = np.asarray(data)
+
+                if data_array.dtype == np.object_:
+                    # Complex objects — pickle them.
+                    import pickle
+
+                    pickled_data = pickle.dumps(data)
+                    arr = np.frombuffer(pickled_data, dtype=np.uint8)
+                    ds = _create(
+                        target_group,
+                        dataset_name,
+                        arr,
+                        compressors=compressor,
+                    )
+                    ds[...] = arr
+                    ds.attrs["_type"] = "pickled"
+                else:
+                    # Regular array data. Zarr v3 wants `chunks` either as
+                    # a concrete tuple or the literal "auto" — convert
+                    # legacy `chunks=True` to "auto".
+                    z_chunks = "auto" if chunks is True else chunks
+                    ds = _create(
+                        target_group,
+                        dataset_name,
+                        data_array,
+                        chunks=z_chunks,
+                        compressors=compressor,
+                        **kwargs,
+                    )
+                    ds[...] = data_array
+
+    if not parts:
+        write_datasets(root)
+    elif store_type == "zip":  # always a new file
+        write_datasets(root.create_group("/".join(parts)))
+    else:
+        # An earlier group of this name is replaced when the new one is complete.
+        group = root
+        for part in parts[:-1]:
+            group = group[part] if part in group else group.create_group(part)
+        with new_beside(os.path.join(spath, *parts)) as new_path:
+            write_datasets(
+                zarr.open_group(
+                    new_path, mode="w", zarr_format=root.metadata.zarr_format
                 )
-                ds[...] = data_array
+            )
 
     # Close ZIP store if needed
     if store_type == "zip":
         store.close()
+
+    # The list of a consolidated store does not know what was just written.
+    if getattr(root.metadata, "consolidated_metadata", None) is not None:
+        zarr.consolidate_metadata(root.store)
 
     # Consolidate metadata if requested (directory stores only)
     if store_type == "directory" and consolidate_metadata:
@@ -211,6 +220,23 @@ def _save_zarr(
             log.info(f"✅ Saved to Zarr: {spath}" + (f"/{key}" if key else ""))
     else:
         log.info(f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else ""))
+
+
+
+def _add_to_zip_store(obj, spath, key, **options):
+    """Save a group into an existing ZIP store and keep its other groups."""
+    from .._path_modules._old_file import new_beside
+
+    with new_beside(spath) as new_path:
+        folder = f"{new_path}.extracted"
+        with zipfile.ZipFile(spath) as archive:
+            archive.extractall(folder)
+        _save_zarr(obj, folder, key=key, store_type="directory", **options)
+        with zipfile.ZipFile(new_path, "w", zipfile.ZIP_STORED) as archive:
+            for parent, _, names in os.walk(folder):
+                for name in names:
+                    path = os.path.join(parent, name)
+                    archive.write(path, os.path.relpath(path, folder))
 
 
 # EOF
