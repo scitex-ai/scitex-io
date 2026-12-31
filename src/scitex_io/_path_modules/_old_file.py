@@ -99,14 +99,11 @@ def _exchange(new: str, path: str, old: str) -> None:
         shutil.copymode(path, new)
         os.replace(new, path)
         return
+    if os.path.isdir(path) and os.path.isdir(new):
+        shutil.copymode(path, new)
     if os.path.lexists(path):
         os.rename(path, old)
-    try:
-        os.rename(new, path)
-    except BaseException:
-        if os.path.lexists(old):
-            os.rename(old, path)
-        raise
+    os.rename(new, path)
 
 
 @contextmanager
@@ -132,17 +129,26 @@ def new_beside(path) -> Iterator[str]:
         room = os.path.join(folder, f".{uuid.uuid4().hex}")
         os.mkdir(room, 0o700)
     new = os.path.join(room, name)
+    old = f"{new}.old"
+    done = False
     try:
         yield new
         if in_place:
             with old_file_kept(path, in_place=True):
                 shutil.copyfile(new, path)
         else:
-            _exchange(new, path, os.path.join(room, f"{name}.old"))
+            _exchange(new, path, old)
+        done = True
     finally:
-        shutil.rmtree(room, ignore_errors=True)
-        if os.path.exists(room):
-            logger.warning(f"{room} could not be removed; it is not needed any more.")
+        # The earlier one is removed only when the new one stands in its place.
+        if not done and os.path.lexists(old) and not os.path.lexists(path):
+            os.rename(old, path)
+        if not done and os.path.lexists(old):
+            logger.error(f"The earlier {path} is in {old}")
+        else:
+            shutil.rmtree(room, ignore_errors=True)
+            if os.path.exists(room):
+                logger.warning(f"{room} could not be removed; it is not needed any more.")
 
 
 # EOF

@@ -1,5 +1,6 @@
 """Functions that write files keep the earlier ones until the new ones are complete."""
 
+import os
 import stat
 import subprocess
 import sys
@@ -406,3 +407,88 @@ def test_file_comes_back_when_a_folder_was_begun_in_its_place(tmp_path):
     error = _error(sio.save, {"x": Unsavable()}, str(path), verbose=False)
     # Assert
     assert (error, _tree(tmp_path)) == (TypeError, {"store.zarr": b"a file"})
+
+
+def _error_when_first_moved(then, call, *args, **kwargs):
+    """Call ``call``; run ``then`` right after its first ``os.rename``."""
+
+    def after_rename(frame, event, function):
+        if event == "c_return" and function is os.rename:
+            sys.setprofile(None)
+            then()
+
+    sys.setprofile(after_rename)
+    try:
+        call(*args, **kwargs)
+    except BaseException as caught:
+        return type(caught)
+    finally:
+        sys.setprofile(None)
+    return None
+
+
+def _press_ctrl_c():
+    raise KeyboardInterrupt
+
+
+def test_ctrl_c_while_the_earlier_folder_is_moved_keeps_it(tmp_path):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot", "new")
+    _bundle(tmp_path / "b.plot", "earlier")
+    before = _tree(tmp_path)
+    # Act
+    error = _error_when_first_moved(
+        _press_ctrl_c, bundles.copy, source, tmp_path / "b.plot", overwrite=True
+    )
+    # Assert
+    assert (error, _tree(tmp_path)) == (KeyboardInterrupt, before)
+
+
+def test_earlier_folder_is_kept_when_another_program_takes_its_place(tmp_path):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot", "new")
+    target = _bundle(tmp_path / "b.plot", "earlier")
+    earlier = (target / "spec.json").read_bytes()
+
+    def other_program():
+        target.mkdir()
+        (target / "log.txt").write_text("other")
+
+    # Act
+    _error_when_first_moved(other_program, bundles.copy, source, target, overwrite=True)
+    # Assert
+    assert earlier in _tree(tmp_path).values()
+
+
+def test_unpack_leaves_a_folder_in_use_in_its_place(tmp_path):
+    # Arrange
+    archive = bundles.pack(_bundle(tmp_path / "a.plot"))
+    target = tmp_path / "b.plot"
+    target.mkdir()
+    before = target.stat().st_ino
+    # Act
+    bundles.unpack(archive, target)
+    # Assert
+    assert target.stat().st_ino == before
+
+
+def test_unpack_keeps_the_permissions_of_a_private_file(tmp_path):
+    # Arrange
+    archive = bundles.pack(_bundle(tmp_path / "a.plot"))
+    target = _bundle(tmp_path / "b.plot", "earlier")
+    (target / "spec.json").chmod(0o600)
+    # Act
+    bundles.unpack(archive, target)
+    # Assert
+    assert stat.S_IMODE((target / "spec.json").stat().st_mode) == 0o600
+
+
+def test_replaced_folder_keeps_its_permissions(tmp_path):
+    # Arrange
+    source = _bundle(tmp_path / "a.plot")
+    target = _bundle(tmp_path / "b.plot", "earlier")
+    target.chmod(0o700)
+    # Act
+    bundles.copy(source, target, overwrite=True)
+    # Assert
+    assert stat.S_IMODE(target.stat().st_mode) == 0o700

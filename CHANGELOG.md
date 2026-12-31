@@ -33,16 +33,17 @@ More functions that destroyed earlier files. 0.16.3 mended `save()` only; every 
 - Saving to `.zarr` with `key=` gives the earlier group back if it fails, and a key with `..` is
   refused. **Affected: 0.16.3 and earlier, first version not checked.**
 - Saving with `key=` to an existing Zarr store in a ZIP file (`store_type="zip"`) keeps the other
-  groups; up to now they
-  were thrown away. **Affected: 0.16.3 and earlier, first version not checked.**
+  groups; up to now they were thrown away.
+  **Affected: 0.16.3 and earlier, first version not checked.**
 - A group added to a `.zarr` store with consolidated metadata can be read at once.
 - Saving to a `.zarr` store that cannot be opened is an error; up to now the store was emptied.
   **Affected: 0.16.3 and earlier, first version not checked.**
-
 - Replaced bundle archives keep their permissions; a private one became readable for others.
 
 ### Known faults
 
+- `bundle.unpack` into a folder that exists replaces its files one by one. If it is broken off in
+  between, some files are new and some are the earlier ones; none is cut short.
 - If saving to `.zarr` without `key=` fails, a half-written new array can stay in the store. The
   arrays that were there before are kept. Look at the store after an error before you use it.
 - Groups can be added to a store of Zarr format 2 with `compressor=None` only.

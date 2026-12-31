@@ -258,12 +258,18 @@ def unpack(
     # in output_path already stay there.
     from scitex_io._path_modules._old_file import new_beside
 
+    if output_path.is_dir():
+        # A folder in use stays the same folder; each file is replaced whole.
+        with tempfile.TemporaryDirectory(prefix=".", dir=output_path) as folder:
+            files = Path(folder) / "files"
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                zf.extractall(files)
+            _lay_over(_bundle_root(files, zip_path), output_path.resolve())
+        return output_path
     with new_beside(output_path) as new_path:
         files = Path(f"{new_path}.extracted")
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(files)
-        if output_path.is_dir():
-            shutil.copytree(output_path, new_path, symlinks=True)
         _lay_over(_bundle_root(files, zip_path), Path(new_path))
 
     return output_path
@@ -281,6 +287,8 @@ def _lay_over(source: Path, target: Path) -> None:
         else:
             if place.is_symlink():
                 place.unlink()
+            elif place.is_file():
+                shutil.copymode(place, entry)
             os.replace(entry, place)
 
 
