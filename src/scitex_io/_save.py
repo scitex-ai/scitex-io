@@ -30,6 +30,7 @@ __FILE__ = __file__
 """Imports"""
 import inspect
 import os as _os
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, Union
 
@@ -387,25 +388,13 @@ def save(
         # or self-looping symlink at the anchor, remove it now so the
         # downstream ``rm -f`` / ``ln -sfr`` aren't forced to interact
         # with a path that ``Path.resolve()`` would refuse to follow.
-        if _os.path.islink(spath_cwd):
+        if _os.path.islink(spath_cwd) and (
+            symlink_from_cwd or spath_cwd == _os.path.normpath(spath)
+        ):
             try:
                 _os.stat(spath_cwd)  # follow → raises on loop/broken
             except OSError:
                 _os.unlink(spath_cwd)
-
-        # A failed save gives the earlier file back. CSV is written in place
-        # (``mode="a"`` adds rows); our HDF5 handler replaces the old file
-        # itself, when the new one is whole. In the working directory only a
-        # link of an earlier save makes room, never somebody's own file.
-        move, copy = [], []
-        if spath_final.endswith(".csv"):
-            copy.append(spath_final)
-        elif (
-            getattr(handler, "__module__", "") != "scitex_io._save_modules._hdf5"
-        ):
-            move.append(spath_final)
-            if _os.path.islink(spath_cwd):
-                move.append(spath_cwd)
 
         if makedirs:
             _os.makedirs(_os.path.dirname(spath_final), exist_ok=True)
@@ -413,21 +402,35 @@ def save(
         # Capture EVERY file this call writes (primary + sidecars + links)
         # so each one reaches the post-save hook — see _observers/_capture.
         from ._observers._capture import capture_writes
-        from ._path_modules._old_file import old_files_kept
+        from ._path_modules._old_file import old_file_kept
 
-        with capture_writes(spath_final) as capture, old_files_kept(move, copy):
-            _execute_save_handler(
-                handler,
-                obj,
-                spath_final,
-                verbose=verbose,
-                symlink_from_cwd=symlink_from_cwd,
-                symlink_to=symlink_to,
-                dry_run=dry_run,
-                no_csv=no_csv,
-                **kwargs,
-            )
+        # A failed save gives the earlier file back. CSV is written in place.
+        # Nothing is set aside where the earlier content stays anyway: our HDF5
+        # handler replaces the file when the new one is whole, and CSV with
+        # ``mode="a"`` only adds rows.
+        is_csv = spath_final.endswith(".csv")
+        if getattr(handler, "__module__", "") == "scitex_io._save_modules._hdf5" or (
+            is_csv and str(kwargs.get("mode", "w")).startswith("a")
+        ):
+            earlier = nullcontext()
+        else:
+            earlier = old_file_kept(spath_final, in_place=is_csv)
 
+        with capture_writes(spath_final) as capture:
+            with earlier:
+                _execute_save_handler(
+                    handler,
+                    obj,
+                    spath_final,
+                    verbose=verbose,
+                    symlink_from_cwd=symlink_from_cwd,
+                    symlink_to=symlink_to,
+                    dry_run=dry_run,
+                    no_csv=no_csv,
+                    **kwargs,
+                )
+
+            # The file is written: a link that cannot be made does not undo it.
             _symlink(
                 spath, spath_cwd, symlink_from_cwd, verbose, spath_final=spath_final
             )
