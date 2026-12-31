@@ -4,7 +4,9 @@ import os
 import stat
 import subprocess
 import sys
+import threading
 import zipfile
+from pathlib import Path
 
 import h5py
 import numpy as np
@@ -674,3 +676,76 @@ def test_saver_that_writes_nothing_leaves_the_earlier_file(tmp_path):
     error = _error(sio.save, 1, str(path), verbose=False)
     # Assert
     assert (error, path.read_text()) == (None, "mine")
+
+
+def test_table_saved_through_a_link_leaves_the_link(tmp_path):
+    # Arrange
+    (tmp_path / "real.csv").write_text("earlier")
+    link = tmp_path / "link.csv"
+    link.symlink_to("real.csv")
+    # Act
+    sio.save(TABLE, str(link), verbose=False)
+    # Assert
+    assert (link.is_symlink(), len(pd.read_csv(tmp_path / "real.csv"))) == (True, 2)
+
+
+def test_file_saved_where_a_folder_stands_leaves_the_folder(tmp_path):
+    # Arrange
+    folder = tmp_path / "x.json"
+    folder.mkdir()
+    (folder / "mine.txt").write_text("mine")
+    # Act
+    error = _error(sio.save, {"a": 1}, str(folder), verbose=False)
+    # Assert
+    assert (error is not None, (folder / "mine.txt").read_text()) == (True, "mine")
+
+
+def _writer(path, number, start):
+    start.wait()
+    for turn in range(15):
+        sio.save(_numbered(path, number * 100 + turn), path, verbose=False)
+
+
+def _numbered(path, number):
+    if path.endswith(".npy"):
+        return np.full(20_000, number)
+    if path.endswith(".csv"):
+        return pd.DataFrame({"v": [number] * 3000})
+    if path.endswith((".txt", ".tex")):
+        return f"{number}\n" * 3000
+    return {"v": [number] * 3000}
+
+
+def _numbers_in(path):
+    loaded = sio.load(path, cache=False)
+    if path.endswith((".txt", ".tex")):
+        loaded = Path(path).read_text().split()
+    values = loaded["v"] if path.endswith((".json", ".yaml", ".pkl", ".csv")) else loaded
+    return len(values), len(set(values))
+
+
+@pytest.mark.parametrize("suffix", [".json", ".yaml", ".npy", ".pkl", ".txt", ".csv"])
+def test_file_saved_by_many_threads_is_never_seen_half_written(tmp_path, suffix):
+    # Arrange
+    path = str(tmp_path / f"x{suffix}")
+    sio.save(_numbered(path, 1), path, verbose=False)
+    start = threading.Barrier(5)
+    workers = [
+        threading.Thread(target=_writer, args=(path, number, start))
+        for number in range(1, 5)
+    ]
+    seen = set()
+    # Act
+    for worker in workers:
+        worker.start()
+    start.wait()
+    while any(worker.is_alive() for worker in workers):
+        try:
+            seen.add(_numbers_in(path))
+        except Exception as error:
+            seen.add(type(error).__name__)
+    for worker in workers:
+        worker.join()
+    seen.add(_numbers_in(path))
+    # Assert
+    assert seen == {(20_000 if suffix == ".npy" else 3000, 1)}

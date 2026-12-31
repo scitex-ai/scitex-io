@@ -111,8 +111,10 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
 
 def _exchange(new: str, path: str, old: str) -> None:
     """Put ``new`` at ``path``; what stood there goes to ``old``."""
-    if os.path.isfile(path) and os.path.isfile(new):
-        shutil.copymode(path, new)
+    if os.path.isfile(new) and not os.path.isdir(path):
+        # One step, also when others are saving the same file at this moment.
+        if os.path.isfile(path):
+            shutil.copymode(path, new)
         os.replace(new, path)
         return
     if os.path.isdir(path) and os.path.isdir(new):
@@ -123,12 +125,12 @@ def _exchange(new: str, path: str, old: str) -> None:
 
 
 @contextmanager
-def new_beside(path) -> Iterator[str]:
+def new_beside(path, follow_links: bool = True) -> Iterator[str]:
     """Give a free path for a new file or folder that is to replace ``path``.
 
     When the block ends well, what it wrote takes the place of ``path``; when it
     fails, ``path`` stays as it was. A link is followed: what it points to is
-    replaced. The new one is built in a folder ``.<random name>`` beside
+    replaced; without ``follow_links`` the link itself is replaced. The new one is built in a folder ``.<random name>`` beside
     ``path``, closed to other users. If the process is killed, that folder
     stays; killed between the two steps of replacing a folder, it holds the
     earlier one with ``.old`` after its name.
@@ -136,7 +138,7 @@ def new_beside(path) -> Iterator[str]:
     If the folder of an existing file allows nothing new, the file is written
     in place at the end.
     """
-    path = os.path.realpath(path)
+    path = os.path.realpath(path) if follow_links else os.path.abspath(path)
     folder, name = os.path.split(path)
     in_place = os.path.isfile(path) and not os.access(folder, os.W_OK)
     if in_place:

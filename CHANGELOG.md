@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Several threads or programs saving the same file at once could leave a file mixed from two saves,
+  and a reader could find half a file or none. Files with one part (`.json`, `.yaml`, `.csv`, `.npy`,
+  `.npz`, `.pkl`, `.txt`, `.xlsx`, `.bib` and so on) are now written beside and replaced in one step:
+  everyone sees the earlier or the new file. Not yet so: pictures, bundles, `.zarr`, `.mp4`, and
+  adding to a `.csv` or `.bib` file. The new file keeps the permissions of the earlier one.
+
 ## [0.16.4] — 2027-01-01
 
 Please update: 0.1.0 to 0.16.3 can lose earlier data. 0.16.3 mended a part only; every fault below
