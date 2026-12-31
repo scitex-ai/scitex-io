@@ -2,19 +2,21 @@
 # -*- coding: utf-8 -*-
 """Main CLI entry point for scitex-io."""
 
-
 import click
 
 # scitex-dev is a hard dependency: a name that is missing there is an error, not a
 # reason to leave a command out.
-from scitex_dev.cli import attach_shell_completion, docs_click_group
+from scitex_dev.cli import attach_shell_completion
 
 from .. import __version__
 from ._apis import list_python_apis
 from ._configs import configs_deprecated, load_configs_cmd
+from ._docs import docs_group
+from ._help import print_help_recursive
 from ._info import info_deprecated, show_info
 from ._mcp import mcp
 from ._reading_changes import list_reading_changes_cmd
+from ._skills import skills_group
 from ._version import version as version_cmd
 
 CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
@@ -22,7 +24,7 @@ CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
 COMMAND_CATEGORIES = [
     ("Core I/O", ["show-info", "load-configs", "list-reading-changes"]),
     ("Integration", ["mcp", "list-python-apis"]),
-    ("Utility", ["version", "shell-completion"]),
+    ("Utility", ["install-shell-completion", "print-shell-completion"]),
 ]
 
 
@@ -62,36 +64,6 @@ class CategorizedGroup(click.Group):
                 formatter.write_dl(uncategorized)
 
 
-def _print_help_recursive(ctx):
-    """Print help for all commands recursively."""
-    click.secho("━━━ scitex-io ━━━", fg="cyan", bold=True)
-    click.echo(main.get_help(ctx))
-
-    for name in sorted(main.list_commands(ctx) or []):
-        cmd = main.get_command(ctx, name)
-        if cmd is None:
-            continue
-        click.echo()
-        click.secho(f"━━━ scitex-io {name} ━━━", fg="cyan", bold=True)
-        with click.Context(cmd, info_name=name, parent=ctx) as sub_ctx:
-            click.echo(cmd.get_help(sub_ctx))
-            if isinstance(cmd, click.Group):
-                for sub_name in sorted(cmd.list_commands(sub_ctx) or []):
-                    sub_cmd = cmd.get_command(sub_ctx, sub_name)
-                    if sub_cmd is None:
-                        continue
-                    click.echo()
-                    click.secho(
-                        f"━━━ scitex-io {name} {sub_name} ━━━",
-                        fg="cyan",
-                        bold=True,
-                    )
-                    with click.Context(
-                        sub_cmd, info_name=sub_name, parent=sub_ctx
-                    ) as sub2_ctx:
-                        click.echo(sub_cmd.get_help(sub2_ctx))
-
-
 def _json_defaults(group, ctx):
     """``default_map`` that turns ``--json`` on for every command below ``group``."""
     defaults = {}
@@ -121,15 +93,16 @@ def main(ctx, help_recursive, as_json):
     """scitex-io: Universal scientific data I/O with plugin registry.
 
     \b
-    Config is loaded with the SciTeX precedence chain:
-      config.yaml -> $SCITEX_IO_CONFIG -> ~/.scitex/io/config.yaml -> defaults
+    Use load-configs to inspect project YAML from ./config or an explicit directory.
+    In an interactive session, save() puts relative paths under
+    ~/.scitex/io/runtime/cache/ ($SCITEX_DIR replaces ~/.scitex).
     """
     ctx.ensure_object(dict)
     ctx.obj["as_json"] = as_json
     if as_json:
         ctx.default_map = _json_defaults(ctx.command, ctx)
     if help_recursive:
-        _print_help_recursive(ctx)
+        print_help_recursive(ctx)
         ctx.exit(0)
     elif ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
@@ -165,8 +138,5 @@ main.add_command(list_reading_changes_cmd, "list-reading-changes")
 main.add_command(mcp)
 main.add_command(version_cmd, "version")
 
-main.add_command(docs_click_group(package="scitex-io"))
-
-from ._skills import skills_group
-
+main.add_command(docs_group)
 main.add_command(skills_group)

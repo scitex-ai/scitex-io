@@ -89,6 +89,12 @@ def _symlink(spath, spath_cwd, symlink_from_cwd, verbose, spath_final=None):
                 f"file (scitex-io#55 / neurovista 2026-06-27)."
             )
             return
+        if _os.path.isfile(spath_cwd) and not _os.path.islink(spath_cwd):
+            logger.warning(
+                f"No link made: {spath_cwd} is a file, not a link, and stays as it "
+                f"is. The new file is {target}."
+            )
+            return
         _os.makedirs(_os.path.dirname(spath_cwd), exist_ok=True)
         sh(["rm", "-f", f"{spath_cwd}"], verbose=False)
         _link(target, spath_cwd)

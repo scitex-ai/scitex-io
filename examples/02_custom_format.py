@@ -5,21 +5,19 @@ Registers a toy `.tsv3` saver/loader and round-trips data through the
 unified `save` / `load` API.
 
 Usage:
+    python -m pip install scitex  # for @stx.session
     python 02_custom_format.py
 """
 
+from pathlib import Path
+
 import scitex as stx
-import os
-
 from scitex_io import list_formats, load, register_loader, register_saver, save
-
-OUT_DIR = os.path.join(os.path.dirname(__file__), "02_custom_format_out")
-os.makedirs(OUT_DIR, exist_ok=True)
 
 
 @register_saver(".tsv3")
 def save_tsv3(obj, path, **kwargs):
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         for row in obj:
             f.write("\t".join(str(x) for x in row[:3]) + "\n")
 
@@ -27,9 +25,9 @@ def save_tsv3(obj, path, **kwargs):
 @register_loader(".tsv3")
 def load_tsv3(path, **kwargs):
     rows = []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
-            rows.append(line.strip().split("\t"))
+            rows.append(line.rstrip("\n").split("\t"))
     return rows
 
 
@@ -40,8 +38,9 @@ def main(CONFIG=stx.session.INJECTED, logger=stx.session.INJECTED):
         f"Formats: {len(fmts['save']['builtin'])} save, {len(fmts['load']['builtin'])} load"
     )
     data = [[1, 2, 3], [4, 5, 6]]
-    save(data, os.path.join(OUT_DIR, "custom.tsv3"), verbose=False)
-    print(f"Custom .tsv3: {load(os.path.join(OUT_DIR, 'custom.tsv3'))}")
+    output_dir = Path(__file__).resolve().parent / "02_custom_format_out"
+    path = save(data, output_dir / "custom.tsv3", verbose=False)
+    print(f"Custom .tsv3: {load(path)}")
     return 0
 
 

@@ -23,7 +23,7 @@ Format Table
      - pandas
    * - **Excel**
      - ``.xlsx``, ``.xls``, ``.xlsm``, ``.xlsb``
-     - ``.xlsx``/``.xls`` only
+     - ``.xlsx`` only
      - Yes
      - openpyxl / xlrd
    * - **Columnar**

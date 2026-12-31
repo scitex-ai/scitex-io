@@ -4,6 +4,8 @@
 
 import click
 
+from ._help import print_help_recursive
+
 
 @click.group(invoke_without_command=True)
 @click.option("--help-recursive", is_flag=True, help="Show help for all subcommands")
@@ -11,48 +13,35 @@ import click
 def mcp(ctx, help_recursive):
     """MCP (Model Context Protocol) server commands."""
     if help_recursive:
-        _print_help_recursive(ctx)
+        print_help_recursive(ctx)
         ctx.exit(0)
     elif ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
 
 
-def _print_help_recursive(ctx):
-    """Print help for mcp and all its subcommands."""
-    fake_parent = click.Context(click.Group(), info_name="scitex-io")
-    parent_ctx = click.Context(mcp, info_name="mcp", parent=fake_parent)
-
-    click.secho("━━━ scitex-io mcp ━━━", fg="cyan", bold=True)
-    click.echo(mcp.get_help(parent_ctx))
-
-    for name in sorted(mcp.list_commands(ctx) or []):
-        cmd = mcp.get_command(ctx, name)
-        if cmd is None:
-            continue
-        click.echo()
-        click.secho(f"━━━ scitex-io mcp {name} ━━━", fg="cyan", bold=True)
-        with click.Context(cmd, info_name=name, parent=parent_ctx) as sub_ctx:
-            click.echo(cmd.get_help(sub_ctx))
-
-
 @mcp.command("start")
-@click.option("--host", default="127.0.0.1", help="Host to bind to.")
-@click.option("--port", default=8100, type=int, help="Port to bind to.")
+@click.option("--host", help="Legacy option accepted for compatibility.")
+@click.option("--port", type=int, help="Legacy option accepted for compatibility.")
 @click.option("--dry-run", is_flag=True, help="Print launch plan without starting.")
 @click.option(
-    "-y", "--yes", is_flag=True, help="Suppress interactive confirmation (assume yes)."
+    "-y", "--yes", is_flag=True, help="Legacy option accepted for compatibility."
 )
 def start_server(host, port, dry_run, yes):
-    """Start the scitex-io MCP server.
+    """Start the scitex-io MCP server over standard input/output.
 
     \b
     Example:
       $ scitex-io mcp start
-      $ scitex-io mcp start --host 0.0.0.0 --port 9100
       $ scitex-io mcp start --dry-run
     """
+    if host is not None or port is not None:
+        click.echo(
+            "Warning: legacy --host/--port options are ignored for stdio.", err=True
+        )
     if dry_run:
-        click.echo(f"DRY RUN — would start scitex-io MCP server on {host}:{port}")
+        click.echo(
+            "DRY RUN — would start scitex-io MCP server over standard input/output"
+        )
         return
     try:
         from .._mcp.server import mcp as mcp_server
@@ -61,13 +50,16 @@ def start_server(host, port, dry_run, yes):
             f"MCP not available. Install: pip install scitex-io[mcp]\n{e}"
         ) from e
 
-    click.echo(f"Starting scitex-io MCP server on {host}:{port}")
-    mcp_server.run()
+    click.echo("Starting scitex-io MCP server over standard input/output", err=True)
+    mcp_server.run(transport="stdio")
 
 
 @mcp.command("doctor")
-def doctor():
+@click.pass_context
+def doctor(ctx):
     """Check MCP server health and dependencies.
+
+    Exits with status 1 if any check fails.
 
     \b
     Example:
@@ -75,19 +67,25 @@ def doctor():
     """
     checks = []
 
-    # Check fastmcp
     try:
         import fastmcp
 
         checks.append(("fastmcp", True, f"v{fastmcp.__version__}"))
-    except ImportError:
-        checks.append(("fastmcp", False, "not installed (pip install scitex-io[mcp])"))
+    except Exception as error:
+        # Dependency errors can include raw settings values.
+        detail = f"{type(error).__name__}: check FastMCP settings and installation"
+        if isinstance(error, ModuleNotFoundError) and error.name == "fastmcp":
+            detail = 'not installed (python -m pip install "scitex-io[mcp]")'
+        checks.append(("fastmcp", False, detail))
+        checks.append(("MCP server", False, "requires a working FastMCP import"))
+    else:
+        try:
+            from .._mcp.server import mcp as mcp_server
 
-    # Check MCP server
-    try:
-        checks.append(("MCP server", True, "importable"))
-    except Exception as e:
-        checks.append(("MCP server", False, str(e)))
+            checks.append(("MCP server", True, f"{mcp_server.name} is importable"))
+        except Exception as error:
+            detail = f"{type(error).__name__}: check the scitex-io MCP installation"
+            checks.append(("MCP server", False, detail))
 
     # Check scitex_io core
     try:
@@ -103,8 +101,9 @@ def doctor():
                 f"v{__version__} ({n_save} save, {n_load} load formats)",
             )
         )
-    except Exception as e:
-        checks.append(("scitex-io", False, str(e)))
+    except Exception as error:
+        detail = f"{type(error).__name__}: check the scitex-io installation"
+        checks.append(("scitex-io", False, detail))
 
     click.secho("scitex-io MCP Doctor", fg="cyan", bold=True)
     click.echo()
@@ -119,6 +118,7 @@ def doctor():
         click.secho("All checks passed.", fg="green")
     else:
         click.secho("Some checks failed. See above.", fg="red")
+        ctx.exit(1)
 
 
 @mcp.command(
@@ -153,8 +153,17 @@ def show_installation_deprecated(ctx):
 
 @mcp.command("install")
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
-@click.option("--dry-run", is_flag=True, help="Accepted for §2; this verb is informational, never mutates state.")
-@click.option("--yes", "-y", is_flag=True, help="Accepted for §2; this verb is informational, never mutates state.")
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    help="Accepted for §2; this verb is informational, never mutates state.",
+)
+@click.option(
+    "--yes",
+    "-y",
+    is_flag=True,
+    help="Accepted for §2; this verb is informational, never mutates state.",
+)
 def install(as_json, dry_run, yes):
     """Show MCP installation and configuration instructions.
 
@@ -164,11 +173,12 @@ def install(as_json, dry_run, yes):
       $ scitex-io mcp install --json
     """
     del dry_run, yes  # audit §2 — no-op flags
+    install_command = 'python -m pip install "scitex-io[mcp]"'
     config = {
         "mcpServers": {
             "scitex-io": {
-                "command": "fastmcp",
-                "args": ["run", "scitex_io._mcp.server:mcp"],
+                "command": "scitex-io",
+                "args": ["mcp", "start"],
             }
         }
     }
@@ -178,7 +188,7 @@ def install(as_json, dry_run, yes):
         click.echo(
             _json.dumps(
                 {
-                    "install_command": "pip install scitex-io[mcp]",
+                    "install_command": install_command,
                     "config": config,
                     "verify_commands": ["scitex-io mcp doctor"],
                     "renamed_from": "show-installation",
@@ -192,7 +202,7 @@ def install(as_json, dry_run, yes):
     click.echo()
     click.echo("Install scitex-io with MCP support:")
     click.echo()
-    click.secho("  pip install scitex-io[mcp]", fg="green")
+    click.secho(f"  {install_command}", fg="green")
     click.echo()
     click.echo("Add to your MCP client config (e.g., claude_desktop_config.json):")
     click.echo()
@@ -211,7 +221,9 @@ def install(as_json, dry_run, yes):
 
 
 @mcp.command("list-tools")
-@click.option("-v", "--verbose", count=True, help="-v names, -vv params, -vvv docs")
+@click.option(
+    "-v", "--verbose", count=True, help="-v summaries, -vv parameters and details."
+)
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 def list_tools(verbose, as_json):
     """List available MCP tools.

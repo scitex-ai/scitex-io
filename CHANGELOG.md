@@ -7,6 +7,68 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.3] — 2026-12-31
+
+The versions 0.16.2 and 0.16.3 are one release; 0.16.2 was not published.
+
+### Fixed
+
+- A save that fails gives the earlier file back. Up to now the earlier file was removed first, so
+  that an error (a value that JSON cannot hold, a missing Excel engine) left no file or half a
+  file. While a file is being written, the disk holds the earlier one, too. Rows added to a CSV
+  with `mode="a"` are written as before, without a copy.
+- `save(obj, "name.json")` in a script no longer deletes a file or link `name.json` of your own in
+  the working folder. With `symlink_from_cwd=True`, a real file there stays, and a warning says that
+  no link was made; up to now the link replaced it.
+- `.xls` is no longer listed as a format to save in. Saving it always failed (`No engine for
+  filetype`); the message now says to use `.xlsx`. Loading `.xls` is unchanged.
+- `ZipBundle` saves a bundle also when the system's temporary folder is on another disk. Up to now
+  this stopped with `Invalid cross-device link`. `zip_directory` no longer removes the old archive
+  before the new one is complete. A missing target folder is reported on opening, not after the work.
+- Loading Markdown and `scitex_io.path.find_the_git_root_dir` work after a plain
+  `pip install scitex-io`. Libraries they need were not declared.
+- `scitex-io load-configs --json` prints only JSON on standard output, and errors in the
+  YAML files appear as a short message instead of a traceback.
+- `scitex-io docs list` and `docs get` show the documentation bundled with the package.
+- `scitex-io list-python-apis` lists the public names only, with `*`, `**` and `/` in the
+  signatures and no color codes in the JSON.
+- `scitex-io mcp install` shows a client configuration that starts the installed command.
+- The MCP tool `io_save` returns the path where the file was written, not the requested one.
+- The bundled guide to `glob` has examples that run as written.
+- Links and pictures in the README work outside GitHub too, for example on PyPI.
+- These examples run as printed: the first steps and custom formats in the README and the
+  Sphinx quickstart, the Sphinx examples page, and the complete examples in the bundled
+  guides (first steps, Python API, saving, configuration, metadata, cache, formats, paths,
+  provenance and custom formats).
+- The documentation names Python 3.11 as the oldest version, as the package does, and
+  the EXIF field in which JPEG metadata are stored.
+- `examples/00_run_all.sh` runs the example scripts in a folder of their own.
+  The example scripts need `scitex` for `@stx.session`; they now say so.
+- The bundled HTML documentation is that of this version, with its logo, icons and fonts.
+- The results in `examples/*_out` are those of the present example scripts.
+
+### Changed
+
+- `load_configs(IS_DEBUG=False)` and `scitex-io load-configs --no-debug` now turn debug
+  mode off even if `IS_DEBUG.yaml` says `true` or the environment has `CI=True`.
+  Earlier versions ignored the `False` and used the `DEBUG_` values.
+  **Who has to look at old results:** anyone who passed `False` with either of them set.
+- `scitex-io load-configs -d DIR` reports an error if the directory does not exist.
+- `scitex-io mcp doctor` checks that the server can be imported and exits with status 1
+  if a check fails. Its messages no longer repeat raw settings values.
+- `scitex-io mcp start` says that it serves over standard input/output. `--host` and
+  `--port` never had an effect; they are still accepted, with a warning.
+- `markdown` and `GitPython` are installed with the package. `html2text` is not: it comes
+  with the new extra `pip install 'scitex-io[markdown]'`. Without it, a `.md` file loads as
+  it is written, with a warning; with it, the result is as before.
+- New `style="html2text"` for `.md` files: the same conversion as the default, but an error
+  that names the extra if `html2text` is missing.
+
+### Added
+
+- A bundled guide to custom formats, `scitex-io skills get 18_custom-formats`, and a page on
+  the Claude Code hook in `docs/`.
+
 ## [0.16.1] — 2026-12-31
 
 ### Changed

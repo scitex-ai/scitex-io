@@ -1,0 +1,544 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>scitex_io._observers._failures &mdash; SciTeX IO v0.16.3</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=4a1014be"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            SciTeX IO
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#requirements">Requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-mcp-server">With MCP Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#full-installation">Full Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#scitex-users">SciTeX Users</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development">Development</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../quickstart.html">Quickstart</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#save-and-load">Save and Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#editing-zip-bundles">Editing ZIP Bundles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#list-available-formats">List Available Formats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#custom-format-registration">Custom Format Registration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#project-configuration">Project Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#dotdict">DotDict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#metadata-embedding">Metadata Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#auto-path-routing">Auto Path Routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#advanced-save-options">Advanced Save Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#glob-and-pattern-matching">Glob and Pattern Matching</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User Guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../formats.html">Supported Formats</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#format-table">Format Table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#two-tier-registry">Two-Tier Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../formats.html#optional-dependencies">Optional Dependencies</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">CLI Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#commands">Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#format-inspection">Format Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#configuration-inspection">Configuration Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#old-files-and-results">Old Files and Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#api-introspection">API Introspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#shell-completion">Shell Completion</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../mcp.html">MCP Server</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#starting-the-server">Starting the Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#available-tools">Available Tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#tool-details">Tool Details</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#diagnostics">Diagnostics</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../registry.html">Plugin Registry</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#architecture">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#how-dispatch-works">How Dispatch Works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#registering-handlers">Registering Handlers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../registry.html#handler-contract">Handler Contract</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explorers.html">Interactive Explorers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#h5explorer">H5Explorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#zarrexplorer">ZarrExplorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explorers.html#migration-hdf5-to-zarr">Migration: HDF5 to Zarr</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../examples.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-1-basic-save-load">Example 1: Basic Save/Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-2-custom-format">Example 2: Custom Format</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-3-project-configuration">Example 3: Project Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-4-dotdict">Example 4: DotDict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-5-metadata-embedding">Example 5: Metadata Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#part-of-scitex">Part of SciTeX</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/scitex_io.html">scitex_io</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#functionalities">Functionalities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#io">IO</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#dependencies">Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_saver"><code class="docutils literal notranslate"><span class="pre">register_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_loader"><code class="docutils literal notranslate"><span class="pre">register_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_saver"><code class="docutils literal notranslate"><span class="pre">get_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_loader"><code class="docutils literal notranslate"><span class="pre">get_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.list_formats"><code class="docutils literal notranslate"><span class="pre">list_formats()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_info"><code class="docutils literal notranslate"><span class="pre">register_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.unregister_saver"><code class="docutils literal notranslate"><span class="pre">unregister_saver()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.unregister_loader"><code class="docutils literal notranslate"><span class="pre">unregister_loader()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.read_cells"><code class="docutils literal notranslate"><span class="pre">read_cells()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell"><code class="docutils literal notranslate"><span class="pre">Cell</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.row"><code class="docutils literal notranslate"><span class="pre">Cell.row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.column"><code class="docutils literal notranslate"><span class="pre">Cell.column</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.value"><code class="docutils literal notranslate"><span class="pre">Cell.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.number_format"><code class="docutils literal notranslate"><span class="pre">Cell.number_format</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.ref"><code class="docutils literal notranslate"><span class="pre">Cell.ref</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.is_percent"><code class="docutils literal notranslate"><span class="pre">Cell.is_percent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.printed"><code class="docutils literal notranslate"><span class="pre">Cell.printed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.shown"><code class="docutils literal notranslate"><span class="pre">Cell.shown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.unrounded"><code class="docutils literal notranslate"><span class="pre">Cell.unrounded</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.Cell.__init__"><code class="docutils literal notranslate"><span class="pre">Cell.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.load_configs"><code class="docutils literal notranslate"><span class="pre">load_configs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.list_reading_changes"><code class="docutils literal notranslate"><span class="pre">list_reading_changes()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.glob"><code class="docutils literal notranslate"><span class="pre">glob()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.parse_glob"><code class="docutils literal notranslate"><span class="pre">parse_glob()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.reload"><code class="docutils literal notranslate"><span class="pre">reload()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.flush"><code class="docutils literal notranslate"><span class="pre">flush()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.cache"><code class="docutils literal notranslate"><span class="pre">cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.configure_cache"><code class="docutils literal notranslate"><span class="pre">configure_cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.get_cache_info"><code class="docutils literal notranslate"><span class="pre">get_cache_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.clear_load_cache"><code class="docutils literal notranslate"><span class="pre">clear_load_cache()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict"><code class="docutils literal notranslate"><span class="pre">DotDict</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.__init__"><code class="docutils literal notranslate"><span class="pre">DotDict.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict._resolve_key"><code class="docutils literal notranslate"><span class="pre">DotDict._resolve_key()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.get"><code class="docutils literal notranslate"><span class="pre">DotDict.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.to_dict"><code class="docutils literal notranslate"><span class="pre">DotDict.to_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.keys"><code class="docutils literal notranslate"><span class="pre">DotDict.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.values"><code class="docutils literal notranslate"><span class="pre">DotDict.values()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.items"><code class="docutils literal notranslate"><span class="pre">DotDict.items()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.update"><code class="docutils literal notranslate"><span class="pre">DotDict.update()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.setdefault"><code class="docutils literal notranslate"><span class="pre">DotDict.setdefault()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.pop"><code class="docutils literal notranslate"><span class="pre">DotDict.pop()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.DotDict.copy"><code class="docutils literal notranslate"><span class="pre">DotDict.copy()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_post_save_hook"><code class="docutils literal notranslate"><span class="pre">register_post_save_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.register_post_load_hook"><code class="docutils literal notranslate"><span class="pre">register_post_load_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.observer_failures"><code class="docutils literal notranslate"><span class="pre">observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.reset_observer_failures"><code class="docutils literal notranslate"><span class="pre">reset_observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.provenance_scope"><code class="docutils literal notranslate"><span class="pre">provenance_scope()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ProvenanceError"><code class="docutils literal notranslate"><span class="pre">ProvenanceError</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.iter_io_bypass_targets"><code class="docutils literal notranslate"><span class="pre">iter_io_bypass_targets()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer"><code class="docutils literal notranslate"><span class="pre">H5Explorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__init__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__enter__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__enter__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.__exit__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__exit__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.close"><code class="docutils literal notranslate"><span class="pre">H5Explorer.close()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.explore"><code class="docutils literal notranslate"><span class="pre">H5Explorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.show"><code class="docutils literal notranslate"><span class="pre">H5Explorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.keys"><code class="docutils literal notranslate"><span class="pre">H5Explorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.load"><code class="docutils literal notranslate"><span class="pre">H5Explorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_info"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_info()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.find"><code class="docutils literal notranslate"><span class="pre">H5Explorer.find()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_shape"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_shape()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.H5Explorer.get_dtype"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_dtype()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.explore_h5"><code class="docutils literal notranslate"><span class="pre">explore_h5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_h5_key"><code class="docutils literal notranslate"><span class="pre">has_h5_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.__init__"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.explore"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.show"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.keys"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.load"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.ZarrExplorer.has_key"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.has_key()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.explore_zarr"><code class="docutils literal notranslate"><span class="pre">explore_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_zarr_key"><code class="docutils literal notranslate"><span class="pre">has_zarr_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_image"><code class="docutils literal notranslate"><span class="pre">save_image()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_text"><code class="docutils literal notranslate"><span class="pre">save_text()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_mp4"><code class="docutils literal notranslate"><span class="pre">save_mp4()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_listed_dfs_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_dfs_as_csv()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_listed_scalars_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_scalars_as_csv()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.save_optuna_study_as_csv_and_pngs"><code class="docutils literal notranslate"><span class="pre">save_optuna_study_as_csv_and_pngs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.mv_to_tmp"><code class="docutils literal notranslate"><span class="pre">mv_to_tmp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.compress_hdf5"><code class="docutils literal notranslate"><span class="pre">compress_hdf5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.json2md"><code class="docutils literal notranslate"><span class="pre">json2md()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr_batch"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr_batch()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.embed_metadata"><code class="docutils literal notranslate"><span class="pre">embed_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.read_metadata"><code class="docutils literal notranslate"><span class="pre">read_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#scitex_io.has_metadata"><code class="docutils literal notranslate"><span class="pre">has_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#core-i-o">Core I/O</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#registry">Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#former-load-cache-no-effect">Former Load Cache (no effect)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#dict-utilities">Dict Utilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#metadata">Metadata</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_io.html#explorers">Explorers</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">SciTeX IO</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+          <li class="breadcrumb-item"><a href="../_observers.html">scitex_io._observers</a></li>
+      <li class="breadcrumb-item active">scitex_io._observers._failures</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for scitex_io._observers._failures</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="sd">"""Loud accounting of provenance loss in the observer fan-out.</span>
+
+<span class="sd">Every place where scitex-io would otherwise lose provenance silently — an</span>
+<span class="sd">observer hook that raises, a sidecar scan that fails, a save whose output</span>
+<span class="sd">is missing afterwards — goes through :func:`report_failure`:</span>
+
+<span class="sd">* the failure is COUNTED (per process and per active provenance scope),</span>
+<span class="sd">* the first failure of each kind is logged at WARNING with the exception</span>
+<span class="sd">  (subsequent identical ones at DEBUG, but still counted),</span>
+<span class="sd">* with ``SCITEX_IO_STRICT_PROVENANCE=1`` a :class:`ProvenanceError` is</span>
+<span class="sd">  raised instead of warning.</span>
+
+<span class="sd">The counters are public through :func:`observer_failures` so that</span>
+<span class="sd">``@stx.session`` / scitex-clew can write them into run metadata: a run</span>
+<span class="sd">whose provenance record is incomplete must say so.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">scitex_logging</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">slogging</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">slogging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">STRICT_ENV</span> <span class="o">=</span> <span class="s2">"SCITEX_IO_STRICT_PROVENANCE"</span>
+
+<span class="n">_TRUTHY</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"on"</span><span class="p">}</span>
+
+
+<div class="viewcode-block" id="ProvenanceError">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.ProvenanceError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ProvenanceError</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Raised in strict mode when provenance for an I/O event was lost."""</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">strict_provenance</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""True when ``SCITEX_IO_STRICT_PROVENANCE`` is set to a truthy value."""</span>
+    <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">STRICT_ENV</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_TRUTHY</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_Counter</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Failure tally: totals, per-kind counts and one record per signature."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">by_kind</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">events</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">unscoped_saves</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">unscoped_loads</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">hook</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">total</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">by_kind</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_kind</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">event</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">events</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">event</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">events</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span>
+                <span class="s2">"hook"</span><span class="p">:</span> <span class="n">hook</span><span class="p">,</span>
+                <span class="s2">"error_type"</span><span class="p">:</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+                <span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span>
+                <span class="s2">"first_path"</span><span class="p">:</span> <span class="n">path</span><span class="p">,</span>
+                <span class="s2">"count"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">event</span><span class="p">[</span><span class="s2">"count"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"total"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">total</span><span class="p">,</span>
+            <span class="s2">"by_kind"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">by_kind</span><span class="p">),</span>
+            <span class="s2">"events"</span><span class="p">:</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">events</span><span class="o">.</span><span class="n">values</span><span class="p">()],</span>
+            <span class="s2">"unscoped_saves"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">unscoped_saves</span><span class="p">,</span>
+            <span class="s2">"unscoped_loads"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">unscoped_loads</span><span class="p">,</span>
+        <span class="p">}</span>
+
+
+<span class="n">_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">()</span>
+<span class="n">_process</span> <span class="o">=</span> <span class="n">_Counter</span><span class="p">()</span>
+<span class="n">_warned</span><span class="p">:</span> <span class="nb">set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+<span class="n">_scopes</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="s2">"ProvenanceScope"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">_unscoped_noted</span> <span class="o">=</span> <span class="kc">False</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ProvenanceScope</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A named recording window (e.g. one ``@stx.session`` run).</span>
+
+<span class="sd">    Opened via :func:`scitex_io.provenance_scope`. While a scope is active,</span>
+<span class="sd">    hook payloads carry ``in_scope=True`` and failures are tallied on the</span>
+<span class="sd">    scope as well as on the process.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_counter</span> <span class="o">=</span> <span class="n">_Counter</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">failures</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Failure tally for this scope only (same shape as the process one)."""</span>
+        <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+            <span class="n">snap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_counter</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+        <span class="n">snap</span><span class="p">[</span><span class="s2">"scope"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+        <span class="n">snap</span><span class="p">[</span><span class="s2">"strict"</span><span class="p">]</span> <span class="o">=</span> <span class="n">strict_provenance</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">snap</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ProvenanceScope"</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+            <span class="n">_scopes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">exc</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span> <span class="ow">in</span> <span class="n">_scopes</span><span class="p">:</span>
+                <span class="n">_scopes</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="provenance_scope">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.provenance_scope">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">provenance_scope</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProvenanceScope</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Context manager marking a recording window (a session/run).</span>
+
+<span class="sd">    &gt;&gt;&gt; with scitex_io.provenance_scope("2026Y-11M-16D-run") as scope:</span>
+<span class="sd">    ...     scitex_io.save(df, "/abs/out.csv")</span>
+<span class="sd">    &gt;&gt;&gt; scope.failures()["total"]</span>
+<span class="sd">    0</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">ProvenanceScope</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">))</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">current_scope</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProvenanceScope</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Innermost active :class:`ProvenanceScope`, or ``None``."""</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_scopes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">_scopes</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<div class="viewcode-block" id="observer_failures">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.observer_failures">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">observer_failures</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Process-wide tally of lost provenance events.</span>
+
+<span class="sd">    Returns a dict: ``total`` (int), ``by_kind`` ({kind: count}; kinds are</span>
+<span class="sd">    ``post_save``, ``post_load``, ``sidecar_scan``, ``missing_output``),</span>
+<span class="sd">    ``events`` (one record per distinct ``(kind, hook, error_type)`` with</span>
+<span class="sd">    ``count``, ``error`` and ``first_path``), ``unscoped_saves`` /</span>
+<span class="sd">    ``unscoped_loads`` (I/O events that observers saw while no</span>
+<span class="sd">    :func:`provenance_scope` was active), ``scope`` (innermost active</span>
+<span class="sd">    scope's name or ``None``) and ``strict`` (bool).</span>
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="n">snap</span> <span class="o">=</span> <span class="n">_process</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+        <span class="n">scope</span> <span class="o">=</span> <span class="n">_scopes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">_scopes</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">snap</span><span class="p">[</span><span class="s2">"scope"</span><span class="p">]</span> <span class="o">=</span> <span class="n">scope</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">scope</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">snap</span><span class="p">[</span><span class="s2">"strict"</span><span class="p">]</span> <span class="o">=</span> <span class="n">strict_provenance</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">snap</span></div>
+
+
+
+<div class="viewcode-block" id="reset_observer_failures">
+<a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.reset_observer_failures">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reset_observer_failures</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Zero the process-wide tally and re-arm the once-per-kind warnings."""</span>
+    <span class="k">global</span> <span class="n">_process</span><span class="p">,</span> <span class="n">_unscoped_noted</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="n">_process</span> <span class="o">=</span> <span class="n">_Counter</span><span class="p">()</span>
+        <span class="n">_warned</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="n">_unscoped_noted</span> <span class="o">=</span> <span class="kc">False</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_hook_name</span><span class="p">(</span><span class="n">hook</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">hook</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"scitex_io"</span>
+    <span class="n">module</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">hook</span><span class="p">,</span> <span class="s2">"__module__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"?"</span>
+    <span class="n">qual</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">hook</span><span class="p">,</span> <span class="s2">"__qualname__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">repr</span><span class="p">(</span><span class="n">hook</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">module</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">qual</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">report_failure</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">hook</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Count a provenance loss; WARN once per kind, or raise in strict mode."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">_hook_name</span><span class="p">(</span><span class="n">hook</span><span class="p">)</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+    <span class="n">spath</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="n">_process</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">scope</span> <span class="ow">in</span> <span class="n">_scopes</span><span class="p">:</span>
+            <span class="n">scope</span><span class="o">.</span><span class="n">_counter</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_warned</span>
+        <span class="n">_warned</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"scitex_io provenance LOST [</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">] for </span><span class="si">{</span><span class="n">spath</span><span class="si">}</span><span class="s2">: "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> raised </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">strict_provenance</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="n">ProvenanceError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+    <span class="k">if</span> <span class="n">first</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"</span><span class="si">%s</span><span class="se">\n</span><span class="s2">  Further failures of this kind are counted (not re-warned); "</span>
+            <span class="s2">"inspect scitex_io.observer_failures(). Set </span><span class="si">%s</span><span class="s2">=1 to raise instead."</span><span class="p">,</span>
+            <span class="n">msg</span><span class="p">,</span>
+            <span class="n">STRICT_ENV</span><span class="p">,</span>
+            <span class="n">exc_info</span><span class="o">=</span><span class="n">exc</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">note_unscoped</span><span class="p">(</span><span class="n">event</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Count an observed I/O event that happened outside any scope.</span>
+
+<span class="sd">    Out-of-scope I/O is legitimate (library use, notebooks), so this is a</span>
+<span class="sd">    one-time INFO plus a counter rather than a warning; the payload's</span>
+<span class="sd">    ``in_scope=False`` lets observers decide.</span>
+<span class="sd">    """</span>
+    <span class="k">global</span> <span class="n">_unscoped_noted</span>
+    <span class="k">with</span> <span class="n">_lock</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">event</span> <span class="o">==</span> <span class="s2">"save"</span><span class="p">:</span>
+            <span class="n">_process</span><span class="o">.</span><span class="n">unscoped_saves</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">_process</span><span class="o">.</span><span class="n">unscoped_loads</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">_unscoped_noted</span>
+        <span class="n">_unscoped_noted</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">first</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"scitex_io provenance: </span><span class="si">%s</span><span class="s2"> of </span><span class="si">%s</span><span class="s2"> happened outside any provenance "</span>
+            <span class="s2">"scope (no @stx.session / scitex_io.provenance_scope active); "</span>
+            <span class="s2">"observers were notified with in_scope=False. Counted in "</span>
+            <span class="s2">"scitex_io.observer_failures()['unscoped_</span><span class="si">%s</span><span class="s2">s']."</span><span class="p">,</span>
+            <span class="n">event</span><span class="p">,</span>
+            <span class="n">path</span><span class="p">,</span>
+            <span class="n">event</span><span class="p">,</span>
+        <span class="p">)</span>
+
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"ProvenanceError"</span><span class="p">,</span>
+    <span class="s2">"ProvenanceScope"</span><span class="p">,</span>
+    <span class="s2">"STRICT_ENV"</span><span class="p">,</span>
+    <span class="s2">"current_scope"</span><span class="p">,</span>
+    <span class="s2">"note_unscoped"</span><span class="p">,</span>
+    <span class="s2">"observer_failures"</span><span class="p">,</span>
+    <span class="s2">"provenance_scope"</span><span class="p">,</span>
+    <span class="s2">"report_failure"</span><span class="p">,</span>
+    <span class="s2">"reset_observer_failures"</span><span class="p">,</span>
+    <span class="s2">"strict_provenance"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># EOF</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024-2026, Yusuke Watanabe.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

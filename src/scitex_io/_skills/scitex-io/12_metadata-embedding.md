@@ -12,6 +12,9 @@ Embed experiment provenance directly into figure files so they carry their own h
 
 ## API
 
+Place an existing PNG named `figure.png` in the working directory. Use a
+copy to keep the original file unchanged.
+
 ```python
 from scitex_io import embed_metadata, read_metadata, has_metadata
 
@@ -25,10 +28,10 @@ embed_metadata("figure.png", {
 
 # Read back
 meta = read_metadata("figure.png")  # → dict or None
-meta["experiment"]                   # "exp_042"
+assert meta["experiment"] == "exp_042"
 
 # Check
-has_metadata("figure.png")           # → True
+assert has_metadata("figure.png")
 ```
 
 ## Supported formats
@@ -47,4 +50,5 @@ has_metadata("figure.png")           # → True
 - Files modified in-place
 - `has_metadata()` returns `False` on any error (never raises)
 - `read_metadata()` returns `None` if no metadata found
-- When `sio.save(fig, "plot.png")` is used, metadata is auto-embedded by the session system
+- Pass the path returned by `sio.save()` to `embed_metadata()` when you want to
+  store a specific dictionary inside the saved file.

@@ -1,0 +1,25 @@
+
+========================================
+SciTeX v2.31.0 | 2026Y-12M-31D-18h48m08s_1a2T (PID: 61843)
+
+~/proj/scitex-io/examples/03_load_configs.py
+
+Arguments:
+========================================
+
+=== Production Config ===
+CONFIG.PATHS.DATA_DIR        = /data/experiment_01
+CONFIG.PREPROCESS.SAMPLE_RATE = 1000
+CONFIG.PREPROCESS.BANDPASS_LOW, BANDPASS_HIGH = 0.5, 40
+CONFIG.MODEL.ENCODER.HIDDEN_DIM = 256
+CONFIG.MODEL.BATCH_SIZE      = 64
+
+=== Debug Config (IS_DEBUG=True) ===
+CONFIG.PREPROCESS.SAMPLE_RATE = 100
+CONFIG.PREPROCESS.N_CHANNELS  = 4
+CONFIG.MODEL.BATCH_SIZE      = 4
+
+Namespaces: ['IS_DEBUG', 'MODEL', 'PATHS', 'PREPROCESS', 'LOWERCASE_DEMO']
+Model keys: ['ENCODER', 'HEAD', 'LEARNING_RATE', 'BATCH_SIZE', 'DEBUG_BATCH_SIZE']
+
+Merged config saved to: ~/proj/scitex-io/examples/03_load_configs_out/merged_config.json

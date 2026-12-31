@@ -5,15 +5,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io._glob &mdash; SciTeX IO v0.3.1</title>
+  <title>scitex_io._glob &mdash; SciTeX IO v0.16.3</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=4621528c"></script>
+      <script src="../../_static/documentation_options.js?v=4a1014be"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,6 +56,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../quickstart.html">Quickstart</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#save-and-load">Save and Load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#editing-zip-bundles">Editing ZIP Bundles</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#list-available-formats">List Available Formats</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#custom-format-registration">Custom Format Registration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#project-configuration">Project Configuration</a></li>
@@ -63,7 +65,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#auto-path-routing">Auto Path Routing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#advanced-save-options">Advanced Save Options</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#glob-and-pattern-matching">Glob and Pattern Matching</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../quickstart.html#caching">Caching</a></li>
 </ul>
 </li>
 </ul>
@@ -79,6 +80,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../cli.html#commands">Commands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../cli.html#format-inspection">Format Inspection</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../cli.html#configuration-inspection">Configuration Inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cli.html#old-files-and-results">Old Files and Results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../cli.html#api-introspection">API Introspection</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../cli.html#shell-completion">Shell Completion</a></li>
 </ul>
@@ -129,11 +131,27 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.get_saver"><code class="docutils literal notranslate"><span class="pre">get_saver()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.get_loader"><code class="docutils literal notranslate"><span class="pre">get_loader()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.list_formats"><code class="docutils literal notranslate"><span class="pre">list_formats()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.register_info"><code class="docutils literal notranslate"><span class="pre">register_info()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.unregister_saver"><code class="docutils literal notranslate"><span class="pre">unregister_saver()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.unregister_loader"><code class="docutils literal notranslate"><span class="pre">unregister_loader()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.read_cells"><code class="docutils literal notranslate"><span class="pre">read_cells()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell"><code class="docutils literal notranslate"><span class="pre">Cell</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.row"><code class="docutils literal notranslate"><span class="pre">Cell.row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.column"><code class="docutils literal notranslate"><span class="pre">Cell.column</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.value"><code class="docutils literal notranslate"><span class="pre">Cell.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.number_format"><code class="docutils literal notranslate"><span class="pre">Cell.number_format</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.ref"><code class="docutils literal notranslate"><span class="pre">Cell.ref</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.is_percent"><code class="docutils literal notranslate"><span class="pre">Cell.is_percent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.printed"><code class="docutils literal notranslate"><span class="pre">Cell.printed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.shown"><code class="docutils literal notranslate"><span class="pre">Cell.shown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.unrounded"><code class="docutils literal notranslate"><span class="pre">Cell.unrounded</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.Cell.__init__"><code class="docutils literal notranslate"><span class="pre">Cell.__init__()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.load_configs"><code class="docutils literal notranslate"><span class="pre">load_configs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.list_reading_changes"><code class="docutils literal notranslate"><span class="pre">list_reading_changes()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.glob"><code class="docutils literal notranslate"><span class="pre">glob()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.parse_glob"><code class="docutils literal notranslate"><span class="pre">parse_glob()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.reload"><code class="docutils literal notranslate"><span class="pre">reload()</span></code></a></li>
@@ -158,16 +176,57 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.register_post_save_hook"><code class="docutils literal notranslate"><span class="pre">register_post_save_hook()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.register_post_load_hook"><code class="docutils literal notranslate"><span class="pre">register_post_load_hook()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.observer_failures"><code class="docutils literal notranslate"><span class="pre">observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.reset_observer_failures"><code class="docutils literal notranslate"><span class="pre">reset_observer_failures()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.provenance_scope"><code class="docutils literal notranslate"><span class="pre">provenance_scope()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ProvenanceError"><code class="docutils literal notranslate"><span class="pre">ProvenanceError</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.iter_io_bypass_targets"><code class="docutils literal notranslate"><span class="pre">iter_io_bypass_targets()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer"><code class="docutils literal notranslate"><span class="pre">H5Explorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.__init__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.__enter__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__enter__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.__exit__"><code class="docutils literal notranslate"><span class="pre">H5Explorer.__exit__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.close"><code class="docutils literal notranslate"><span class="pre">H5Explorer.close()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.explore"><code class="docutils literal notranslate"><span class="pre">H5Explorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.show"><code class="docutils literal notranslate"><span class="pre">H5Explorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.keys"><code class="docutils literal notranslate"><span class="pre">H5Explorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.load"><code class="docutils literal notranslate"><span class="pre">H5Explorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.get"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.get_info"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_info()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.find"><code class="docutils literal notranslate"><span class="pre">H5Explorer.find()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.get_shape"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_shape()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.H5Explorer.get_dtype"><code class="docutils literal notranslate"><span class="pre">H5Explorer.get_dtype()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.explore_h5"><code class="docutils literal notranslate"><span class="pre">explore_h5()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.has_h5_key"><code class="docutils literal notranslate"><span class="pre">has_h5_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer.__init__"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer.explore"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.explore()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer.show"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.show()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer.keys"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.keys()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer.load"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.load()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.ZarrExplorer.has_key"><code class="docutils literal notranslate"><span class="pre">ZarrExplorer.has_key()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.explore_zarr"><code class="docutils literal notranslate"><span class="pre">explore_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.has_zarr_key"><code class="docutils literal notranslate"><span class="pre">has_zarr_key()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save_image"><code class="docutils literal notranslate"><span class="pre">save_image()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save_text"><code class="docutils literal notranslate"><span class="pre">save_text()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save_mp4"><code class="docutils literal notranslate"><span class="pre">save_mp4()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save_listed_dfs_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_dfs_as_csv()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save_listed_scalars_as_csv"><code class="docutils literal notranslate"><span class="pre">save_listed_scalars_as_csv()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.save_optuna_study_as_csv_and_pngs"><code class="docutils literal notranslate"><span class="pre">save_optuna_study_as_csv_and_pngs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.mv_to_tmp"><code class="docutils literal notranslate"><span class="pre">mv_to_tmp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.compress_hdf5"><code class="docutils literal notranslate"><span class="pre">compress_hdf5()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.json2md"><code class="docutils literal notranslate"><span class="pre">json2md()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.migrate_h5_to_zarr_batch"><code class="docutils literal notranslate"><span class="pre">migrate_h5_to_zarr_batch()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.embed_metadata"><code class="docutils literal notranslate"><span class="pre">embed_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.read_metadata"><code class="docutils literal notranslate"><span class="pre">read_metadata()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#scitex_io.has_metadata"><code class="docutils literal notranslate"><span class="pre">has_metadata()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#core-i-o">Core I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#registry">Registry</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#cache-control">Cache Control</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#former-load-cache-no-effect">Former Load Cache (no effect)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#dict-utilities">Dict Utilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#metadata">Metadata</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/scitex_io.html#explorers">Explorers</a></li>
@@ -202,7 +261,7 @@
   <h1>Source code for scitex_io._glob</h1><div class="highlight"><pre>
 <span></span><span class="ch">#!/usr/bin/env python3</span>
 <span class="c1"># -*- coding: utf-8 -*-</span>
-<span class="c1"># Time-stamp: &quot;2024-11-25 00:31:08 (ywatanabe)&quot;</span>
+<span class="c1"># Time-stamp: "2024-11-25 00:31:08 (ywatanabe)"</span>
 <span class="c1"># File: ./scitex_repo/src/scitex/io/_glob.py</span>
 
 <span class="n">THIS_FILE</span> <span class="o">=</span> <span class="vm">__file__</span>
@@ -220,18 +279,36 @@
     <span class="n">_natsorted</span> <span class="o">=</span> <span class="nb">sorted</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">find_files</span><span class="p">(</span><span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Files that match ``pattern``, in natural order; ``**`` goes into all folders."""</span>
+    <span class="k">return</span> <span class="n">_natsorted</span><span class="p">(</span><span class="n">_glob</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="s2">"**"</span> <span class="ow">in</span> <span class="n">pattern</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unquoted</span><span class="p">(</span><span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The text of a pattern written as a Python string, ``f"data/{id}.txt"``.</span>
+
+<span class="sd">    Config files hold such patterns. Any other pattern is returned as it is.</span>
+<span class="sd">    """</span>
+    <span class="n">quoted</span> <span class="o">=</span> <span class="n">_re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""\s*[rRfFuU]{0,2}("{3}|'{3}|"|')(.*)\1\s*"""</span><span class="p">,</span> <span class="n">pattern</span><span class="p">,</span> <span class="n">_re</span><span class="o">.</span><span class="n">DOTALL</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">quoted</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="n">quoted</span> <span class="k">else</span> <span class="n">pattern</span>
+
+
 <div class="viewcode-block" id="glob">
 <a class="viewcode-back" href="../../api/scitex_io.html#scitex_io.glob">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">glob</span><span class="p">(</span><span class="n">expression</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span> <span class="n">parse</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ensure_one</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Perform a glob operation with natural sorting and extended pattern support.</span>
+<span class="w">    </span><span class="sd">"""Perform a glob operation with natural sorting and extended pattern support.</span>
 
 <span class="sd">    This function extends the standard glob functionality by adding natural sorting</span>
-<span class="sd">    and support for curly brace expansion in the glob pattern.</span>
+<span class="sd">    and ``{name}`` placeholders. Any ``{...}`` matches like ``*``; ``{a,b}`` is</span>
+<span class="sd">    not expanded to ``a`` or ``b``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    expression : str or Path</span>
-<span class="sd">        The glob pattern. Supports standard glob and ``{a,b}`` expansion.</span>
+<span class="sd">        The glob pattern. Supports standard glob and ``{name}`` placeholders,</span>
+<span class="sd">        each name at most once per pattern when parsing.</span>
 <span class="sd">    parse : bool, optional</span>
 <span class="sd">        Whether to parse the matched paths. Default is False.</span>
 <span class="sd">    ensure_one : bool, optional</span>
@@ -245,32 +322,24 @@
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; glob(&#39;data/*.txt&#39;)</span>
-<span class="sd">    [&#39;data/file1.txt&#39;, &#39;data/file2.txt&#39;, &#39;data/file10.txt&#39;]</span>
+<span class="sd">    &gt;&gt;&gt; glob('data/*.txt')</span>
+<span class="sd">    ['data/file1.txt', 'data/file2.txt', 'data/file10.txt']</span>
 
-<span class="sd">    &gt;&gt;&gt; glob(&#39;data/{a,b}/*.txt&#39;)</span>
-<span class="sd">    [&#39;data/a/file1.txt&#39;, &#39;data/a/file2.txt&#39;, &#39;data/b/file1.txt&#39;]</span>
-
-<span class="sd">    &gt;&gt;&gt; paths, parsed = glob(&#39;data/subj_{id}/run_{run}.txt&#39;, parse=True)</span>
+<span class="sd">    &gt;&gt;&gt; paths, parsed = glob('data/subj_{id}/run_{run}.txt', parse=True)</span>
 <span class="sd">    &gt;&gt;&gt; paths</span>
-<span class="sd">    [&#39;data/subj_001/run_01.txt&#39;, &#39;data/subj_001/run_02.txt&#39;]</span>
+<span class="sd">    ['data/subj_001/run_01.txt', 'data/subj_001/run_02.txt']</span>
 <span class="sd">    &gt;&gt;&gt; parsed</span>
-<span class="sd">    [{&#39;id&#39;: &#39;001&#39;, &#39;run&#39;: &#39;01&#39;}, {&#39;id&#39;: &#39;001&#39;, &#39;run&#39;: &#39;02&#39;}]</span>
+<span class="sd">    [{'id': 1, 'run': 1}, {'id': 1, 'run': 2}]</span>
 
-<span class="sd">    &gt;&gt;&gt; paths, parsed = glob(&#39;data/subj_{id}/run_{run}.txt&#39;, parse=True, ensure_one=True)</span>
+<span class="sd">    &gt;&gt;&gt; paths, parsed = glob('data/subj_{id}/run_{run}.txt', parse=True, ensure_one=True)</span>
 <span class="sd">    AssertionError  # if more than one file matches</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="c1"># Convert Path objects to strings for consistency</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">Path</span><span class="p">):</span>
         <span class="n">expression</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">expression</span><span class="p">)</span>
 
-    <span class="n">glob_pattern</span> <span class="o">=</span> <span class="n">_re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;{[^}]*}&quot;</span><span class="p">,</span> <span class="s2">&quot;*&quot;</span><span class="p">,</span> <span class="n">expression</span><span class="p">)</span>
-    <span class="c1"># Enable recursive globbing for ** patterns</span>
-    <span class="n">recursive</span> <span class="o">=</span> <span class="s2">&quot;**&quot;</span> <span class="ow">in</span> <span class="n">glob_pattern</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">found_paths</span> <span class="o">=</span> <span class="n">_natsorted</span><span class="p">(</span><span class="n">_glob</span><span class="p">(</span><span class="nb">eval</span><span class="p">(</span><span class="n">glob_pattern</span><span class="p">),</span> <span class="n">recursive</span><span class="o">=</span><span class="n">recursive</span><span class="p">))</span>
-    <span class="k">except</span><span class="p">:</span>
-        <span class="n">found_paths</span> <span class="o">=</span> <span class="n">_natsorted</span><span class="p">(</span><span class="n">_glob</span><span class="p">(</span><span class="n">glob_pattern</span><span class="p">,</span> <span class="n">recursive</span><span class="o">=</span><span class="n">recursive</span><span class="p">))</span>
+    <span class="n">expression</span> <span class="o">=</span> <span class="n">_unquoted</span><span class="p">(</span><span class="n">expression</span><span class="p">)</span>
+    <span class="n">found_paths</span> <span class="o">=</span> <span class="n">find_files</span><span class="p">(</span><span class="n">_re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"{[^}]*}"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="n">expression</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">ensure_one</span><span class="p">:</span>
         <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">found_paths</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span>
@@ -287,7 +356,7 @@
 <div class="viewcode-block" id="parse_glob">
 <a class="viewcode-back" href="../../api/scitex_io.html#scitex_io.parse_glob">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_glob</span><span class="p">(</span><span class="n">expression</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span> <span class="n">ensure_one</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convenience function for glob with parsing enabled.</span>
+<span class="w">    </span><span class="sd">"""Convenience function for glob with parsing enabled.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -303,15 +372,15 @@
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; paths, parsed = pglob(&#39;data/subj_{id}/run_{run}.txt&#39;)</span>
+<span class="sd">    &gt;&gt;&gt; paths, parsed = pglob('data/subj_{id}/run_{run}.txt')</span>
 <span class="sd">    &gt;&gt;&gt; paths</span>
-<span class="sd">    [&#39;data/subj_001/run_01.txt&#39;, &#39;data/subj_001/run_02.txt&#39;]</span>
+<span class="sd">    ['data/subj_001/run_01.txt', 'data/subj_001/run_02.txt']</span>
 <span class="sd">    &gt;&gt;&gt; parsed</span>
-<span class="sd">    [{&#39;id&#39;: &#39;001&#39;, &#39;run&#39;: &#39;01&#39;}, {&#39;id&#39;: &#39;001&#39;, &#39;run&#39;: &#39;02&#39;}]</span>
+<span class="sd">    [{'id': 1, 'run': 1}, {'id': 1, 'run': 2}]</span>
 
-<span class="sd">    &gt;&gt;&gt; paths, parsed = pglob(&#39;data/subj_{id}/run_{run}.txt&#39;, ensure_one=True)</span>
+<span class="sd">    &gt;&gt;&gt; paths, parsed = pglob('data/subj_{id}/run_{run}.txt', ensure_one=True)</span>
 <span class="sd">    AssertionError  # if more than one file matches</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="n">glob</span><span class="p">(</span><span class="n">expression</span><span class="p">,</span> <span class="n">parse</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ensure_one</span><span class="o">=</span><span class="n">ensure_one</span><span class="p">)</span></div>
 
 

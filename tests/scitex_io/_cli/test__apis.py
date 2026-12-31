@@ -2,6 +2,7 @@
 
 import json
 
+import click
 import pytest
 from click.testing import CliRunner
 
@@ -22,6 +23,7 @@ class TestFormatSignature:
         # Arrange
         def f(x: int = 1, y: str = "a"):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -31,6 +33,7 @@ class TestFormatSignature:
         # Arrange
         def f(x: int = 1, y: str = "a"):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -40,6 +43,7 @@ class TestFormatSignature:
         # Arrange
         def f(x: int = 1, y: str = "a"):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -49,6 +53,7 @@ class TestFormatSignature:
         # Arrange
         def f(x: int = 1, y: str = "a"):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -58,6 +63,7 @@ class TestFormatSignature:
         # Arrange
         def f(a, b=2):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -67,6 +73,7 @@ class TestFormatSignature:
         # Arrange
         def f(a, b=2):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -76,6 +83,7 @@ class TestFormatSignature:
         # Arrange
         def f(x="abcdefghijklmnopqrstuvwxyz1234567890"):
             pass
+
         # Act
         out = _format_signature(f)
         # Assert
@@ -94,6 +102,7 @@ class TestGetApis:
     def test_get_apis_returns_list_type(self):
         # Arrange
         import scitex_io
+
         # Act
         results = _get_apis(scitex_io, "scitex_io", max_depth=1)
         # Assert
@@ -102,6 +111,7 @@ class TestGetApis:
     def test_get_apis_entries_have_expected_arity(self):
         # Arrange
         import scitex_io
+
         # Act
         results = _get_apis(scitex_io, "scitex_io", max_depth=1)
         # Assert
@@ -110,6 +120,7 @@ class TestGetApis:
     def test_get_apis_entries_have_known_kind_marker(self):
         # Arrange
         import scitex_io
+
         # Act
         results = _get_apis(scitex_io, "scitex_io", max_depth=1)
         # Assert
@@ -118,6 +129,7 @@ class TestGetApis:
     def test_recursion_visit_guard_short_circuits_second_call(self):
         # Arrange
         import scitex_io
+
         visited = set()
         _get_apis(scitex_io, "scitex_io", max_depth=2, _visited=visited)
         # Act
@@ -128,6 +140,7 @@ class TestGetApis:
     def test_recursion_first_call_returns_list_type(self):
         # Arrange
         import scitex_io
+
         visited = set()
         # Act
         a = _get_apis(scitex_io, "scitex_io", max_depth=2, _visited=visited)
@@ -214,3 +227,39 @@ class TestListPythonApis:
         # Act
         # Assert
         assert isinstance(json_payload["apis"], list)
+
+
+@pytest.mark.parametrize(
+    ("function", "expected"),
+    [
+        (
+            lambda first, /, *items, flag, **options: None,
+            "(first, /, *items, flag, **options)",
+        ),
+        (lambda *, flag: None, "(*, flag)"),
+        (lambda first, /: None, "(first, /)"),
+    ],
+)
+def test_display_signature_preserves_parameter_kinds(function, expected):
+    # Arrange
+    # Act
+    signature = click.unstyle(_format_signature(function))
+    # Assert
+    assert signature == expected
+
+
+def test_json_signature_has_no_terminal_styles(runner):
+    # Arrange
+    # Act
+    result = runner.invoke(list_python_apis, ["--json"])
+    save = next(
+        api
+        for api in json.loads(result.output)["apis"]
+        if api["name"] == "scitex_io.save"
+    )
+    # Assert
+    assert (
+        result.exit_code,
+        "\x1b" in save["signature"],
+        "**kwargs" in save["signature"],
+    ) == (0, False, True)

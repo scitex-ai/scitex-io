@@ -16,53 +16,39 @@ location based on caller context:
 | Context | Output directory |
 |---------|-----------------|
 | Script | `{script_name}_out/{path}` (e.g. `analysis_out/results.csv`) |
-| `@stx.session` | `{script_name}_out/FINISHED_{status}/{session_id}/{path}` |
 | Jupyter (`*.ipynb`) | `{notebook_dir}/{notebook_base}_out/{path}` (see "Jupyter notebook routing" below) |
 | Interactive REPL | `$SCITEX_DIR/io/runtime/cache/{path}` (default `~/.scitex/io/runtime/cache/`) |
 | Absolute path | Used as-is, no routing |
 
+Inside a SciTeX session, pass an absolute path under the run directory
+when that is where you want the file to land.
+
 ### The round-trip gotcha (important for new users + agents)
 
+`save()` routes by caller context. `load()` resolves relative paths
+from the working directory. For a round trip, pass the returned path to
+`load()`. Use `symlink_from_cwd=True` when you also want a link in the
+working directory.
+
+Save this as `analysis.py` and run it from an empty working directory.
+
 ```python
-sio.save(df, "results.csv")    # writes to analysis_out/results.csv
-df = sio.load("results.csv")   # ❌ FileNotFoundError — looks in cwd
+from pathlib import Path
+import scitex_io as sio
+
+record = {"count": 3}
+saved_path = sio.save(record, "results.json")
+assert saved_path.parent.name == "analysis_out"
+assert not Path("results.json").exists()
+assert sio.load(saved_path) == record
+
+sio.save(record, "linked-results.json", symlink_from_cwd=True)
+assert Path("linked-results.json").is_symlink()
+assert sio.load("linked-results.json") == record
 ```
 
-`save()` routes by caller context; `load()` resolves relative paths
-against **the current working directory**. Three idiomatic fixes:
-
-1. **Drop a symlink at cwd** — one-flag round trip by filename:
-
-   ```python
-   sio.save(df, "results.csv", symlink_from_cwd=True)
-   df = sio.load("results.csv")   # ✓ works via the cwd symlink
-   ```
-
-2. **Use the path** that `save()` returns:
-
-   ```python
-   spath = sio.save(df, "results.csv")  # .../analysis_out/results.csv
-   df = sio.load(spath)                 # ✓
-   ```
-
-3. **Stay within `@stx.session`** — every output lives under
-   `FINISHED_SUCCESS/{session_id}/`, so scripts produce a clean,
-   timestamped, hash-tracked directory by design. The session decorator
-   injects a `CONFIG` with paths already resolved:
-
-   - `CONFIG.SDIR_OUT` — base output dir (e.g., `analysis_out/`)
-   - `CONFIG.SDIR_RUN` — this run's dir (e.g., `analysis_out/FINISHED_SUCCESS/<session_id>/`)
-
-   ```python
-   @stx.session
-   def main(CONFIG=stx.session.INJECTED):
-       sio.save(df, "results.csv")                       # auto-routed
-       df = sio.load(CONFIG.SDIR_RUN / "results.csv")    # explicit session-path load
-   ```
-
-Once you learn the routing, it's a feature, not a bug: every
-`sio.save` call produces a clean side-effect-free directory layout
-that's trivial to archive, hash-verify via Clew, and reproduce.
+In a SciTeX session, the same returned-path pattern works for outputs saved
+in the run directory.
 
 ### Jupyter notebook routing
 
@@ -109,11 +95,14 @@ implementations and those files in both repositories together.
 logs a one-time WARNING naming the sources it tried and how to fix it.
 Silence with `SCITEX_IO_QUIET_NOTEBOOK_WARN=1`.
 
-**Explicit override (e.g. a launcher that hides the notebook path):**
+**Explicit override:** with `nbconvert`, a registered kernel matching
+`demo.ipynb`, and the notebook in your working directory, pass the path
+to a launcher that hides it. Python notebooks typically use an
+`ipykernel` kernel.
 
 ```bash
 SCITEX_NOTEBOOK_PATH=demo.ipynb \
-  jupyter nbconvert --to notebook --execute --inplace demo.ipynb
+  jupyter nbconvert --to notebook --execute --output demo.executed.ipynb demo.ipynb
 ```
 
 **Recommended for in-cell usage that needs to be portable:** pass an
@@ -121,69 +110,28 @@ absolute path to `sio.save` — it bypasses routing entirely.
 
 ```python
 from pathlib import Path
-ROOT = Path.cwd()                       # or any anchor you trust
-sio.save(fig, ROOT / "_assets" / "01_demo.png")
+import scitex_io as sio
+
+output = Path.cwd() / "_assets" / "demo.json"
+assert sio.save({"count": 3}, output) == output
 ```
 
 ## scitex_io path utilities
 
 ```python
+from pathlib import Path
 from scitex_io import path
 
-path.split_fpath("data/file.txt")     # → ("data/", "file", ".txt")
-path.find(".", type="f", exp="*.csv") # → list of matching files
-path.find_latest(".", "model", ".pt") # → "model_v003.pt" (latest version)
-path.touch("new_file.txt")            # create or update mtime
-path.find_the_git_root_dir()          # → git repo root (needs GitPython)
+folder = Path("versions")
+folder.mkdir(exist_ok=True)
+for name in ("model_v002.pt", "model_v010.pt"):
+    path.touch(folder / name)
+
+assert path.split_fpath("data/file.txt") == ("data/", "file", ".txt")
+assert Path(path.find_latest(folder, "model", ".pt")).name == "model_v010.pt"
+assert len(path.find(folder, type="f", exp="*.pt")) == 2
 ```
 
-## scitex.path (full path toolkit)
-
-`scitex.path` (in scitex-python) provides a richer API:
-
-### Path components
-
-```python
-import scitex
-
-scitex.path.split("data/file.txt")       # → (Path("data"), "file", ".txt")
-scitex.path.clean("/home/./user/../x")   # → "/home/x"
-scitex.path.this_path()                  # → Path of calling script
-```
-
-### File finding
-
-```python
-stx.path.find_file(".", "*.csv")       # recursive, excludes lib/env/build
-stx.path.find_dir(".", "config*")      # find directories
-stx.path.find_git_root()               # git repo root
-```
-
-### Versioning
-
-```python
-stx.path.increment_version(".", "model", ".pt")
-# If model_v001.pt exists → returns path to model_v002.pt
-
-stx.path.find_latest(".", "model", ".pt")
-# → path to model_v002.pt (highest version)
-```
-
-### Symlinks
-
-```python
-stx.path.symlink("src", "dst")                    # create symlink
-stx.path.symlink("src", "dst", relative=True)     # relative symlink
-stx.path.is_symlink("link")                       # check
-stx.path.readlink("link")                         # target
-stx.path.resolve_symlinks("link")                 # full resolution
-stx.path.list_symlinks("dir/", recursive=True)    # find all symlinks
-stx.path.fix_broken_symlinks("dir/", remove=True) # cleanup broken
-```
-
-### Other
-
-```python
-stx.path.getsize("file.csv")                      # bytes or np.nan
-stx.path.get_data_path_from_a_package("pkg", "data.csv")  # package resource
-```
+Call `path.find_the_git_root_dir()` from inside a
+Git working tree. The umbrella package also provides `scitex.path` for
+version names, symlinks, and other path operations.
