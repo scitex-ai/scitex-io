@@ -25,7 +25,9 @@ def embed_metadata_png(image_path: str, metadata_json: str) -> None:
     img = Image.open(image_path)
     pnginfo = PngInfo()
     pnginfo.add_text("scitex_metadata", metadata_json)
-    img.save(image_path, "PNG", pnginfo=pnginfo)
+    from .._save_modules._pillow import write_picture
+
+    write_picture(img, image_path, "PNG", pnginfo=pnginfo)
     img.close()
 
 

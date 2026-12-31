@@ -38,7 +38,7 @@ def _load_con(
                 "Install with: pip install mne"
             )
         reader = mne.io.read_raw_fif
-    if not lpath.endswith(".con"):
+    if not lpath.lower().endswith(".con"):
         raise ValueError("File must have .con extension")
     raw = reader(lpath, preload=True, **kwargs)
     samp_rate = raw.info["sfreq"]

@@ -10,9 +10,9 @@ import numpy as np
 
 def _load_npy(lpath: str, **kwargs) -> Any:
     """Load NPY or NPZ file."""
-    if lpath.endswith(".npy"):
+    if lpath.lower().endswith(".npy"):
         return __load_npy(lpath, **kwargs)
-    elif lpath.endswith(".npz"):
+    elif lpath.lower().endswith(".npz"):
         return __load_npz(lpath, **kwargs)
     raise ValueError("File must have .npy or .npz extension")
 

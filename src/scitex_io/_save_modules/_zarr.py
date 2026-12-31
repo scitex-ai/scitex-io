@@ -42,7 +42,7 @@ def _require_zarr_save(spath, compressor, store_type):
             "install scitex-io[scientific] with Zarr>=3."
         )
     if store_type == "zip" or (
-        store_type == "auto" and (spath.endswith(".zip") or spath.endswith(".zarr.zip"))
+        store_type == "auto" and (spath.lower().endswith(".zip"))
     ):
         try:
             from zarr.storage import ZipStore
@@ -99,7 +99,7 @@ def _save_zarr(
 
     # Determine store type
     if store_type == "auto":
-        if spath.endswith(".zip") or spath.endswith(".zarr.zip"):
+        if spath.lower().endswith(".zip"):
             store_type = "zip"
         else:
             store_type = "directory"

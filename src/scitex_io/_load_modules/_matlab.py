@@ -14,7 +14,7 @@ from typing import Any
 
 def _load_matlab(lpath: str, **kwargs) -> Any:
     """Load MATLAB file."""
-    if not lpath.endswith(".mat"):
+    if not lpath.lower().endswith(".mat"):
         raise ValueError("File must have .mat extension")
 
     # Try using scipy.io first for binary .mat files

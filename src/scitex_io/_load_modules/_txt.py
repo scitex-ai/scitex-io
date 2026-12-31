@@ -92,7 +92,7 @@ def _load_txt(lpath, strip=True, as_lines=True, encoding=None):
     if isinstance(lpath, Path):
         lpath = str(lpath)
 
-    if not lpath.endswith((".txt", ".log", ".event", ".py", ".sh", ".tex", ".bib")):
+    if not lpath.lower().endswith((".txt", ".log", ".event", ".py", ".sh", ".tex", ".bib")):
         warnings.warn(f"Unexpected extension for file: {lpath}")
 
     if encoding is None:

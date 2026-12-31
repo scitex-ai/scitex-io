@@ -76,6 +76,12 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../formats.html#optional-dependencies">Optional Dependencies</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../../../earlier-data.html">Earlier data and failed saves</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#lost-although-the-disk-was-fine">Lost although the disk was fine</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#lost-when-a-save-failed">Lost when a save failed</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#what-0-16-4-still-leaves">What 0.16.4 still leaves</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="../../../cli.html">CLI Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../cli.html#commands">Commands</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../cli.html#format-inspection">Format Inspection</a></li>
@@ -731,7 +737,7 @@
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">.._save_modules._csv</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_plain_index</span>
 
-    <span class="n">is_csv</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".csv"</span>
+    <span class="n">is_csv</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".csv"</span>
     <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"sep"</span><span class="p">:</span> <span class="s2">","</span> <span class="k">if</span> <span class="n">is_csv</span> <span class="k">else</span> <span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"keep_default_na"</span><span class="p">:</span> <span class="kc">False</span><span class="p">}</span>
     <span class="n">titles</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">nrows</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
     <span class="c1"># Cells are compared as they are written. Only a first column without title is</span>

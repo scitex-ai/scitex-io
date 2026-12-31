@@ -63,7 +63,10 @@ def embed_metadata_jpeg(image_path: str, metadata_json: str) -> None:
     exif_bytes = piexif.dump(exif_dict)
 
     # Save with EXIF metadata (quality=100 for maximum quality)
-    img.save(
+    from .._save_modules._pillow import write_picture
+
+    write_picture(
+        img,
         image_path,
         "JPEG",
         quality=100,

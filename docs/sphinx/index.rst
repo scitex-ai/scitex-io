@@ -58,6 +58,7 @@ registry lets you register custom formats that work seamlessly with the same API
    :caption: User Guide
 
    formats
+   earlier-data
    cli
    mcp
 

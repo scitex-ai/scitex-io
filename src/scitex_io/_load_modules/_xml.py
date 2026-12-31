@@ -6,7 +6,7 @@
 
 def _load_xml(lpath, **kwargs):
     """Load XML file and convert to dict."""
-    if not lpath.endswith(".xml"):
+    if not lpath.lower().endswith(".xml"):
         raise ValueError("File must have .xml extension")
     
     # Import xml2dict locally to avoid circular imports

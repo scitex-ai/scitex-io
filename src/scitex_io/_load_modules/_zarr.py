@@ -38,7 +38,7 @@ def _load_zarr(lpath: str, key: Optional[str] = None, **kwargs) -> Any:
 
     try:
         # Check if it's a zip store
-        if lpath.endswith(".zip") or lpath.endswith(".zarr.zip"):
+        if lpath.lower().endswith(".zip"):
             # zarr v3 moved ZipStore to zarr.storage
             try:
                 from zarr.storage import ZipStore

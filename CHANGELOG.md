@@ -9,11 +9,37 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [0.16.4] — 2027-01-01
 
-More functions that destroyed earlier files. 0.16.3 mended `save()` only; every fault below is in
-0.16.3, too.
+Please update: 0.1.0 to 0.16.3 can lose earlier data. 0.16.3 mended a part only; every fault below
+is in 0.16.3, too.
+
+These lost data although the disk was fine (all others: page "Earlier data and failed saves"):
+
+1. `.bib` with `append=True`, and `.CSV` in capital letters with `mode="a"`: look for the earlier
+   data in a backup or in the git history.
+2. Pictures saved as `.PNG`, `.JPG` and so on in capital letters.
+3. `.h5` with `key=`: **keep files that "cannot be opened", the earlier data is still in them.**
+   `scitex_io.load("file.h5")` reads them.
 
 ### Fixed
 
+- Adding entries to a `.bib` file with `append=True` removed the earlier entries, without an error.
+  **Affected: 0.2.12 to 0.16.3**, with a `Paper` or `PaperCollection` from 0.1.0.
+- Endings with capital letters: a picture (`.PNG`, `.JPG`, ...) was not written, without an error,
+  and an earlier file of that name was removed, as was an earlier `a.NPY`: the new one became
+  `a.NPY.npy`. `.XLSX` was refused.
+  All are written now. **Affected: 0.2.12 to 0.16.3.**
+- Rows added to a `.CSV` file with `mode="a"` removed the earlier rows, without an error.
+  **Affected: 0.1.0 to 0.16.3**, with `.csv` in small letters 0.1.0 to 0.8.0.
+- What was saved with an ending in capital letters can be loaded, too.
+- If a saver writes nothing, the earlier file stays, with a warning.
+- Adding to an `.h5` file with `key=` left a file that h5py cannot open, if an array had about
+  2000 values or more. The file is now copied, and the complete copy takes its place: the disk
+  holds it twice for a moment. **Affected: 0.12.0 to 0.16.3** (tried with h5py 3.16, HDF5 2.0).
+- A `.jpg` saved on a full disk replaced the earlier picture by half a picture, without an error.
+  **Affected: 0.16.3 and earlier, first version not checked.**
+- `compress_hdf5` could end without an error on a full disk, with values missing. Now it fails, and
+  an earlier file of that name is kept.
+  **Affected: 0.16.3 and earlier, first version not checked.**
 - `bundle.copy(..., overwrite=True)` deleted the earlier bundle first. It was lost if the copy
   failed, and always if a bundle was copied onto itself. **Affected: 0.2.21 to 0.16.3.**
 - Saving a figure bundle as `name.figure.zip` deleted a folder `name.figure` beside it, without
@@ -23,25 +49,34 @@ More functions that destroyed earlier files. 0.16.3 mended `save()` only; every 
 - `bundle.unpack` ignored the name of the target folder. Files of an archive without a top
   folder landed in the folder above, over files of the same name there. It also wrote through
   links in the target folder into files outside.
-  **Affected: 0.16.3 and earlier, first version not checked.**
+  **Affected: 0.2.21 or earlier, to 0.16.3.**
 - `cache` gives the earlier values back if the new ones cannot be stored.
   **Affected: 0.1.0 to 0.16.3.**
 - `embed_metadata` gives the earlier picture back if it fails, for example on a full disk.
   **Affected: 0.16.3 and earlier, first version not checked.**
 - `migrate_h5_to_zarr(..., overwrite=True)` gives the earlier store back if it fails. A conversion
-  that fails leaves no half store. **Affected: 0.16.3 and earlier, first version not checked.**
+  that fails leaves no half store. On a full disk it filled arrays with zeros and reported success;
+  now it raises. **Affected: 0.16.3 and earlier, first version not checked.**
 - Saving to `.zarr` with `key=` gives the earlier group back if it fails, and a key with `..` is
   refused. **Affected: 0.16.3 and earlier, first version not checked.**
 - Saving with `key=` to an existing Zarr store in a ZIP file (`store_type="zip"`) keeps the other
   groups; up to now they were thrown away.
-  **Affected: 0.16.3 and earlier, first version not checked.**
+  **Affected: 0.2.21 or earlier, to 0.16.3.**
 - A group added to a `.zarr` store with consolidated metadata can be read at once.
 - Saving to a `.zarr` store that cannot be opened is an error; up to now the store was emptied.
   **Affected: 0.16.3 and earlier, first version not checked.**
 - Replaced bundle archives keep their permissions; a private one became readable for others.
+- Replaced `.h5` files keep their permissions, too.
 
 ### Known faults
 
+- On a full disk, h5py 3.16 can crash Python itself while an `.h5` file is written. The earlier
+  file is kept; a hidden `.<name>.<random>.tmp` can stay beside it.
+- If a save fails and there was no earlier file, half a new file can stay.
+- Several threads or programs saving the same file at once can leave a file mixed from two saves
+  (seen with `.json`; 0.16.1 and 0.16.3, too).
+- Rows added to a CSV with `mode="a"`: after a failure the last row can be cut short. The earlier
+  rows are kept.
 - `bundle.unpack` into a folder that exists replaces its files one by one. If it is broken off in
   between, some files are new and some are the earlier ones; none is cut short.
 - If saving to `.zarr` without `key=` fails, a half-written new array can stay in the store. The
