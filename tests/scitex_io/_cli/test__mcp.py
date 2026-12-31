@@ -179,23 +179,29 @@ class TestDoctor:
         # Assert
         assert default_res.exit_code == 0
 
-    def test_invalid_fastmcp_settings_report_health_failure(self):
-        # Arrange
+    @pytest.fixture
+    def invalid_settings_result(self):
         pytest.importorskip("fastmcp")
-        settings = {**os.environ, "FASTMCP_LOG_LEVEL": "INVALID"}
-
-        # Act
-        result = subprocess.run(
+        settings = {**os.environ, "FASTMCP_LOG_LEVEL": "example-config-value"}
+        return subprocess.run(
             [sys.executable, "-m", "scitex_io", "mcp", "doctor"],
             env=settings,
             capture_output=True,
             text=True,
             timeout=30,
         )
+
+    def test_invalid_fastmcp_settings_report_health_failure(
+        self, invalid_settings_result
+    ):
+        # Arrange
+        result = invalid_settings_result
+
+        # Act
         checks = (
             result.returncode,
             "[FAIL] fastmcp:" in result.stdout,
-            "log_level" in result.stdout,
+            "check FastMCP settings and installation" in result.stdout,
             "[FAIL] MCP server:" in result.stdout,
             "[OK] scitex-io:" in result.stdout,
             "Some checks failed." in result.stdout,
@@ -204,6 +210,14 @@ class TestDoctor:
 
         # Assert
         assert checks == (1, True, True, True, True, True, False), result
+
+    def test_invalid_fastmcp_settings_omit_input_value(self, invalid_settings_result):
+        # Arrange
+        result = invalid_settings_result
+        # Act
+        output = result.stdout + result.stderr
+        # Assert
+        assert "example-config-value" not in output.casefold()
 
     def test_default_run_says_mcp_doctor(self, default_res):
         # Arrange

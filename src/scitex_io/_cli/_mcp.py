@@ -72,7 +72,8 @@ def doctor(ctx):
 
         checks.append(("fastmcp", True, f"v{fastmcp.__version__}"))
     except Exception as error:
-        detail = str(error)
+        # Dependency errors can include raw settings values.
+        detail = f"{type(error).__name__}: check FastMCP settings and installation"
         if isinstance(error, ModuleNotFoundError) and error.name == "fastmcp":
             detail = 'not installed (python -m pip install "scitex-io[mcp]")'
         checks.append(("fastmcp", False, detail))
@@ -83,7 +84,8 @@ def doctor(ctx):
 
             checks.append(("MCP server", True, f"{mcp_server.name} is importable"))
         except Exception as error:
-            checks.append(("MCP server", False, str(error)))
+            detail = f"{type(error).__name__}: check the scitex-io MCP installation"
+            checks.append(("MCP server", False, detail))
 
     # Check scitex_io core
     try:
@@ -99,8 +101,9 @@ def doctor(ctx):
                 f"v{__version__} ({n_save} save, {n_load} load formats)",
             )
         )
-    except Exception as e:
-        checks.append(("scitex-io", False, str(e)))
+    except Exception as error:
+        detail = f"{type(error).__name__}: check the scitex-io installation"
+        checks.append(("scitex-io", False, detail))
 
     click.secho("scitex-io MCP Doctor", fg="cyan", bold=True)
     click.echo()
@@ -108,8 +111,7 @@ def doctor(ctx):
     for name, ok, detail in checks:
         status = click.style("OK", fg="green") if ok else click.style("FAIL", fg="red")
         all_ok = all_ok and ok
-        indented_detail = detail.replace("\n", "\n    ")
-        click.echo(f"  [{status}] {name}: {indented_detail}")
+        click.echo(f"  [{status}] {name}: {detail}")
 
     click.echo()
     if all_ok:
