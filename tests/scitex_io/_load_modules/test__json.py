@@ -298,6 +298,44 @@ def test_load_json_large_preserves_nested_array_length(large_json_loaded):
     assert result == 100
 
 
+@pytest.mark.parametrize(
+    ("literal", "message"),
+    [
+        ("1e309", "too large"),
+        ("-1e309", "too large"),
+        ("1e-400", "too small"),
+        ("-1e-400", "too small"),
+    ],
+)
+def test_load_json_rejects_out_of_range_float(tmp_path, literal, message):
+    from scitex_io import load
+
+    path = tmp_path / "number.json"
+    path.write_text('{"value": ' + literal + '}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match=rf"number\.json:.*{message}"):
+        load(path)
+
+
+def test_load_json_preserves_representable_float_literals(tmp_path):
+    from math import copysign, isnan
+
+    from scitex_io import load
+
+    path = tmp_path / "number.json"
+    path.write_text(
+        "[1.7976931348623157e308, 5e-324, -0e-900, 0e900, NaN, Infinity, -Infinity]",
+        encoding="utf-8",
+    )
+
+    values = load(path)
+
+    assert values[:2] == [1.7976931348623157e308, 5e-324]
+    assert values[2:4] == [0.0, 0.0]
+    assert [copysign(1.0, value) for value in values[2:4]] == [-1.0, 1.0]
+    assert isnan(values[4])
+    assert values[5:] == [float("inf"), float("-inf")]
+
 if __name__ == "__main__":
     import os
 

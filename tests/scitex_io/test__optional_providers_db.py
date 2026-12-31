@@ -5,13 +5,13 @@
 Two behaviours are contracted, matching the figrecipe / scitex_stats
 provider pattern:
 
-- **scitex-db present** → ``.db`` dispatches through the registry to
+- **scitex-db present** → ``.db`` and ``.sqlite`` dispatch through the registry to
   ``scitex_db.SQLite3(path, **kwargs)``. ``stx.io.load("foo.db")``
   returns the full wrapper (not a raw ``sqlite3.Connection``) so
   callers reach ``get_rows`` / ``load_array`` / ``save_array`` without
   importing scitex_db directly.
 
-- **scitex-db absent** → ``.db`` stays unregistered, ``_register_scitex_db``
+- **scitex-db absent** → both extensions stay unregistered, ``_register_scitex_db``
   reports ``False`` rather than raising, and ``stx.io.load("foo.db")``
   fails loud through the standard "no handler registered" error path
   (the silent-fallback antipattern removed in the scitex-db
@@ -24,27 +24,38 @@ import sqlite3
 import pytest
 
 import scitex_io
-from scitex_io import _optional_providers
-from scitex_io._registry import get_loader
-
-scitex_db = pytest.importorskip("scitex_db", reason="scitex-db optional extra")
-
-
-@pytest.fixture(autouse=True)
-def _ensure_registered():
-    # Arrange: trigger _ensure_builtin_handlers_registered (idempotent).
-    scitex_io.list_formats()
-    yield
+from scitex_io import _optional_providers, _registry
+from scitex_io._registry import get_loader, register_loader
 
 
 @pytest.fixture
-def empty_db_path(tmp_path):
+def scitex_db():
+    provider = pytest.importorskip("scitex_db", reason="scitex-db optional extra")
+    scitex_io.list_formats()
+    return provider
+
+
+@pytest.fixture(params=[".db", ".sqlite"])
+def isolated_suffix(request):
+    suffix = request.param
+    registries = (_registry._builtin_loaders, _registry._user_loaders)
+    saved = [dict(registry) for registry in registries]
+    for registry in registries:
+        registry.pop(suffix, None)
+    yield suffix
+    for registry, original in zip(registries, saved):
+        registry.clear()
+        registry.update(original)
+
+
+@pytest.fixture(params=[".db", ".sqlite"])
+def empty_db_path(tmp_path, request):
     # Arrange: an on-disk SQLite file with a trivial table so SQLite3
     # has something to open. The connection is opened-and-closed inside
     # the fixture so we only `yield` the path string — `yield` (not
     # `return`) satisfies STX-TQ005 because the fixture body touches a
     # resource-acquiring call (`sqlite3.connect(...)`).
-    path = os.path.join(str(tmp_path), "test.db")
+    path = os.path.join(str(tmp_path), f"test{request.param}")
     conn = sqlite3.connect(path)
     conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v REAL)")
     conn.commit()
@@ -52,11 +63,13 @@ def empty_db_path(tmp_path):
     yield path
 
 
+@pytest.mark.usefixtures("scitex_db")
 class TestScitexDbPresent:
-    def test_loader_registered_for_dot_db(self):
+    @pytest.mark.parametrize("suffix", [".db", ".sqlite"])
+    def test_loader_registered_for_suffix(self, suffix):
         # Arrange
         # Act
-        loader = get_loader(".db")
+        loader = get_loader(suffix)
         # Assert
         assert callable(loader)
 
@@ -67,12 +80,12 @@ class TestScitexDbPresent:
         # Assert
         assert registered is True
 
-    def test_load_returns_scitex_db_sqlite3_wrapper(self, empty_db_path):
+    def test_load_returns_scitex_db_sqlite3_wrapper(self, empty_db_path, scitex_db):
         # Arrange
         # Act
-        result = scitex_io.load(empty_db_path, cache=False)
-        # Assert
-        assert isinstance(result, scitex_db.SQLite3)
+        with scitex_io.load(empty_db_path) as result:
+            # Assert
+            assert isinstance(result, scitex_db.SQLite3)
 
 
 class TestGracefulAbsent:
@@ -88,18 +101,28 @@ class TestGracefulAbsent:
         # Assert
         assert registered is False
 
-    def test_absent_provider_does_not_change_the_loader(self):
-        # Arrange: capture the currently-resolved `.db` loader (set by the
-        # autouse fixture that runs `list_formats()` -> the scitex-db
-        # provider has already registered the real loader).
-        before = get_loader(".db")
-
+    def test_absent_provider_does_not_register_a_loader(self, isolated_suffix):
+        # Arrange
         def absent_importer():
             return None
 
         # Act
         _optional_providers._register_scitex_db(importer=absent_importer)
 
-        # Assert: an absent provider never mutates the registry. The same
-        # loader is still in place.
-        assert get_loader(".db") is before
+        # Assert
+        assert get_loader(isolated_suffix) is None
+
+
+@pytest.mark.usefixtures("scitex_db")
+def test_sqlite_provider_preserves_user_loader_priority(isolated_suffix):
+    # Arrange
+    def load_name(path, **kwargs):
+        return os.path.basename(path)
+
+    register_loader(isolated_suffix, load_name)
+
+    # Act
+    _optional_providers._register_scitex_db()
+
+    # Assert
+    assert get_loader(isolated_suffix) is load_name

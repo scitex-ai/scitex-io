@@ -5,6 +5,7 @@
 
 import re
 import warnings
+from collections.abc import Mapping
 
 import yaml
 from ruamel.yaml import YAML
@@ -18,7 +19,7 @@ _OLD_BOOLEAN_WORD = re.compile(r"\b(yes|no|on|off)\b", re.IGNORECASE)
 
 
 def _load_yaml(lpath, lower=False):
-    """Load YAML file with optional key lowercasing.
+    """Load YAML, optionally lowercasing top-level string keys.
 
     Read as YAML 1.2, by the library that writes it. An unquoted ``yes``,
     ``no``, ``on`` or ``off`` is text; one warning per file names each of them.
@@ -38,13 +39,23 @@ def _load_yaml(lpath, lower=False):
         places = _find_old_booleans(YAML(typ="safe", pure=True).compose(text))
         if places:
             warnings.warn(
-                f"{lpath}: {'; '.join(places)}. "
-                "Read as text now; write true or false.",
+                f"{lpath}: {'; '.join(places)}. Read as text now; write true or false.",
                 stacklevel=2,
             )
 
-    if lower:
-        obj = {k.lower(): v for k, v in obj.items()}
+    if lower and isinstance(obj, Mapping):
+        lowered = {}
+        original_keys = {}
+        for key, value in obj.items():
+            name = key.lower() if isinstance(key, str) else key
+            if name in original_keys:
+                raise yaml.YAMLError(
+                    f"{lpath}: keys {original_keys[name]!r} and {key!r} "
+                    f"both become {name!r} when lowercased"
+                )
+            original_keys[name] = key
+            lowered[name] = value
+        return lowered
     return obj
 
 
