@@ -139,7 +139,7 @@ python -m pip install scitex-io
 Python 3.11 or later is required. The base package covers the Quick Start.
 For Excel (`.xlsx`), MATLAB, HDF5, and images, install
 `python -m pip install "scitex-io[formats]"`.
-The [five-format example](examples/load_wine_formats.py) uses the
+The [five-format example](https://github.com/scitex-ai/scitex-io/blob/main/examples/load_wine_formats.py) uses the
 [UCI Wine Quality dataset](https://doi.org/10.24432/C56S3T) (CC BY 4.0).
 Download its ZIP, then run this from the repository root with a new output directory.
 
