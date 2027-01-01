@@ -86,6 +86,13 @@ mcp = [
 markdown = [
     "html2text",
 ]
+formats = [
+    "openpyxl",
+    "scipy",
+    "pymatreader",
+    "h5py",
+    "Pillow",
+]
 scientific = [
     "scipy",
     "h5py",
