@@ -98,6 +98,26 @@ def test_text_layer_table_carries_provenance(text_table_pdf):
     )
 
 
+@pytest.mark.parametrize(("pages", "read"), [(None, [0]), ([0], [0]), ([], [])])
+def test_only_the_chosen_pages_are_read(text_table_pdf, pages, read):
+    # Arrange
+    path = text_table_pdf
+    # Act
+    tables = _load_pdf(path, mode="tables", pages=pages)
+    # Assert
+    assert list(tables) == read
+
+
+@pytest.mark.parametrize("page", [-1, 1])
+def test_a_page_that_is_not_there_raises(text_table_pdf, page):
+    # Arrange
+    path = text_table_pdf
+    # Act
+    # Assert
+    with pytest.raises(IndexError, match="has 1 page"):
+        _load_pdf(path, mode="tables", pages=[page])
+
+
 def test_ocr_false_on_image_only_pdf_finds_no_real_table(image_only_pdf):
     # Arrange
     path = image_only_pdf

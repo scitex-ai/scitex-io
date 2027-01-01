@@ -119,7 +119,14 @@ db = [
 stats = [
     "scitex-stats>=1.6.0",
 ]
+# The Web API and agent tools of a SciTeX host (scitex_io._rest). Reading needs
+# pdfplumber; scanned pages need PyMuPDF and scitex-cv on that host as well.
+server = [
+    "scitex-sdk>=0.5.0",
+    "pdfplumber",
+]
 dev = [
+    "scitex-sdk>=0.5.0",  # see [server]
     "pytest>=7.0",
     "pytest-cov",
     "pytest-xdist>=3.0.0",
@@ -210,6 +217,8 @@ all = [
     "figrecipe>=0.28",
     "scitex-db>=0.1.11",
     "scitex-stats>=1.6.0",
+    "scitex-sdk>=0.5.0",
+    "pdfplumber",
 ]
 
 [project.scripts]
@@ -220,6 +229,9 @@ scitex-io = "scitex_io"
 
 [project.entry-points."scitex_dev.skills"]
 scitex-io = "scitex_io"
+
+[project.entry-points."scitex.apis"]
+io = "scitex_io._rest:PLUGIN"
 
 [project.entry-points."scitex_dev.linter.plugins"]
 io = "scitex_io._linter.plugin:get_plugin"

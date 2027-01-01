@@ -11,6 +11,12 @@ Installation
 
    pip install scitex-io[mcp]
 
+On a SciTeX host
+----------------
+
+With ``pip install 'scitex-io[server]'`` a SciTeX host can also offer ``io_tables_read``, which reads
+the tables of a PDF file in a project. The host decides who may use it.
+
 Starting the Server
 -------------------
 
