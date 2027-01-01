@@ -3,8 +3,8 @@
 """Shell + symbolic-link helpers for scitex-io save().
 
 Extracted from ``_save.py`` (which had grown past the module line limit) so
-that file stays a focused save orchestrator. ``sh`` is the small subprocess
-wrapper used to run ``ln``/``rm``; ``_symlink`` / ``_symlink_to`` create the
+that file stays a focused save orchestrator. ``sh`` is a small subprocess
+wrapper, kept for callers; ``_symlink`` / ``_symlink_to`` create the
 convenience links that ``save(..., symlink_from_cwd=...)`` / ``symlink_to=...``
 request. ``_save`` re-imports all three, so existing references keep working.
 
@@ -14,6 +14,7 @@ never ``.._save``.
 
 import os as _os
 import subprocess
+import uuid
 from pathlib import Path
 
 from scitex_logging import getLogger as _getLogger
@@ -49,17 +50,30 @@ def _is_self_link(target, link_path):
 
 
 def _link(target, link_path):
-    """``ln -sfr target link_path``; warn on failure, note it for provenance.
+    """Make a relative link at ``link_path``; warn on failure, note it for provenance.
+
+    The link is made under a hidden name and then takes the place of the earlier
+    one in one step, so that nobody finds no link in between.
 
     A created link is recorded on the active save's write capture so the
     post-save hook payload carries the ``symlink -> target`` relation (the
-    target realpath is what observers hash). A failed ``ln`` is logged at
+    target realpath is what observers hash). A failed link is logged at
     WARNING rather than ignored.
     """
     from .._observers._capture import note_symlink
 
-    if not sh(["ln", "-sfr", f"{target}", f"{link_path}"], verbose=False):
-        logger.warning(f"symlink creation failed: {link_path} -> {target}")
+    folder, name = _os.path.split(_os.path.abspath(link_path))
+    folder = _os.path.realpath(folder)
+    new = _os.path.join(folder, f".{uuid.uuid4().hex}")
+    try:
+        _os.symlink(_os.path.relpath(_os.path.realpath(target), folder), new)
+        try:
+            _os.replace(new, _os.path.join(folder, name))
+        except OSError:
+            _os.unlink(new)
+            raise
+    except OSError as error:
+        logger.warning(f"symlink creation failed: {link_path} -> {target} ({error})")
         return
     note_symlink(link_path)
 
@@ -111,10 +125,10 @@ def _symlink(spath, spath_cwd, symlink_from_cwd, verbose, spath_final=None):
     scitex-io#55 / neurovista 2026-06-27: when the save target already
     resolves under the cwd (the common case for
     ``save(obj, "./output/.../x.png", symlink_from_cwd=True)``), the link
-    source and the link path are the SAME file, and ``ln -sfr`` collapses
+    source and the link path are the SAME file, and a relative link collapses
     the relative target to the file's own basename — an ``x.png -> x.png``
     self-loop that overwrites the real artefact and crashes any reader
-    doing ``Path.resolve()``. We refuse such a link (before any ``rm``)
+    doing ``Path.resolve()``. We refuse such a link (before anything changes)
     so the saved file survives untouched.
     """
     if symlink_from_cwd and (spath != spath_cwd):
@@ -129,7 +143,6 @@ def _symlink(spath, spath_cwd, symlink_from_cwd, verbose, spath_final=None):
         if _is_in_the_way(spath_cwd, target):
             return
         _os.makedirs(_os.path.dirname(spath_cwd), exist_ok=True)
-        sh(["rm", "-f", f"{spath_cwd}"], verbose=False)
         _link(target, spath_cwd)
         if verbose:
             logger.success(f"(Symlinked to: {spath_cwd})")
@@ -139,7 +152,7 @@ def _symlink_to(spath_final, symlink_to, verbose):
     """Create a symbolic link at the specified path pointing to the saved file.
 
     Same self-loop guard as ``_symlink``: if ``symlink_to`` denotes the
-    very file that was just saved, refuse the link (before any ``rm``) so
+    very file that was just saved, refuse the link (before anything changes) so
     the real artefact is not replaced by an ``x -> x`` self-loop.
 
     An earlier link is replaced, never followed: what it points to is the
@@ -163,7 +176,6 @@ def _symlink_to(spath_final, symlink_to, verbose):
         if _is_in_the_way(symlink_to, spath_final):
             return
         _os.makedirs(_os.path.dirname(symlink_to), exist_ok=True)
-        sh(["rm", "-f", f"{symlink_to}"], verbose=False)
         _link(spath_final, symlink_to)
         if verbose:
             logger.success(f"(Symlinked to: {symlink_to})")
