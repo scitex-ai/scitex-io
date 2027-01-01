@@ -33,8 +33,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `Int64`). Where values, column names or rows would change without a word, saving raises an error:
   text mixed with bytes, such integers in row names or nested values, the names `1` and `"1"`
   together, column names with which the file cannot be read again (such as periods), and for
-  `.parquet` rows without columns. Names of several types are saved as text, with a warning; so are
-  categories that are not text in `.parquet`, which come back as plain values.
+  `.parquet` rows without columns. Names of several types are saved as text, with a warning.
+  A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
 - PDF tables: the error for a missing package names what to install.
 - New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
