@@ -3,6 +3,8 @@
 # Time-stamp: "2024-11-14 07:41:31 (ywatanabe)"
 # File: ./scitex_repo/src/scitex/io/_load_modules/_pandas.py
 
+import os
+
 
 def _set_missing_words(kwargs):
     """Take only the empty cell, NaN and nan as missing.
@@ -74,7 +76,12 @@ def _load_parquet(lpath, **kwargs):
 
     if not lpath.lower().endswith(".parquet"):
         raise ValueError("File must have .parquet extension")
-    return pd.read_parquet(lpath, **kwargs)
+    if not os.path.isfile(lpath) or kwargs.get("filesystem") is not None:
+        return pd.read_parquet(lpath, **kwargs)  # such as a folder of parts
+    # Given a name, pandas opens the file twice. Saved again in between, it would
+    # be read with the description of the earlier one and seem to be corrupt.
+    with open(lpath, "rb") as file:
+        return pd.read_parquet(file, **kwargs)
 
 
 def _load_feather(lpath, **kwargs):

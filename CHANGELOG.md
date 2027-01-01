@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.9] — 2027-01-01
+
+- Loading a `.parquet` file could stop with an error such as "corrupt file?" when another program
+  saved the same file again at that moment. **No data was lost and the file was whole:** loading it
+  once more worked. The file was opened twice while it was read, and had been replaced in between.
+  Now it is opened once.
+
 ## [0.16.8] — 2027-01-01
 
 - A link (`symlink_to=`, `symlink_from_cwd=True`) is moved on in one step. Before, there was no link
