@@ -116,10 +116,21 @@ def _png_options(image):
     return {"pnginfo": info}
 
 
+# What an ICC profile says at byte 16 about the colours it is for.
+_PROFILE_OF_MODE = {"RGB": b"RGB ", "L": b"GRAY", "CMYK": b"CMYK"}
+
+
 def _jpeg_options(image):
     """Resolution and colour profile; Pillow drops them unless they are given."""
-    names = ("dpi", "icc_profile")
-    return {name: image.info[name] for name in names if image.info.get(name)}
+    options = {}
+    dpi = image.info.get("dpi")
+    if isinstance(dpi, tuple) and len(dpi) == 2:
+        options["dpi"] = dpi
+    profile = image.info.get("icc_profile")
+    # Made grey, a picture still has the profile of its earlier colours.
+    if profile and profile[16:20] == _PROFILE_OF_MODE.get(image.mode):
+        options["icc_profile"] = profile
+    return options
 
 
 def _pictures_in(image):
@@ -131,7 +142,16 @@ def _pictures_in(image):
     if type(image) is Image.Image:
         return 1, False
     shown = image.copy()
-    count = getattr(image, "n_frames", 1)
+    try:
+        count = getattr(image, "n_frames", 1)
+        if count > 1 and image.tell() == 0:
+            # PNG and WebP know the number without going to the file.
+            image.seek(1)
+            if image.format == "WEBP":  # goes there only when it is loaded
+                image.load()
+            image.seek(0)
+    except (ValueError, OSError, EOFError):  # file closed: only this picture is left
+        count = 1
     changed = (image.mode, image.getpalette(), image.tobytes()) != (
         shown.mode,
         shown.getpalette(),
@@ -163,6 +183,20 @@ def _tiff_pages(image):
     image.seek(0)
     _put_back(image, first)
     return first, {"save_all": True, "append_images": others}
+
+
+def _write_gif(image, spath):
+    """Save all pictures, and leave the caller the one that was shown."""
+    count, _ = _pictures_in(image)
+    if count == 1:
+        write_picture(image, spath)
+        return
+    page, shown = image.tell(), image.copy()
+    try:
+        write_picture(image, spath, save_all=True)
+    finally:
+        image.seek(page)
+        _put_back(image, shown)
 
 
 def _warn_of_other_pictures(image, spath):
@@ -241,7 +275,7 @@ def save_image(obj, spath, **kwargs):
     elif ending.endswith(".gif"):
         # PIL image
         if _is_pil_image(obj):
-            write_picture(obj, spath, save_all=True)
+            _write_gif(obj, spath)
         # plotly - convert via PNG first
         elif _is_plotly_figure(obj):
             buf = _io.BytesIO()

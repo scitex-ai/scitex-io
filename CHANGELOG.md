@@ -35,6 +35,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `.vmrk` is read through the `.vhdr` file beside it.
 - `read_cells`: all cells, also when the `.xlsx` file states a wrong size; in `.xls` files, dates,
   times, true/false and error values like those in `.xlsx`.
+- Saving an animated picture as `.gif` leaves your own picture as it was, and works after its file
+  is closed (then only the current picture is saved).
+- `H5Explorer.load` gives the same values as `load`.
 - Saving an animated picture as `.png` or `.jpg` warns that only the current picture is saved.
 
 ## [0.16.10] — 2027-01-01

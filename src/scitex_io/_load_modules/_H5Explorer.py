@@ -138,16 +138,9 @@ class H5Explorer:
         item = self.file[path]
 
         if isinstance(item, h5py.Dataset):
-            data = item[()]
-            # Decode bytes to string if needed
-            if isinstance(data, bytes):
-                return data.decode("utf-8")
-            # Handle pickled objects (stored as np.void)
-            elif isinstance(data, np.void):
-                import pickle
+            from ._hdf5 import _load_h5_object
 
-                return pickle.loads(data.tobytes())
-            return data
+            return _load_h5_object(item)
         elif isinstance(item, h5py.Group):
             # Load group as dictionary
             result = {}
