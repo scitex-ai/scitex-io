@@ -97,6 +97,15 @@ def _load_zarr_group(group, *, allow_pickle=False):
 
 def _load_zarr_dataset(dataset, *, allow_pickle=False):
     """Load individual Zarr dataset."""
+    metadata = dataset.metadata
+    if allow_pickle is not True and metadata.zarr_format == 2:
+        codecs = (metadata.compressor, *(metadata.filters or ()))
+        if any(getattr(codec, "codec_id", None) == "pickle" for codec in codecs):
+            raise ValueError(
+                f"Zarr dataset {dataset.name!r} uses the pickle codec. "
+                "Pass allow_pickle=True only for a trusted store."
+            )
+
     if (
         dataset.ndim == 1
         and dataset.dtype == "uint8"

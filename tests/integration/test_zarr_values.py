@@ -4,8 +4,9 @@ import numpy as np
 import pytest
 
 from scitex_io import ZarrExplorer, load, save
+from scitex_io._load_modules._zarr import _load_zarr_dataset
 
-pytest.importorskip("zarr")
+zarr = pytest.importorskip("zarr")
 
 
 @pytest.fixture
@@ -72,6 +73,33 @@ def test_trusted_zarr_zip_loads_a_selected_pickled_value(tmp_path):
     result = load(path, key="nested/x", allow_pickle=True)
     # Assert
     assert result == [1, "a"]
+
+
+@pytest.mark.parametrize("codec_role", ["compressors", "filters"])
+def test_zarr_v2_rejects_pickle_codec_before_reading_chunks(path, codec_role):
+    # Arrange
+    from numcodecs import Pickle
+
+    metadata = {"compressors": None, codec_role: [Pickle()]}
+    array = zarr.create_array(str(path), shape=(0,), dtype="i4", zarr_format=2, **metadata)
+
+    # Act
+    def read():
+        return _load_zarr_dataset(array)
+
+    # Assert
+    with pytest.raises(ValueError, match="pickle codec"):
+        read()
+
+
+def test_zarr_v2_loads_numeric_values_with_ordinary_codecs(path):
+    # Arrange
+    values = np.arange(4, dtype=np.int16)
+    zarr.create_array(str(path), data=values, zarr_format=2)
+    # Act
+    result = load(path)
+    # Assert
+    assert (result.dtype, result.tolist()) == (values.dtype, values.tolist())
 
 
 def test_zarr_explorer_requires_permission_for_pickled_values(path):
