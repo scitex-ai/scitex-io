@@ -391,7 +391,7 @@ def save(
         spath_cwd = _os.path.normpath(spath_cwd)
         # Defensive cleanup: if a previous (pre-fix) run left a broken
         # or self-looping symlink at the anchor, remove it now so the
-        # downstream ``rm -f`` / ``ln -sfr`` aren't forced to interact
+        # new link isn't forced to interact
         # with a path that ``Path.resolve()`` would refuse to follow.
         if _os.path.islink(spath_cwd) and (
             symlink_from_cwd or spath_cwd == _os.path.normpath(spath)

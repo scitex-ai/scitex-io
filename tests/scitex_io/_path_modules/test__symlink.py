@@ -16,6 +16,7 @@ branch and asserts the link is refused.
 from __future__ import annotations
 
 import os
+import threading
 
 import numpy as np
 import pandas as pd
@@ -442,6 +443,64 @@ class TestFolderForLinks:
         sio.save(Picture(1), str(tmp_path / "p.png"), symlink_to=data)
         # Assert
         assert _standing(data) == {"p.png": "-> p.png", "p.csv": "-> p.csv"}
+
+
+class TestLinkInOneStep:
+    """Whoever opens the link while it is moved on finds the earlier or the new file."""
+
+    @staticmethod
+    def _times_missing(link, move_on):
+        missing, done = [], threading.Event()
+
+        def look():
+            while not done.is_set():
+                missing.append(not os.path.exists(link))
+
+        reader = threading.Thread(target=look)
+        reader.start()
+        for number in range(40):
+            move_on(number % 2)
+        done.set()
+        reader.join()
+        return sum(missing)
+
+    def test_symlink_to_is_never_missing(self, tmp_path):
+        # Arrange
+        link = str(tmp_path / "latest")
+        files = [str(tmp_path / name) for name in ("run0", "run1")]
+        for file in files:
+            open(file, "w").close()
+        os.symlink("run0", link)
+        # Act
+        missing = self._times_missing(
+            link, lambda n: _symlink_to(files[n], link, verbose=False)
+        )
+        # Assert
+        assert (missing, sorted(os.listdir(tmp_path))) == (0, ["latest", "run0", "run1"])
+
+    def test_symlink_from_cwd_is_never_missing(self, tmp_path):
+        # Arrange
+        link = str(tmp_path / "latest")
+        files = [str(tmp_path / name) for name in ("run0", "run1")]
+        for file in files:
+            open(file, "w").close()
+        os.symlink("run0", link)
+        # Act
+        missing = self._times_missing(
+            link, lambda n: _symlink(files[n], link, True, False)
+        )
+        # Assert
+        assert (missing, sorted(os.listdir(tmp_path))) == (0, ["latest", "run0", "run1"])
+
+    def test_link_is_relative_also_through_a_linked_folder(self, tmp_path):
+        # Arrange: ``data`` is a link to a folder on another level
+        (tmp_path / "disk" / "deep").mkdir(parents=True)
+        (tmp_path / "data").symlink_to(tmp_path / "disk" / "deep")
+        (tmp_path / "run").write_text("run")
+        # Act
+        _symlink_to(str(tmp_path / "run"), f"{tmp_path}/data/x", verbose=False)
+        # Assert
+        assert os.readlink(tmp_path / "disk" / "deep" / "x") == "../../run"
 
 
 if __name__ == "__main__":
