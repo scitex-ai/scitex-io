@@ -301,6 +301,26 @@ def test_zip_store_survives_a_group_that_fails(tmp_path):
     assert (error, _tree(tmp_path)) == (TypeError, before)
 
 
+@pytest.mark.skipif(not Path("/proc/self/fd").is_dir(), reason="needs Linux procfs")
+def test_failed_zip_save_closes_archive_while_exception_is_retained(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    # Act
+    error = None
+    try:
+        sio.save({"x": Unsavable()}, str(path), store_type="zip", verbose=False)
+    except TypeError as caught:
+        error = caught
+    targets = map(os.path.realpath, Path("/proc/self/fd").iterdir())
+    open_archives = [target for target in targets if target.startswith(f"{tmp_path}/")]
+    # Assert
+    assert (str(error), open_archives, list(tmp_path.iterdir())) == (
+        "cannot be saved",
+        [],
+        [],
+    )
+
+
 def test_group_in_a_store_of_format_2_can_be_read(tmp_path):
     # Arrange
     path = tmp_path / "store.zarr"

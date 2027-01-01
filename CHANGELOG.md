@@ -7,6 +7,29 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] — 2027-01-02
+
+### New
+
+- `pip install 'scitex-io[formats]'` installs support for Excel (`.xlsx`),
+  MATLAB, HDF5, and images.
+
+### Raises an error or warns
+
+- Loading Zarr data stored as a pickle requires `allow_pickle=True`. Use that option only
+  for trusted stores. Regular numeric, text and byte arrays still load with the defaults.
+
+### Changed
+
+- Zarr support now requires Zarr 3.1 or later. Zarr 3.0.0 was withdrawn and fails
+  array round-trip tests.
+
+### Mended
+
+- New SVG metadata uses the `https://scitex.ai/metadata` namespace. Existing SVGs still load.
+- Public `save` and `load` support `.zarr.zip`. Older ZIP stores named `.zarr` also load.
+- Failed Zarr ZIP saves close the temporary archive before cleaning it up.
+
 ## [0.17.0] — 2027-01-01
 
 Files that earlier versions saved are read as before. In more cases where a file format would change

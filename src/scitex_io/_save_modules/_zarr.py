@@ -54,7 +54,7 @@ def _require_zarr_save(spath, compressor, store_type):
     if isinstance(compressor, str) and (GzipCodec is None or ZstdCodec is None):
         raise ImportError(
             "Zarr string compression requires GzipCodec and ZstdCodec; "
-            "install scitex-io[scientific] with Zarr>=3."
+            "install scitex-io[scientific] with Zarr>=3.1."
         )
     if store_type == "zip" or (
         store_type == "auto" and (spath.lower().endswith(".zip"))
@@ -66,7 +66,7 @@ def _require_zarr_save(spath, compressor, store_type):
         if ZipStore is None:
             raise ImportError(
                 "Zarr ZIP saving requires zarr.storage.ZipStore; "
-                "install scitex-io[scientific] with Zarr>=3."
+                "install scitex-io[scientific] with Zarr>=3.1."
             )
         return ZipStore
 
@@ -79,7 +79,7 @@ def _save_zarr(
     chunks=True,
     store_type="auto",
     consolidate_metadata=False,
-    _building=False,
+    _zip_store=None,
     **kwargs,
 ):
     """
@@ -124,22 +124,27 @@ def _save_zarr(
         else:
             store_type = "directory"
 
-    if store_type == "zip" and not _building:  # the whole archive, or nothing
+    if store_type == "zip" and _zip_store is None:
         options = {"compressor": compressor, "chunks": chunks, **kwargs}
         with _one_at_a_time(spath):
             if parts and os.path.isfile(spath):
                 _add_to_zip_store(obj, spath, key, **options)
                 return
-            with new_beside(spath) as new_path:
+            with new_beside(spath) as new_path, ZipStore(new_path, mode="w") as store:
                 _save_zarr(
-                    obj, new_path, key=key, store_type="zip", _building=True, **options
+                    obj,
+                    new_path,
+                    key=key,
+                    store_type="zip",
+                    _zip_store=store,
+                    **options,
                 )
+        log.info(f"✅ Saved to Zarr (zip): {spath}" + (f"/{key}" if key else ""))
         return
 
     # Create appropriate store
     if store_type == "zip":
-        store = ZipStore(spath, mode="w")
-        root = zarr.open(store, mode="w")
+        root = zarr.open(_zip_store, mode="w")
     else:
         # Directory store
         # Remove file if it exists (tempfile creates files, but zarr needs directories)
@@ -229,9 +234,11 @@ def _save_zarr(
                     )
                     ds[...] = data_array
 
-    if not parts and store_type == "zip":
-        write_datasets(root)
-    elif not parts:
+    if store_type == "zip":
+        write_datasets(root.create_group("/".join(parts)) if parts else root)
+        return
+
+    if not parts:
         for name in obj:
             above = str(name).split("/")[:-1]
             taken = ["/".join(above[:i]) for i in range(1, len(above) + 1)]
@@ -247,8 +254,6 @@ def _save_zarr(
                 _move_into(room, spath)
         finally:
             shutil.rmtree(room, ignore_errors=True)
-    elif store_type == "zip":  # always a new file
-        write_datasets(root.create_group("/".join(parts)))
     else:
         # An earlier group of this name is replaced when the new one is complete.
         group = root
@@ -261,10 +266,6 @@ def _save_zarr(
                     new_path, mode="w", zarr_format=root.metadata.zarr_format
                 )
             )
-
-    # Close ZIP store if needed
-    if store_type == "zip":
-        store.close()
 
     # The list of a consolidated store does not know what was just written.
     if getattr(root.metadata, "consolidated_metadata", None) is not None:

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-io"
-version = "0.17.0"
+version = "0.18.0"
 description = "Universal scientific data I/O with plugin registry"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -16,7 +16,7 @@ keywords = [
     "scientific-data",
     "io",
     "hdf5",
-    "zarr>=3",
+    "zarr",
     "csv",
     "numpy",
     "pandas",
@@ -86,10 +86,17 @@ mcp = [
 markdown = [
     "html2text",
 ]
+formats = [
+    "openpyxl",
+    "scipy",
+    "pymatreader",
+    "h5py",
+    "Pillow",
+]
 scientific = [
     "scipy",
     "h5py",
-    "zarr>=3",
+    "zarr>=3.1",
     "numcodecs",
     "matplotlib",
 ]
@@ -192,7 +199,7 @@ dev = [
     "optuna",             # tested via _load_modules/_optuna + _save_modules/_optuna_study
     "scipy",              # [scientific] core
     "h5py",               # [scientific] hdf5
-    "zarr>=3",            # [scientific] zarr
+    "zarr>=3.1",          # [scientific] zarr
     "xarray",             # [netcdf]
     "h5netcdf",           # [netcdf] netCDF-4 files
     "figrecipe>=0.28",    # optional synergy: .fig.zip/.plt.zip bundle dispatch
@@ -222,7 +229,7 @@ all = [
     "fastmcp>=2.0",
     "scipy",
     "h5py",
-    "zarr>=3",
+    "zarr>=3.1",
     "numcodecs",
     "matplotlib",
     "xarray",
