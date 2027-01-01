@@ -13,6 +13,35 @@ def path(tmp_path):
     return tmp_path / "data.zarr"
 
 
+@pytest.mark.parametrize("name", ["data.zarr.zip", "data.ZARR.ZIP"])
+def test_zarr_zip_suffix_round_trips_an_array(tmp_path, name):
+    # Arrange
+    path = tmp_path / name
+    values = np.arange(6, dtype=np.int16).reshape(2, 3)
+    # Act
+    save({"x": values}, path, verbose=False)
+    result = load(path)["x"]
+    # Assert
+    assert (path.is_file(), result.dtype, result.shape, result.tolist()) == (
+        True,
+        values.dtype,
+        values.shape,
+        values.tolist(),
+    )
+
+
+@pytest.mark.parametrize("name", ["data.zarr", "data.zarr.zip"])
+def test_load_reads_an_existing_zarr_zip_archive(tmp_path, name):
+    # Arrange
+    source = tmp_path / "source.zarr"
+    save({"x": [4, 5]}, source, store_type="zip", verbose=False)
+    path = source.rename(tmp_path / name)
+    # Act
+    result = load(path)
+    # Assert
+    assert result["x"].tolist() == [4, 5]
+
+
 @pytest.mark.parametrize(
     "value",
     [

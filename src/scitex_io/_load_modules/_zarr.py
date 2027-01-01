@@ -8,7 +8,10 @@ __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 import pickle
+from contextlib import ExitStack, closing
+from pathlib import Path
 from typing import Any, Optional
+from zipfile import is_zipfile
 
 try:
     import zarr
@@ -31,29 +34,31 @@ def _load_zarr(lpath: str, key: Optional[str] = None, **kwargs) -> Any:
     --------
     Any : Loaded data
     """
-    from pathlib import Path
-
+    if zarr is None:
+        raise ImportError("Zarr loading requires zarr; install scitex-io[scientific].")
     lpath_obj = Path(lpath)
 
-    try:
-        # Check if it's a zip store
-        if lpath.lower().endswith(".zip"):
-            # zarr v3 moved ZipStore to zarr.storage
-            try:
-                from zarr.storage import ZipStore
-            except ImportError:
-                ZipStore = zarr.ZipStore  # type: ignore[attr-defined]
-            store = ZipStore(lpath, mode="r")
-            root = zarr.open(store, mode="r")
-        # Check if it's consolidated
-        elif lpath_obj.joinpath(".zmetadata").exists():
-            root = zarr.open_consolidated(lpath, mode="r")
-        else:
-            # Regular directory store
-            root = zarr.open(lpath, mode="r")
-    except ValueError:
-        raise FileNotFoundError(f"Cannot open Zarr store: {lpath}")
+    with ExitStack() as resources:
+        try:
+            if lpath_obj.is_file() and (
+                lpath_obj.suffix.lower() == ".zip" or is_zipfile(lpath_obj)
+            ):
+                try:
+                    from zarr.storage import ZipStore
+                except ImportError:
+                    ZipStore = zarr.ZipStore  # type: ignore[attr-defined]
+                store = resources.enter_context(closing(ZipStore(lpath, mode="r")))
+                root = zarr.open(store, mode="r")
+            elif lpath_obj.joinpath(".zmetadata").exists():
+                root = zarr.open_consolidated(lpath, mode="r")
+            else:
+                root = zarr.open(lpath, mode="r")
+        except ValueError as error:
+            raise FileNotFoundError(f"Cannot open Zarr store: {lpath}") from error
+        return _read_zarr(root, key)
 
+
+def _read_zarr(root, key):
     # Navigate to target
     if key:
         if key not in root:
