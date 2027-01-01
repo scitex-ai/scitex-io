@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-io"
-version = "0.16.10"
+version = "0.17.0"
 description = "Universal scientific data I/O with plugin registry"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -93,6 +93,15 @@ scientific = [
     "numcodecs",
     "matplotlib",
 ]
+# SciPy reads the classic format, h5netcdf netCDF-4 (it does not install h5py).
+# Licences, read in the published packages: xarray 2026.12.0 Apache-2.0,
+# h5netcdf 1.9.0 BSD-3-Clause.
+netcdf = [
+    "xarray",
+    "h5netcdf",
+    "h5py",
+    "scipy",
+]
 optuna = [
     "optuna",
 ]
@@ -119,7 +128,15 @@ db = [
 stats = [
     "scitex-stats>=1.6.0",
 ]
+# The Web API and agent tools of a SciTeX host (scitex_io._rest). Reading needs
+# pdfplumber; scanned pages need PyMuPDF and scitex-cv on that host as well.
+# This extra installs scitex-sdk, which is licensed under AGPL-3.0.
+server = [
+    "scitex-sdk>=0.5.0",
+    "pdfplumber",
+]
 dev = [
+    "scitex-sdk>=0.5.0",  # see [server]
     "pytest>=7.0",
     "pytest-cov",
     "pytest-xdist>=3.0.0",
@@ -176,6 +193,8 @@ dev = [
     "scipy",              # [scientific] core
     "h5py",               # [scientific] hdf5
     "zarr>=3",            # [scientific] zarr
+    "xarray",             # [netcdf]
+    "h5netcdf",           # [netcdf] netCDF-4 files
     "figrecipe>=0.28",    # optional synergy: .fig.zip/.plt.zip bundle dispatch
     "scitex-stats>=1.6.0",  # see [stats]
     "scitex-db>=0.1.11",   # optional synergy: .db dispatch via SQLite3 wrapper
@@ -192,7 +211,7 @@ docs = [
 # LITERALLY (not via the `scitex-io[mcp]` etc. self-reference, which
 # fails to resolve during editable installs because the package isn't
 # on PyPI yet at install time). Mirrors the union of `[mne]`,
-# `[mcp]`, `[scientific]`, `[optuna]`, `[figrecipe]`, `[db]`, `[stats]`.
+# `[mcp]`, `[scientific]`, `[netcdf]`, `[optuna]`, `[figrecipe]`, `[db]`, `[stats]`.
 # Invariant: `[dev]` ⊇ `[all]` (the test suite must cover every
 # optional-dep code path) — keep both in sync when adding a new
 # optional dep.
@@ -206,10 +225,14 @@ all = [
     "zarr>=3",
     "numcodecs",
     "matplotlib",
+    "xarray",
+    "h5netcdf",
     "optuna",
     "figrecipe>=0.28",
     "scitex-db>=0.1.11",
     "scitex-stats>=1.6.0",
+    "scitex-sdk>=0.5.0",
+    "pdfplumber",
 ]
 
 [project.scripts]
@@ -220,6 +243,9 @@ scitex-io = "scitex_io"
 
 [project.entry-points."scitex_dev.skills"]
 scitex-io = "scitex_io"
+
+[project.entry-points."scitex.apis"]
+io = "scitex_io._rest:PLUGIN"
 
 [project.entry-points."scitex_dev.linter.plugins"]
 io = "scitex_io._linter.plugin:get_plugin"

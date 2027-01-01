@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-06-12 13:45:00 (ywatanabe)"
-# File: /ssh:sp:~/proj/.claude-worktree/scitex_repo/src/scitex/io/_save_modules/_html.py
 # ----------------------------------------
 import os
 

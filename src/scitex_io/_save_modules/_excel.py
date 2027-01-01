@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-10-01 20:31:51 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_excel.py
 # ----------------------------------------
 from __future__ import annotations
 import os
@@ -150,7 +149,29 @@ def _apply_stats_styling(df, spath, n_index=0):
     wb.save(spath)
 
 
-def save_excel(obj, spath, style=True, **kwargs):
+def _write_sheet(df, file, allow_formulas, engine=None, engine_kwargs=None, **kwargs):
+    """Write ``df``; unless formulas are allowed, text stays text.
+
+    Without this, the text "=10+2" becomes a formula and "#DIV/0!" an error
+    value, and both are read back as missing values.
+    """
+    import pandas as pd
+
+    # Not as a context manager: after an error its exit raises another one.
+    writer = pd.ExcelWriter(file, engine=engine, engine_kwargs=engine_kwargs)
+    if writer.engine == "xlsxwriter" and not allow_formulas:
+        writer.book.strings_to_formulas = False
+    df.to_excel(writer, **kwargs)
+    if writer.engine == "openpyxl" and not allow_formulas:
+        for sheet in writer.book.worksheets:
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if cell.data_type in ("f", "e"):
+                        cell.data_type = "s"
+    writer.close()
+
+
+def save_excel(obj, spath, style=True, *, allow_formulas=False, **kwargs):
     """Handle Excel file saving with optional statistical formatting.
 
     Parameters
@@ -162,6 +183,9 @@ def save_excel(obj, spath, style=True, **kwargs):
     style : bool, default True
         If True, automatically apply conditional formatting to statistical results
         (p-values colored by significance level). Set to False to disable styling.
+    allow_formulas : bool, default False
+        True writes text that begins with "=" as an Excel formula. By default
+        it stays the text it is.
     **kwargs
         Additional keyword arguments passed to pandas.DataFrame.to_excel().
         ``index`` is True by default unless the index only counts the rows.
@@ -217,7 +241,7 @@ def save_excel(obj, spath, style=True, **kwargs):
         kwargs.setdefault("merge_cells", False)
     # Given a name, pandas knows no engine for one that ends in ".XLSX".
     with open(spath, "wb") as file:
-        df.to_excel(file, **kwargs)
+        _write_sheet(df, file, allow_formulas, **kwargs)
 
     # Apply styling if enabled and data contains statistical results
     if style and _is_statistical_results(df):

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-14 05:28:34 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_hdf5.py
 # ----------------------------------------
 import os
 __FILE__ = __file__
@@ -27,9 +26,14 @@ except ImportError:  # optional: pip install scitex-io[all]
     h5py = None
 import numpy as np
 
+from ._lists import is_masked, list_as_array
+
 import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
+
+# Marks the uint8 dataset that was saved from Python bytes.
+_BINARY_ATTR = "_scitex_binary"
 
 
 class SWMRFile:
@@ -318,6 +322,25 @@ def _require_hdf5_save():
         )
 
 
+def _path_in_file(path):
+    """``path`` as HDF5 understands it: ``/a//./b/`` is ``a/b``."""
+    if "\0" in path:
+        raise ValueError(f"Cannot save to HDF5: a zero byte ends the name {path!r}.")
+    return "/".join(part for part in path.split("/") if part not in ("", "."))
+
+
+def _name_under(key, name):
+    """The path of ``name`` below ``key``; one that begins with / starts at the top."""
+    path = _path_in_file(name)
+    if key and name.startswith("/"):
+        if not path.startswith(f"{key}/"):
+            raise ValueError(f"Cannot save to HDF5: {name!r} is outside of {key!r}.")
+        path = path[len(key) + 1 :]
+    if not path:
+        raise ValueError(f"Cannot save to HDF5: {name!r} is no name for a value.")
+    return path
+
+
 def _save_hdf5(
     obj,
     spath,
@@ -366,13 +389,13 @@ def _save_hdf5(
     _require_hdf5_save()
     if not isinstance(obj, dict):
         obj = {"data": obj}
-    names = [str(name) for name in obj]
+    whole_file = key is None
+    key = _path_in_file(key or "")
+    names = [_name_under(key, str(name)) for name in obj]
     if len(set(names)) < len(names):
         raise ValueError(
             f"Cannot save to HDF5: two keys have the same name as text: {names}"
         )
-    whole_file = key is None
-    key = "/".join(part for part in (key or "").split("/") if part)
 
     # Ensure directory exists
     spath = os.path.realpath(spath)
@@ -479,8 +502,18 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             del written
             return
 
+        if isinstance(data, bytes):
+            # As a string, HDF5 would end it at a zero byte.
+            dataset = group.create_dataset(
+                name, data=np.frombuffer(data, dtype=np.uint8)
+            )
+            dataset.attrs[_BINARY_ATTR] = True
+            return
+
         options = {}
-        if hasattr(data, "__array__"):
+        if is_masked(data):
+            values = None  # HDF5 would show what the mask hides
+        elif hasattr(data, "__array__"):
             # NumPy arrays and array-like objects
             values = np.asarray(data)
             # Chunk and compress large arrays
@@ -491,14 +524,13 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
                 options["compression_opts"] = compression_opts
             options.update(kwargs)
         elif isinstance(data, (list, tuple)):
-            try:
-                values = np.asarray(data)
-            except Exception:  # such as lists of different lengths
-                values = None
+            values = list_as_array(data)
         else:
             values = data
 
-        if _has_hdf5_type(values):
+        # h5py writes NumPy's StringDType ("T"), but gives it back as bytes.
+        variable_text = getattr(getattr(values, "dtype", None), "kind", "") == "T"
+        if _has_hdf5_type(values) and not variable_text:
             written = group.create_dataset(name, data=values, **options)
         else:
             written = group.create_dataset(name, data=np.void(pickle.dumps(data)))
@@ -515,12 +547,24 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
         ) from e
 
 
+def _names_end_early(dtype):
+    """Whether a field name has a zero byte, where HDF5 would end it."""
+    if dtype.subdtype:
+        dtype = dtype.base
+    return any(
+        "\0" in name or _names_end_early(dtype[name]) for name in dtype.names or ()
+    )
+
+
 def _has_hdf5_type(values):
     """Whether HDF5 can hold ``values`` without pickling."""
     if values is None or isinstance(values, (str, dict)):
         return False
+    dtype = np.asarray(values).dtype
+    if _names_end_early(dtype):
+        return False
     try:
-        h5py.h5t.py_create(np.asarray(values).dtype, logical=True)
+        h5py.h5t.py_create(dtype, logical=True)
     except TypeError:
         return False
     return True

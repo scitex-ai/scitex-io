@@ -93,6 +93,7 @@ html_theme_options = {
 }
 
 html_static_path = ["_static"]
+html_css_files = ["tables.css"]
 html_title = f"{project} v{release}"
 html_short_title = project
 

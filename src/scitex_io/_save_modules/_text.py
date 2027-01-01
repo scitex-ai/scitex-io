@@ -7,17 +7,17 @@
 def _save_text(obj, spath):
     """
     Save text content to a file.
-    
+
     Parameters
     ----------
     obj : str
         The text content to save.
     spath : str
         Path where the text file will be saved.
-        
+
     Returns
     -------
     None
     """
-    with open(spath, "w") as file:
+    with open(spath, "w", encoding="utf-8", newline="") as file:
         file.write(obj)

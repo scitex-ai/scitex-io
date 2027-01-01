@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-11 15:44:00 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_zarr.py
 # ----------------------------------------
 import json
 import os
@@ -38,7 +37,12 @@ except ImportError:  # optional: pip install scitex-io[all]
 
 import scitex_logging as slogging
 
+from ._lists import is_masked, list_as_array
+
 log = slogging.getLogger(__name__)
+
+# Files of Zarr itself, in formats 2 and 3.
+_OWN_FILES = {"zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata"}
 
 
 def _require_zarr_save(spath, compressor, store_type):
@@ -108,6 +112,10 @@ def _save_zarr(
     # Convert to dict if needed
     if not isinstance(obj, dict):
         obj = {"data": obj}
+    for name in obj:
+        names = [part for part in str(name).split("/") if part]
+        if not names or _OWN_FILES & set(names) or "\0" in str(name):
+            raise ValueError(f"A value in a Zarr store cannot have the name {name!r}.")
 
     # Determine store type
     if store_type == "auto":
@@ -163,21 +171,29 @@ def _save_zarr(
 
     def write_datasets(target_group):
         for dataset_name, data in obj.items():
-            if isinstance(data, str):
+            if isinstance(data, str) and not data.endswith("\0"):
                 # String data — no compression.
                 arr = np.array(data)
                 ds = _create(target_group, dataset_name, arr, compressors=None)
                 ds[...] = arr
-            elif isinstance(data, (int, float, bool)):
+            elif isinstance(data, (int, float, bool)) and np.array(data).dtype != object:
                 # Scalar — wrap in 0-d array.
                 arr = np.array(data)
                 ds = _create(target_group, dataset_name, arr)
                 ds[...] = arr
             else:
                 # Array data
-                data_array = np.asarray(data)
+                binary = isinstance(data, bytes)
+                if binary:
+                    data_array = np.frombuffer(data, dtype=np.uint8)
+                elif isinstance(data, str) or is_masked(data):
+                    data_array = None  # Zarr would drop the end, or the mask
+                elif isinstance(data, (list, tuple)):
+                    data_array = list_as_array(data)
+                else:
+                    data_array = np.asarray(data)
 
-                if data_array.dtype == np.object_:
+                if data_array is None or data_array.dtype == np.object_:
                     # Complex objects — pickle them.
                     import pickle
 
@@ -196,13 +212,20 @@ def _save_zarr(
                     # a concrete tuple or the literal "auto" — convert
                     # legacy `chunks=True` to "auto".
                     z_chunks = "auto" if chunks is True else chunks
+                    options = dict(kwargs)
+                    if binary:
+                        # As a string, Zarr would drop zero bytes at its end.
+                        options["attributes"] = {
+                            **(kwargs.get("attributes") or {}),
+                            "_scitex_binary": True,
+                        }
                     ds = _create(
                         target_group,
                         dataset_name,
                         data_array,
                         chunks=z_chunks,
                         compressors=compressor,
-                        **kwargs,
+                        **options,
                     )
                     ds[...] = data_array
 

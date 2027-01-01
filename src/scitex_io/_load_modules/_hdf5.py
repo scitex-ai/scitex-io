@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-12 07:04:14 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_load_modules/_hdf5.py
 # ----------------------------------------
 import os
+
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
@@ -16,7 +16,7 @@ except ImportError:  # optional: pip install scitex-io[all]
     h5py = None
 import numpy as np
 
-from .._save_modules._hdf5 import SWMRFile
+from .._save_modules._hdf5 import _BINARY_ATTR, SWMRFile
 
 
 def _load_hdf5(lpath, key=None, swmr=True, max_retries=10, **kwargs):
@@ -25,7 +25,8 @@ def _load_hdf5(lpath, key=None, swmr=True, max_retries=10, **kwargs):
         try:
             with SWMRFile(lpath, "r", swmr=swmr) as h5_file:
                 if key:
-                    if key not in h5_file:
+                    # HDF5 would look for the part before a zero byte.
+                    if "\0" in str(key) or key not in h5_file:
                         return None
                     target = h5_file[key]
                 else:
@@ -57,18 +58,27 @@ def _load_h5_object(h5_obj):
 
     elif isinstance(h5_obj, h5py.Dataset):
         data = h5_obj[()]
+        if h5_obj.ndim == 1 and h5_obj.dtype == np.dtype("uint8"):
+            binary = h5_obj.attrs.get(_BINARY_ATTR)
+            if isinstance(binary, (bool, np.bool_)) and binary:
+                return data.tobytes()
 
         # Handle different data types
         if isinstance(data, bytes):
             return data.decode("utf-8")
-        elif isinstance(data, np.void):
-            # Unpickle data
+        elif isinstance(data, np.void) and data.dtype.names is None:
+            # save() stores what HDF5 has no type for as a pickle in such a value.
+            # Opaque values of other programs, or an np.void, are given as they are.
+            content = data.tobytes()
+            if content[:1] != b"\x80" or content[-1:] != b".":
+                return data
             import pickle
 
-            return pickle.loads(data.tobytes())
+            return pickle.loads(content)
         else:
             return data
     else:
         return h5_obj
+
 
 # EOF

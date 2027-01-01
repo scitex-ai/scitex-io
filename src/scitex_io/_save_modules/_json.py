@@ -48,6 +48,22 @@ def _warn_of_lost_row_names(lost):
     )
 
 
+def _keys_kept_apart(table):
+    """``table``, unless two of its keys have the same name in a JSON file."""
+    if all(isinstance(key, str) for key in table):
+        return table
+    seen = {}
+    for key in table:
+        name = next(iter(json.loads(json.dumps({key: 0}))))
+        if name in seen:
+            raise ValueError(
+                f"Cannot save to JSON: the keys {seen[name]!r} and {key!r} are both "
+                f"{name!r} there, and only the last value would be read back."
+            )
+        seen[name] = key
+    return table
+
+
 def _convert_to_serializable(obj: Any, lost: list) -> Any:
     """
     Convert non-JSON-serializable objects to serializable format.
@@ -66,8 +82,11 @@ def _convert_to_serializable(obj: Any, lost: list) -> Any:
     # Handle pandas DataFrame
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DataFrame':
         refuse_same_names(obj.columns, "columns")
-        names = {} if is_plain_index(obj.index) else _row_names(obj)
-        return {**names, **obj.to_dict("list")}
+        # Rows without columns are only in the index.
+        rows_only = len(obj.index) and not len(obj.columns)
+        plain = is_plain_index(obj.index) and not rows_only
+        names = {} if plain else _row_names(obj)
+        return _keys_kept_apart({**names, **obj.to_dict("list")})
 
     if hasattr(obj, '__class__') and obj.__class__.__name__ == 'Series':
         if not is_plain_index(obj.index):
@@ -79,15 +98,12 @@ def _convert_to_serializable(obj: Any, lost: list) -> Any:
 
     # Handle dict recursively
     if isinstance(obj, dict):
+        _keys_kept_apart(obj)
         return {key: _convert_to_serializable(value, lost) for key, value in obj.items()}
 
-    # Handle list recursively
-    if isinstance(obj, list):
+    # Handle list and tuple recursively
+    if isinstance(obj, (list, tuple)):
         return [_convert_to_serializable(item, lost) for item in obj]
-
-    # Handle tuple
-    if isinstance(obj, tuple):
-        return list(obj)
 
     # Default: return as-is and let json.dump handle or error
     return obj

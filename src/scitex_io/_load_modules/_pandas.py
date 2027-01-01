@@ -36,6 +36,9 @@ def _load_csv(lpath, **kwargs):
 
     # A first column without title that only counts the rows is the index that
     # DataFrame.to_csv writes by default. Every other column is data.
+    # So are columns the caller named, and the parts of a file read bit by bit.
+    if not isinstance(obj, pd.DataFrame) or kwargs.keys() & {"names", "usecols"}:
+        return obj
     if len(obj.columns) and obj.columns[0] == "Unnamed: 0":
         if is_plain_index(pd.Index(obj.iloc[:, 0].array)):
             obj = obj.iloc[:, 1:]

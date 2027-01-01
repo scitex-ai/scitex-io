@@ -51,6 +51,11 @@ Format Table
      - Yes
      - Yes
      - scipy.io
+   * - **netCDF**
+     - ``.nc``
+     - No
+     - Yes
+     - xarray (``pip install 'scitex-io[netcdf]'``)
    * - **Pickle**
      - ``.pkl``, ``.pickle``, ``.pkl.gz``
      - Yes
@@ -73,6 +78,11 @@ Format Table
      - catboost
    * - **JSON**
      - ``.json``
+     - Yes
+     - Yes
+     - json (stdlib)
+   * - **JSON Lines**
+     - ``.jsonl``
      - Yes
      - Yes
      - json (stdlib)
@@ -146,6 +156,14 @@ Format Table
      - No
      - Yes
      - mne
+
+MATLAB files written by ``save()`` store scalars as 1 × 1 arrays and
+one-dimensional vectors as rows. To save a column vector, reshape the
+array to ``(n, 1)`` before saving. Use the default load options to preserve
+complex values. If you need logical variables as NumPy booleans, pass
+``mat_dtype=True`` and select those variables with ``variable_names``.
+Both ``mat_dtype=True`` and ``matlab_compatible=True`` raise an error if
+SciPy would discard imaginary components.
 
 
 Two-Tier Registry

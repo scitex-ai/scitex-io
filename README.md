@@ -28,7 +28,8 @@
 
 > **Please update:** 0.1.0 to 0.16.3 can lose earlier data; 0.16.4 still can when several threads
 > or programs save the same file or `.zarr` store; 0.2.12 to 0.16.5 can with `symlink_to=`.
-> Use 0.16.6 or later.
+> Up to 0.16.9, an `.h5` save on a full disk can make Python crash at the next one.
+> Use 0.16.10 or later.
 >
 > Added to a `.bib` or `.csv` file, or saved a picture as `.PNG` or `.JPG` in capital letters?
 > Look for the earlier data in a backup or in git.
@@ -93,10 +94,10 @@ See the [runnable ZIP example](https://github.com/scitex-ai/scitex-io/blob/devel
 |----------|-----------|
 | Spreadsheet | `.csv`, `.tsv`, `.xlsx`, `.xls`, `.xlsm`, `.xlsb` |
 | Columnar | `.parquet`, `.feather` |
-| Scientific | `.npy`, `.npz`, `.mat`, `.hdf5`, `.h5`, `.zarr` |
+| Scientific | `.npy`, `.npz`, `.mat`, `.hdf5`, `.h5`, `.zarr`, `.nc` (load only, with `scitex-io[netcdf]`) |
 | Serialization | `.pkl`, `.pickle`, `.pkl.gz`, `.joblib` |
 | ML/DL | `.pth`, `.pt`, `.cbm` |
-| Config | `.json`, `.yaml`, `.yml`, `.xml` |
+| Config | `.json`, `.jsonl`, `.yaml`, `.yml`, `.xml` |
 | Database | `.db` (SQLite3) |
 | Documents | `.txt`, `.md`, `.pdf`, `.docx`, `.tex`, `.log` |
 | Code | `.py`, `.sh`, `.css`, `.js` |
@@ -137,6 +138,8 @@ python -m pip install scitex-io
 
 Python 3.11 or later is required. The base package covers the Quick Start.
 Use `python -m pip install "scitex-io[mcp]"` for the MCP server.
+The `scitex-io[server]` extra lets a SciTeX host read PDF tables.
+This extra installs scitex-sdk, which is licensed under AGPL-3.0.
 The `scitex-io[all]` extra also installs optional format, development, and
 documentation dependencies.
 

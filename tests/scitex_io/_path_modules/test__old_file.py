@@ -161,6 +161,8 @@ import pandas as pd
 import scitex_io as sio
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+# Without room Python 3.11 would leave cut .pyc files, which stop later programs.
+sys.dont_write_bytecode = True
 resource.setrlimit(resource.RLIMIT_FSIZE, (100_000, 100_000))
 sio.save(pd.DataFrame({"a": [2] * 150_000}), sys.argv[1], mode=sys.argv[2], verbose=False)
 """

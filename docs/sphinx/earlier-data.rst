@@ -3,7 +3,7 @@ Earlier data and failed saves
 
 .. warning::
 
-   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Please use 0.16.6 or later.
+   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Up to 0.16.9, an ``.h5`` save on a full disk can make Python crash at the next one. Please use 0.16.10 or later.
 
 Lost although the disk was fine
 -------------------------------
@@ -32,7 +32,7 @@ Also:
 
 .. list-table::
    :header-rows: 1
-   :widths: 45 35 20
+   :widths: 40 35 25
 
    * - What was done
      - What was lost
@@ -58,7 +58,7 @@ Lost when a save failed
 
 .. list-table::
    :header-rows: 1
-   :widths: 45 35 20
+   :widths: 40 35 25
 
    * - What was done
      - What was lost
@@ -91,6 +91,17 @@ Mended in 0.16.6
 - ``symlink_to=`` changes only the link, never what it points to. A real file, or an earlier ``.zarr`` store, at the place of the link stays; no link is made then, and the log says so.
 - Pictures are replaced in one step: whoever looks at one while it is saved again sees the earlier or the new one. Not so for figures of figrecipe and figures with their own ``savefig``.
 
+Mended in 0.17.0
+----------------
+
+Up to 0.16.10 these were saved with other values, without an error. If you have such files, compare them with the source.
+
+- ``.xlsx``: text that begins with ``=``, and text like ``#DIV/0!``, was read back as a missing value.
+- ``.npz``, ``.mat``, ``.h5``, ``.zarr``, lists in ``.npy``, and arrays inside ``.parquet`` and ``.feather`` tables: masked values came back as ordinary numbers.
+- ``.parquet``, ``.feather``: integers above 2**53 beside a missing value were rounded.
+- ``.tiff``: of several pages, only one was saved.
+- ``.h5`` with ``key="a"``: a name that begins with ``/`` and is not below ``a`` was not saved when the file existed already; in a new file it was put beside ``a``.
+
 What 0.16.6 still leaves
 ------------------------
 
@@ -99,7 +110,7 @@ What 0.16.6 still leaves
 - ``.zarr`` stopped while new arrays are moved in: some of them are there, each of them whole.
 - ``bundle.unpack`` into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.
 - CSV with ``mode="a"``: after a failure the last row can be cut short. Earlier rows are kept.
-- ``.h5`` on a full disk: h5py can crash Python itself. The earlier file is kept.
+- ``.h5`` on a full disk: the next ``.h5`` save can crash Python. The earlier file is kept. Mended in 0.16.10.
 - No earlier file: after a failure half a new file can stay.
 - ``.PKL.GZ`` in capital letters is refused with an error. The earlier file is kept.
 - Program killed: the earlier file can stand in the same folder under a hidden name (``.<random>.old``), and an unfinished new one in a hidden folder.

@@ -150,7 +150,7 @@ def save_tex(
         tex_content = _wrap_in_document(tex_content)
 
     # Write to file
-    with open(spath, "w") as f:
+    with open(spath, "w", encoding="utf-8", newline="") as f:
         f.write(tex_content)
 
 

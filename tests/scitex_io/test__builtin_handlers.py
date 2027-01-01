@@ -85,6 +85,7 @@ EXPECTED_LOAD_EXTS = [
     ".npy",
     ".npz",
     ".mat",
+    ".nc",
     ".hdf5",
     ".h5",
     ".zarr",

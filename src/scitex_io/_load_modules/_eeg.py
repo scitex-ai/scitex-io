@@ -28,6 +28,7 @@ def _load_eeg_data(
 
     This function supports various EEG file formats including BrainVision, EDF, BDF, GDF, CNT, EGI, and SET.
     It also handles special cases for .eeg files (BrainVision and Nihon Koden).
+    A BrainVision .vmrk file is read through the .vhdr file of the same name beside it.
 
     Parameters:
     -----------
@@ -60,7 +61,7 @@ def _load_eeg_data(
     if mne_module is None:
         if not MNE_AVAILABLE:
             raise ImportError(
-                "Loading EEG files (.vhdr / .edf / .bdf / .gdf / .cnt "
+                "Loading EEG files (.vhdr / .vmrk / .edf / .bdf / .gdf / .cnt "
                 "/ .egi / .eeg / .set) requires the 'mne' package. "
                 "Install with: pip install 'scitex-io[mne]'"
             )
@@ -102,7 +103,8 @@ def _load_eeg_data(
         # Load the data based on the file extension
         if extension in ["vhdr", "vmrk"]:
             # Load BrainVision data
-            raw = mne_module.io.read_raw_brainvision(lpath, preload=True, **kwargs)
+            header = os.path.splitext(lpath)[0] + ".vhdr" if extension == "vmrk" else lpath
+            raw = mne_module.io.read_raw_brainvision(header, preload=True, **kwargs)
         elif extension == "edf":
             # Load European data format
             raw = mne_module.io.read_raw_edf(lpath, preload=True, **kwargs)
