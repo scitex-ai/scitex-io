@@ -53,8 +53,8 @@ Format Table
      - scipy.io
    * - **netCDF**
      - ``.nc``
-     - Yes
      - No
+     - Yes
      - xarray (``pip install 'scitex-io[netcdf]'``)
    * - **Pickle**
      - ``.pkl``, ``.pickle``, ``.pkl.gz``
