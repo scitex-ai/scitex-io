@@ -1,5 +1,8 @@
 """``io.tables.read`` as a host runs it: real PDF files in a real project."""
 
+import subprocess
+import sys
+
 import pytest
 
 pytest.importorskip("scitex_sdk.app.api_exec")
@@ -70,7 +73,7 @@ def test_one_page_can_be_chosen(ask):
 
 def test_numbers_are_given_as_numbers_on_request(ask):
     # Arrange
-    pytest.importorskip("scitex_cv")
+    pytest.importorskip("scitex_cv", minversion="0.5.0")
     # Act
     tables = ask(page=1, numeric=True).body["data"]["tables"]
     # Assert
@@ -96,6 +99,7 @@ def test_a_scanned_page_can_be_asked_for(ask):
         ({"path": "data/a\0.pdf"}, 422, "io.path_outside_project"),
         ({"path": "data/notes.pdf"}, 422, "io.not_readable"),
         ({"path": "data/broken.pdf"}, 422, "io.not_readable"),
+        ({"path": "x" * 300}, 422, "io.not_readable"),
         ({"page": 0}, 400, "io.invalid_request"),
         ({"page": 3}, 400, "io.invalid_request"),
         ({"ocr": True}, 400, "io.invalid_request"),
@@ -108,3 +112,23 @@ def test_a_request_that_does_not_fit_is_refused(ask, tmp_path, params, status, c
     answer = ask(**params)
     # Assert: and the folder on the host is not told
     assert (answer.status, answer.body["code"], folder in str(answer.body)) == (status, code, False)
+
+
+def test_a_missing_package_is_told_without_a_folder_of_the_host(ask, tmp_path):
+    # Arrange: a program without pdfplumber, by Python's own way to say so
+    script = (
+        "import sys; sys.modules['pdfplumber'] = None\n"
+        "from types import SimpleNamespace as N\n"
+        "from pathlib import Path\n"
+        "from scitex_sdk.app.api_exec import ApiProblem\n"
+        "from scitex_sdk.host import ProjectAccess\n"
+        "from scitex_io._rest._handlers import read_tables\n"
+        "project = ProjectAccess('o/p', 'p', Path(sys.argv[1]))\n"
+        "try: read_tables(N(params={'path': 'data/report.pdf'}, project=project))\n"
+        "except ApiProblem as problem: print(problem.status, problem.code, problem.detail)\n"
+    )
+    command = [sys.executable, "-c", script, str(tmp_path / "project")]
+    # Act
+    told = subprocess.run(command, capture_output=True, text=True).stdout
+    # Assert
+    assert (told[:21], str(tmp_path) in told) == ("503 io.reader_missing", False)

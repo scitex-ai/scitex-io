@@ -23,11 +23,15 @@ def _pdf_in(project, relative):
         raise ApiProblem(
             422, "io.path_outside_project", "The path must stay inside the project."
         ) from None
-    if not path.is_file():
-        raise ApiProblem(404, "io.file_not_found", f"No file {relative!r} in the project.")
-    with path.open("rb") as file:
-        if b"%PDF-" not in file.read(1024):
-            raise ApiProblem(422, "io.not_readable", f"{relative!r} is no PDF file.")
+    try:
+        if not path.is_file():
+            raise ApiProblem(404, "io.file_not_found", f"No file {relative!r} in the project.")
+        with path.open("rb") as file:
+            start = file.read(1024)
+    except OSError:  # no permission, a name that is too long
+        raise ApiProblem(422, "io.not_readable", "The file cannot be opened.") from None
+    if b"%PDF-" not in start:
+        raise ApiProblem(422, "io.not_readable", f"{relative!r} is no PDF file.")
     return path
 
 
@@ -63,7 +67,13 @@ def read_tables(call):
     try:
         found = _load_pdf(str(path), mode="tables", ocr=ocr, numeric=numeric, pages=pages)
     except ImportError as error:
-        raise ApiProblem(503, "io.reader_missing", str(error)) from error
+        # Not the text of the error: it can name a folder of the host.
+        raise ApiProblem(
+            503,
+            "io.reader_missing",
+            "This host lacks a package: pdfplumber for tables, scitex-cv[tables] for numeric, "
+            "and with ocr also PyMuPDF and the models of scitex-cv.",
+        ) from error
     except IndexError as error:
         raise ApiProblem(400, "io.invalid_request", str(error)) from error
     except Exception as error:  # the PDF packages raise many kinds
