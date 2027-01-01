@@ -35,6 +35,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   together, column names with which the file cannot be read again (such as periods), and for
   `.parquet` rows without columns. Names of several types are saved as text, with a warning.
   A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
+- An animated PNG saved as `.png` keeps its pictures, their times and its number of turns. Saving a
+  picture whose file is closed warns that other pictures in it are left out.
 - `.h5`: names and values that were changed without a word, mended:
   - With `key="a"`, a name that begins with `/` and is not below `a` was lost; it raises an error.
   - A zero byte in a name or `key` raises an error. HDF5 ended the name there, and `key="run\0x"`
@@ -53,7 +55,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Saving an animated picture as `.gif` leaves your own picture as it was, and works after its file
   is closed (then only the current picture is saved).
 - `H5Explorer.load` gives the same values as `load`.
-- Saving an animated picture as `.png` or `.jpg` warns that only the current picture is saved.
+- Saving an animated picture of another format as `.png`, or any as `.jpg`, warns
+  that only the current picture is saved.
 
 ## [0.16.10] — 2027-01-01
 
