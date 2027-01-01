@@ -438,6 +438,58 @@ def test_pymatreader_fallback_loads_hdf5_mat_that_scipy_rejects():
         os.unlink(path)
 
 
+@pytest.fixture
+def mixed_mat_path(tmp_path):
+    path = tmp_path / "mixed.mat"
+    sio.savemat(
+        path,
+        {"values": np.array([[1 + 2j, 3 - 4j]]), "flag": np.array([[True, False]])},
+    )
+    return path
+
+
+@pytest.mark.parametrize("option", ["mat_dtype", "matlab_compatible"])
+def test_matlab_load_refuses_to_drop_imaginary_values(mixed_mat_path, option):
+    # Arrange
+    import scitex_io
+
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="imaginary.*default load options"):
+        scitex_io.load(mixed_mat_path, **{option: True})
+
+
+def test_matlab_default_load_preserves_complex_values(mixed_mat_path):
+    # Arrange
+    import scitex_io
+
+    # Act
+    values = scitex_io.load(mixed_mat_path)["values"]
+
+    # Assert
+    assert (values.tolist(), values.shape, values.dtype) == (
+        [[1 + 2j, 3 - 4j]],
+        (1, 2),
+        np.dtype("complex128"),
+    )
+
+
+def test_matlab_load_can_select_logical_values_from_mixed_file(mixed_mat_path):
+    # Arrange
+    import scitex_io
+
+    # Act
+    result = scitex_io.load(mixed_mat_path, mat_dtype=True, variable_names=["flag"])
+
+    # Assert
+    variables = {
+        name: (value.tolist(), value.dtype)
+        for name, value in result.items()
+        if not name.startswith("__")
+    }
+    assert variables == {"flag": ([[True, False]], np.dtype(bool))}
+
+
 if __name__ == "__main__":
     import os
 

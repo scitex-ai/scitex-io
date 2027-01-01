@@ -451,6 +451,13 @@ automatically from the file extension.</p>
 </tr>
 </tbody>
 </table>
+<p>MATLAB files written by <code class="docutils literal notranslate"><span class="pre">save()</span></code> store scalars as 1 × 1 arrays and
+one-dimensional vectors as rows. To save a column vector, reshape the
+array to <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">1)</span></code> before saving. Use the default load options to preserve
+complex values. If you need logical variables as NumPy booleans, pass
+<code class="docutils literal notranslate"><span class="pre">mat_dtype=True</span></code> and select those variables with <code class="docutils literal notranslate"><span class="pre">variable_names</span></code>.
+Both <code class="docutils literal notranslate"><span class="pre">mat_dtype=True</span></code> and <code class="docutils literal notranslate"><span class="pre">matlab_compatible=True</span></code> raise an error if
+SciPy would discard imaginary components.</p>
 </section>
 <section id="two-tier-registry">
 <h2>Two-Tier Registry<a class="headerlink" href="#two-tier-registry" title="Link to this heading"></a></h2>

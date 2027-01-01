@@ -45,7 +45,7 @@ def _save(
     handler = _resolve_save_handler(spath)
     # The image wrapper historically returns before imports on a direct dry run.
     if handler is not handle_image_with_csv or not dry_run:
-        _preflight_save_handler(handler, spath, kwargs)
+        _preflight_save_handler(handler, spath, kwargs, obj=obj)
     _execute_save_handler(
         handler,
         obj,
@@ -107,11 +107,17 @@ def _resolve_save_handler(spath):
     return handler
 
 
-def _preflight_save_handler(handler, spath, kwargs):
+def _preflight_save_handler(handler, spath, kwargs, *, obj):
     """Check only the genuinely selected builtin; custom savers stay independent."""
     # A resolved registry callable keeps its real globals even if a caller
     # later removes the module-cache entry. Do not import unrelated builtins.
     namespace = handler.__globals__ if isinstance(handler, _FunctionType) else {}
+    if namespace.get(
+        "__name__"
+    ) == __package__ + "._save_modules._matlab" and handler is namespace.get(
+        "_save_matlab"
+    ):
+        namespace["_validate_matlab_fields"](obj)
     if namespace.get(
         "__name__"
     ) == __package__ + "._save_modules._hdf5" and handler is namespace.get(
