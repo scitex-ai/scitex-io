@@ -124,7 +124,8 @@ def _jpeg_options(image):
     """Resolution and colour profile; Pillow drops them unless they are given."""
     options = {}
     dpi = image.info.get("dpi")
-    if isinstance(dpi, tuple) and len(dpi) == 2:
+    # A TIFF file can say 0/0, which is not a number.
+    if isinstance(dpi, tuple) and len(dpi) == 2 and all(0 < v < 2**16 for v in dpi):
         options["dpi"] = dpi
     profile = image.info.get("icc_profile")
     # Made grey, a picture still has the profile of its earlier colours.
