@@ -6,16 +6,17 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supported Formats &mdash; SciTeX IO v0.16.10</title>
+  <title>Supported Formats &mdash; SciTeX IO v0.17.0</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/tables.css?v=3df4fcf6" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=9e32664a"></script>
+      <script src="_static/documentation_options.js?v=0c3dd48d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -84,6 +85,7 @@
 <li class="toctree-l2"><a class="reference internal" href="earlier-data.html#lost-when-a-save-failed">Lost when a save failed</a></li>
 <li class="toctree-l2"><a class="reference internal" href="earlier-data.html#mended-in-0-16-5">Mended in 0.16.5</a></li>
 <li class="toctree-l2"><a class="reference internal" href="earlier-data.html#mended-in-0-16-6">Mended in 0.16.6</a></li>
+<li class="toctree-l2"><a class="reference internal" href="earlier-data.html#mended-in-0-17-0">Mended in 0.17.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="earlier-data.html#what-0-16-6-still-leaves">What 0.16.6 still leaves</a></li>
 </ul>
 </li>
@@ -98,6 +100,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="mcp.html">MCP Server</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mcp.html#on-a-scitex-host">On a SciTeX host</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#starting-the-server">Starting the Server</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#available-tools">Available Tools</a></li>
@@ -335,32 +338,44 @@ automatically from the file extension.</p>
 <td><p>Yes</p></td>
 <td><p>scipy.io</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>Pickle</strong></p></td>
+<tr class="row-odd"><td><p><strong>netCDF</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.nc</span></code></p></td>
+<td><p>Yes</p></td>
+<td><p>No</p></td>
+<td><p>xarray (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'scitex-io[netcdf]'</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Pickle</strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.pkl</span></code>, <code class="docutils literal notranslate"><span class="pre">.pickle</span></code>, <code class="docutils literal notranslate"><span class="pre">.pkl.gz</span></code></p></td>
 <td><p>Yes</p></td>
 <td><p>Yes</p></td>
 <td><p>pickle / gzip</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>Joblib</strong></p></td>
+<tr class="row-odd"><td><p><strong>Joblib</strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.joblib</span></code></p></td>
 <td><p>Yes</p></td>
 <td><p>Yes</p></td>
 <td><p>joblib</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>PyTorch</strong></p></td>
+<tr class="row-even"><td><p><strong>PyTorch</strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.pth</span></code>, <code class="docutils literal notranslate"><span class="pre">.pt</span></code></p></td>
 <td><p>Yes</p></td>
 <td><p>Yes</p></td>
 <td><p>torch</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>CatBoost</strong></p></td>
+<tr class="row-odd"><td><p><strong>CatBoost</strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.cbm</span></code></p></td>
 <td><p>Yes</p></td>
 <td><p>Yes</p></td>
 <td><p>catboost</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>JSON</strong></p></td>
+<tr class="row-even"><td><p><strong>JSON</strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.json</span></code></p></td>
+<td><p>Yes</p></td>
+<td><p>Yes</p></td>
+<td><p>json (stdlib)</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>JSON Lines</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.jsonl</span></code></p></td>
 <td><p>Yes</p></td>
 <td><p>Yes</p></td>
 <td><p>json (stdlib)</p></td>

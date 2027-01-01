@@ -7,11 +7,42 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- New: a SciTeX host can read the tables of a PDF in a project (`io.tables.read`, extra `[server]`).
+## [0.17.0] — 2027-01-01
+
+Files that earlier versions saved are read as before. In more cases where a file format would change
+your values without a word, `save()` now raises an error and keeps the earlier file.
+
+### New
+
+- `.nc` (netCDF) can be loaded, as an `xarray.Dataset`: `pip install 'scitex-io[netcdf]'`.
+- `.jsonl` (JSON Lines). A table is saved row by row.
+- A SciTeX host can read the tables of a PDF in a project (`io.tables.read`, extra `[server]`).
   `load(path, mode="tables", pages=[0, 2])` reads only these pages.
-- README and help advise 0.16.10 or later: up to 0.16.9, an `.h5` save on a full disk can make
-  Python crash at the next one.
-- **Text that begins with `=` was lost in `.xlsx` files; mended.** `=10+2` or `=group` was written
+- An animated PNG saved as `.png` keeps its pictures, their times and its number of turns. Saving a
+  picture whose file is closed warns that other pictures in it are left out.
+- `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
+- `.vmrk` is read through the `.vhdr` file beside it.
+
+### Raises an error or warns, instead of changing values
+
+- `.npy`, `.npz`, `.mat`: masked values came back as ordinary numbers; saving them raises an error.
+- `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
+  `Int64`). Where values, column names or rows would change without a word, saving raises an error:
+  text mixed with bytes, dates mixed with times, masked arrays, lost nanoseconds, such integers
+  in row names or nested values, the names `1` and `"1"` together, column names with which the
+  file cannot be read again (such as periods), and for `.parquet` rows without columns. Names of several types are saved as text, with a warning.
+  A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
+- `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
+  and so does a load with `mat_dtype=True` that would drop imaginary parts.
+- `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
+- `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
+  last value could be read back. Arrays inside a tuple can be saved.
+- Saving an animated picture of another format as `.png`, or any as `.jpg`, warns
+  that only the current picture is saved.
+
+### Mended
+
+- **Text that begins with `=` was lost in `.xlsx` files.** `=10+2` or `=group` was written
   as a formula and read back as a missing value, and so was text like `#DIV/0!`. Text now stays
   text. Who wants formulas writes `save(table, "file.xlsx", allow_formulas=True)`.
 - `read_cells` shows large numbers with all their decimals, and uses the part of an Excel number
@@ -29,25 +60,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   - `.png`: the texts in the file and its resolution; `.jpg`: its resolution and colour profile.
 - An observer such as scitex-clew could be registered twice when several threads saved for the first
   time at once; each file was then recorded twice. Mended.
-- `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
-- `.npy`, `.npz`, `.mat`: masked values came back as ordinary numbers; saving them raises an error.
-- `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
-  and so does a load with `mat_dtype=True` that would drop imaginary parts.
-- `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
-  last value could be read back. Arrays inside a tuple can be saved.
-- `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
-  `Int64`). Where values, column names or rows would change without a word, saving raises an error:
-  text mixed with bytes, dates mixed with times, masked arrays, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
-  together, column names with which the file cannot be read again (such as periods), and for
-  `.parquet` rows without columns. Names of several types are saved as text, with a warning.
-  A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
-- An animated PNG saved as `.png` keeps its pictures, their times and its number of turns. Saving a
-  picture whose file is closed warns that other pictures in it are left out.
 - `.h5`: an opaque value (`np.void`, or one that another program wrote) can be read; it stopped with
   an error of pickle.
 - `.h5`: arrays of NumPy's `StringDType` stay text; they came back as bytes.
 - `.h5`: names and values that were changed without a word, mended:
-  - With `key="a"`, a name that begins with `/` and is not below `a` was lost; it raises an error.
+  - With `key="a"`, a name that begins with `/` and is not below `a` raises an error. It was lost
+    when the file existed already, and put beside `a` in a new file.
   - A zero byte in a name or `key` raises an error. HDF5 ended the name there, and `key="run\0x"`
     replaced the group `run`. `key="."` and `key="./a"` work.
   - Lists with integers that an array would round, or with `bytes` that end with a zero byte, come
@@ -56,17 +74,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   text), and text keeps zero bytes at its end. Names of Zarr's own files, such as `zarr.json`,
   raise an error before anything is written.
 - PDF tables: the error for a missing package names what to install.
-- New: `.nc` (netCDF) can be loaded, as an `xarray.Dataset`: `pip install 'scitex-io[netcdf]'`.
-- New: `.jsonl` (JSON Lines). A table is saved row by row.
-- `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
-- `.vmrk` is read through the `.vhdr` file beside it.
 - `read_cells`: all cells, also when the `.xlsx` file states a wrong size; in `.xls` files, dates,
   times, true/false and error values like those in `.xlsx`.
 - Saving an animated picture as `.gif` leaves your own picture as it was, and works after its file
   is closed (then only the current picture is saved).
 - `H5Explorer.load` gives the same values as `load`.
-- Saving an animated picture of another format as `.png`, or any as `.jpg`, warns
-  that only the current picture is saved.
+
+Not tried: a scanned page through `io.tables.read`, network drives, Windows.
 
 ## [0.16.10] — 2027-01-01
 
