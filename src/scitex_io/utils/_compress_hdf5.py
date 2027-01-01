@@ -62,10 +62,14 @@ def compress_hdf5(input_file, output_file=None, compression_level=4):
     log.info(f"Compressing {input_file} to {output_file}")
 
     from .._path_modules._old_file import new_beside
+    from .._save_modules._hdf5 import _hdf5_on_disk
 
     # A file that is there already is replaced when the new one is complete.
     with new_beside(output_file) as new_file:
-        with h5py.File(input_file, "r") as src, h5py.File(new_file, "w") as dst:
+        with (
+            h5py.File(input_file, "r") as src,
+            _hdf5_on_disk(new_file, "w", libver=None) as (dst, disk),
+        ):
             # Copy file-level attributes.
             for key, value in src.attrs.items():
                 dst.attrs[key] = value
@@ -102,10 +106,11 @@ def compress_hdf5(input_file, output_file=None, compression_level=4):
                                 compressed_data[i:end] = obj[i:end]
                             else:
                                 compressed_data[i:end, ...] = obj[i:end, ...]
+                            disk.check()
                     else:
                         compressed_data[()] = obj[()]
-                    # Raises on a full disk; closing the dataset would not.
                     dst.flush()
+                    disk.check()  # such as a full disk
 
                     for key, value in obj.attrs.items():
                         compressed_data.attrs[key] = value
