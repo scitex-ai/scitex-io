@@ -528,7 +528,9 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
         else:
             values = data
 
-        if _has_hdf5_type(values):
+        # h5py writes NumPy's StringDType ("T"), but gives it back as bytes.
+        variable_text = getattr(getattr(values, "dtype", None), "kind", "") == "T"
+        if _has_hdf5_type(values) and not variable_text:
             written = group.create_dataset(name, data=values, **options)
         else:
             written = group.create_dataset(name, data=np.void(pickle.dumps(data)))
