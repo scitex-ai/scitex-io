@@ -17,8 +17,9 @@ EXECUTOR = ROOT / ".github/ci/exec-in-sif.sh"
 
 @pytest.fixture
 def release_scratch_parent():
-    # The runner worktree has space for large real directory fixtures.
-    with TemporaryDirectory(prefix="io-control-fixture-", dir=ROOT) as scratch:
+    # Not inside the repository: the audit, in another worker, walks through it
+    # and would meet folders that vanish. On the runner this is its large disk.
+    with TemporaryDirectory(prefix="io-control-fixture-") as scratch:
         yield Path(scratch).resolve()
 
 

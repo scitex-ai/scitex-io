@@ -25,6 +25,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   - `.cbm`: a CatBoost regressor or ranker predicts again after loading.
   - `.tiff`: all pages are saved, not only the first. Turned to a later page, that page is saved.
   - `.png`: the texts in the file; `.jpg`: its resolution and colour profile.
+- An observer such as scitex-clew could be registered twice when several threads saved for the first
+  time at once; each file was then recorded twice. Mended.
+- `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
 - `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the

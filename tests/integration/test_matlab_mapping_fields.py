@@ -6,6 +6,7 @@ import pytest
 from scitex_io import load, save
 from scitex_io._save_modules._matlab import _save_matlab
 
+scipy = pytest.importorskip("scipy")
 scipy_io = pytest.importorskip("scipy.io")
 
 
@@ -74,6 +75,24 @@ def test_matlab_uppercase_suffix_preserves_numeric_arrays(tmp_path):
     assert actual.dtype == values.dtype and np.array_equal(actual, values)
 
 
+OLD_SCIPY = tuple(map(int, scipy.__version__.split(".")[:2])) < (1, 18)
+
+
+@pytest.mark.skipif(not OLD_SCIPY, reason="SciPy saves the workspace from 1.18 on")
+def test_a_workspace_that_old_scipy_drops_keeps_the_earlier_file(tmp_path):
+    # Arrange
+    path = save({"signal": [1]}, tmp_path / "data.mat")
+    told = ""
+    # Act
+    try:
+        save({"signal": [2], "__function_workspace__": np.array([[3]])}, path)
+    except ValueError as error:
+        told = str(error)
+    # Assert
+    assert ("1.18 or later" in told, load(path)["signal"].tolist()) == (True, [[1]])
+
+
+@pytest.mark.skipif(OLD_SCIPY, reason="needs SciPy 1.18")
 def test_matlab_load_then_save_preserves_workspace_variables(tmp_path):
     # Arrange
     source = tmp_path / "source.mat"
