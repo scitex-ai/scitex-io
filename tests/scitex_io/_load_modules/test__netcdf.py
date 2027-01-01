@@ -1,5 +1,8 @@
 """netCDF files through load()."""
 
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 
@@ -53,3 +56,30 @@ def test_one_group_can_be_read(tmp_path, weather):
     result = load(path, group="japan")
     # Assert
     assert result.identical(weather)
+
+
+@pytest.mark.parametrize(
+    ("hidden", "start"),
+    [
+        ("xarray", b"CDF\x01"),
+        ("scipy", b"CDF\x01"),
+        ("h5netcdf", b"\x89HDF\r\n\x1a\n"),
+        ("h5py", b"\x89HDF\r\n\x1a\n"),
+    ],
+)
+def test_a_missing_package_is_named_with_the_install_line(tmp_path, hidden, start):
+    # Arrange
+    if hidden == "h5py":
+        pytest.importorskip("h5netcdf")
+    path = tmp_path / "weather.nc"
+    path.write_bytes(start)
+    code = (
+        "import sys\n"
+        f"for name in ('netCDF4', {hidden!r}): sys.modules[name] = None\n"
+        "from scitex_io import load\n"
+        f"load({str(path)!r})\n"
+    )
+    # Act
+    told = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stderr
+    # Assert
+    assert f"needs {hidden}: pip install 'scitex-io[netcdf]'" in told

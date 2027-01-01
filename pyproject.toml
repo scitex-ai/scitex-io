@@ -93,10 +93,13 @@ scientific = [
     "numcodecs",
     "matplotlib",
 ]
-# SciPy reads the classic format, h5netcdf netCDF-4.
+# SciPy reads the classic format, h5netcdf netCDF-4 (it does not install h5py).
+# Licences, read in the published packages: xarray 2026.12.0 Apache-2.0,
+# h5netcdf 1.9.0 BSD-3-Clause.
 netcdf = [
     "xarray",
     "h5netcdf",
+    "h5py",
     "scipy",
 ]
 optuna = [
