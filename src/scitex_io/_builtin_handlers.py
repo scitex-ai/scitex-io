@@ -49,6 +49,7 @@ _LAZY_SAVERS: dict[str, tuple[str, str]] = {
     ".cbm": ("scitex_io._save_modules._catboost", "_save_catboost"),
     # Text (stdlib)
     ".json": ("scitex_io._save_modules._json", "_save_json"),
+    ".jsonl": ("scitex_io._save_modules._jsonl", "_save_jsonl"),
     ".yaml": ("scitex_io._save_modules._yaml", "_save_yaml"),
     ".yml": ("scitex_io._save_modules._yaml", "_save_yaml"),
     ".txt": ("scitex_io._save_modules._text", "_save_text"),
@@ -108,6 +109,7 @@ _LAZY_LOADERS: dict[str, tuple[str, str]] = {
     ".yaml": ("scitex_io._load_modules._yaml", "_load_yaml"),
     ".yml": ("scitex_io._load_modules._yaml", "_load_yaml"),
     ".json": ("scitex_io._load_modules._json", "_load_json"),
+    ".jsonl": ("scitex_io._load_modules._jsonl", "_load_jsonl"),
     ".xml": ("scitex_io._load_modules._xml", "_load_xml"),
     # Bibliography (heavy: bibtexparser)
     ".bib": ("scitex_io._load_modules._bibtex", "_load_bibtex"),

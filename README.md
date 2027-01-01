@@ -97,7 +97,7 @@ See the [runnable ZIP example](https://github.com/scitex-ai/scitex-io/blob/devel
 | Scientific | `.npy`, `.npz`, `.mat`, `.hdf5`, `.h5`, `.zarr` |
 | Serialization | `.pkl`, `.pickle`, `.pkl.gz`, `.joblib` |
 | ML/DL | `.pth`, `.pt`, `.cbm` |
-| Config | `.json`, `.yaml`, `.yml`, `.xml` |
+| Config | `.json`, `.jsonl`, `.yaml`, `.yml`, `.xml` |
 | Database | `.db` (SQLite3) |
 | Documents | `.txt`, `.md`, `.pdf`, `.docx`, `.tex`, `.log` |
 | Code | `.py`, `.sh`, `.css`, `.js` |

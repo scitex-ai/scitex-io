@@ -76,6 +76,11 @@ Format Table
      - Yes
      - Yes
      - json (stdlib)
+   * - **JSON Lines**
+     - ``.jsonl``
+     - Yes
+     - Yes
+     - json (stdlib)
    * - **YAML**
      - ``.yaml``, ``.yml``
      - Yes

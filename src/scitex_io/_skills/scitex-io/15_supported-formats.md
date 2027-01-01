@@ -56,6 +56,7 @@ SciPy would discard imaginary components.
 |-----------|------|------|-------|
 | `.yaml` / `.yml` | dict | dict | YAML |
 | `.json` | dict | dict | JSON |
+| `.jsonl` | list | list or DataFrame | One JSON value a line, UTF-8 |
 | `.xml` | dict | — | XML |
 
 A pandas Series is saved to `.json` as the list of its values. When its row names are more than

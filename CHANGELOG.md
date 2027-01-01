@@ -30,6 +30,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
   last value could be read back. Arrays inside a tuple can be saved.
 - PDF tables: the error for a missing package names what to install.
+- New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
 - `.vmrk` is read through the `.vhdr` file beside it.
 - `read_cells`: all cells, also when the `.xlsx` file states a wrong size; in `.xls` files, dates,
