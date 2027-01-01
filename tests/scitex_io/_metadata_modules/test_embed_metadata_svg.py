@@ -10,7 +10,6 @@ pytest.importorskip("zarr")
 
 from scitex_io._metadata_modules.embed_metadata_svg import embed_metadata_svg
 
-
 _DEFAULT_SVG = """<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   <circle cx="50" cy="50" r="40" fill="red"/>
@@ -54,7 +53,7 @@ class TestEmbedMetadataSvg:
         # Arrange
         # Act
         # Assert
-        assert 'xmlns:scitex="http://scitex.io/metadata"' in simple_embedded_content
+        assert 'xmlns:scitex="https://scitex.ai/metadata"' in simple_embedded_content
 
     def test_embed_simple_metadata_adds_metadata_element(self, simple_embedded_content):
         # Arrange

@@ -137,6 +137,8 @@ python -m pip install scitex-io
 ```
 
 Python 3.11 or later is required. The base package covers the Quick Start.
+For Excel (`.xlsx`), MATLAB, HDF5, and images, install
+`python -m pip install "scitex-io[formats]"`.
 Use `python -m pip install "scitex-io[mcp]"` for the MCP server.
 The `scitex-io[server]` extra lets a SciTeX host read PDF tables.
 This extra installs scitex-sdk, which is licensed under AGPL-3.0.

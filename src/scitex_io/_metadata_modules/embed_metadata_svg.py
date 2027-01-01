@@ -47,7 +47,7 @@ def embed_metadata_svg(image_path: str, metadata_json: str) -> None:
         if "xmlns:scitex" not in svg_content:
             svg_content = svg_content.replace(
                 "<svg",
-                '<svg xmlns:scitex="http://scitex.io/metadata"',
+                '<svg xmlns:scitex="https://scitex.ai/metadata"',
                 1,
             )
 
