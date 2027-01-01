@@ -43,6 +43,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
 - An animated PNG saved as `.png` keeps its pictures, their times and its number of turns. Saving a
   picture whose file is closed warns that other pictures in it are left out.
+- `.h5`: an opaque value (`np.void`, or one that another program wrote) can be read; it stopped with
+  an error of pickle.
+- `.h5`: arrays of NumPy's `StringDType` stay text; they came back as bytes.
 - `.h5`: names and values that were changed without a word, mended:
   - With `key="a"`, a name that begins with `/` and is not below `a` was lost; it raises an error.
   - A zero byte in a name or `key` raises an error. HDF5 ended the name there, and `key="run\0x"`

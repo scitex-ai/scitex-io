@@ -67,10 +67,14 @@ def _load_h5_object(h5_obj):
         if isinstance(data, bytes):
             return data.decode("utf-8")
         elif isinstance(data, np.void) and data.dtype.names is None:
-            # Older SciTeX files store pickled fallbacks as opaque scalars.
+            # save() stores what HDF5 has no type for as a pickle in such a value.
+            # Opaque values of other programs, or an np.void, are given as they are.
+            content = data.tobytes()
+            if content[:1] != b"\x80" or content[-1:] != b".":
+                return data
             import pickle
 
-            return pickle.loads(data.tobytes())
+            return pickle.loads(content)
         else:
             return data
     else:

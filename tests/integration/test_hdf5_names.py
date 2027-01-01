@@ -5,7 +5,7 @@ import pytest
 
 from scitex_io import load, save
 
-pytest.importorskip("h5py")
+h5py = pytest.importorskip("h5py")
 
 
 @pytest.fixture
@@ -133,3 +133,37 @@ def test_a_list_of_arrays_keeps_what_is_hidden(tmp_path):
     result = load(path)["x"]
     # Assert
     assert [item.tolist() for item in result] == [[1, None], [3, 4]]
+
+
+@pytest.mark.parametrize("content", [b"\x00\xff", b"abc.", b"\x80ab"])
+def test_an_opaque_value_is_read_as_it_is(tmp_path, content):
+    # Arrange
+    path = tmp_path / "data.h5"
+    with h5py.File(path, "w") as file:
+        file["value"] = np.void(content)
+    # Act
+    value = load(path)["value"]
+    # Assert
+    assert (type(value), value.tobytes()) == (np.void, content)
+
+
+def test_a_value_without_an_hdf5_type_still_comes_back(tmp_path):
+    # Arrange
+    path = save({"value": {1, 2}}, tmp_path / "data.h5", verbose=False)
+    # Act
+    value = load(path)["value"]
+    # Assert
+    assert value == {1, 2}
+
+
+@pytest.mark.skipif(
+    not hasattr(getattr(np, "dtypes", None), "StringDType"), reason="needs NumPy 2"
+)
+def test_text_of_variable_length_stays_text(tmp_path):
+    # Arrange
+    words = np.array(["猫", "b"], np.dtypes.StringDType())
+    path = save({"value": words}, tmp_path / "data.h5", verbose=False)
+    # Act
+    value = load(path)["value"]
+    # Assert
+    assert value.tolist() == ["猫", "b"]
