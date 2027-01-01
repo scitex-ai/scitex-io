@@ -112,7 +112,7 @@ def _load_impl(
 
     Supported Extensions
     -------------------
-    - Data formats: .csv, .tsv, .xls, .xlsx, .xlsm, .xlsb, .json, .yaml, .yml
+    - Data formats: .csv, .tsv, .xls, .xlsx, .xlsm, .xlsb, .json, .jsonl, .yaml, .yml
     - Scientific: .npy, .npz, .mat, .hdf5, .con
     - ML/DL: .pth, .pt, .cbm, .joblib, .pkl
     - Documents: .txt, .log, .event, .md, .docx, .pdf, .xml

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-11 15:44:00 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_zarr.py
 # ----------------------------------------
 import json
 import os
@@ -175,7 +174,10 @@ def _save_zarr(
                 ds[...] = arr
             else:
                 # Array data
-                data_array = np.asarray(data)
+                binary = isinstance(data, bytes)
+                data_array = (
+                    np.frombuffer(data, dtype=np.uint8) if binary else np.asarray(data)
+                )
 
                 if data_array.dtype == np.object_:
                     # Complex objects — pickle them.
@@ -196,13 +198,20 @@ def _save_zarr(
                     # a concrete tuple or the literal "auto" — convert
                     # legacy `chunks=True` to "auto".
                     z_chunks = "auto" if chunks is True else chunks
+                    options = dict(kwargs)
+                    if binary:
+                        # As a string, Zarr would drop zero bytes at its end.
+                        options["attributes"] = {
+                            **(kwargs.get("attributes") or {}),
+                            "_scitex_binary": True,
+                        }
                     ds = _create(
                         target_group,
                         dataset_name,
                         data_array,
                         chunks=z_chunks,
                         compressors=compressor,
-                        **kwargs,
+                        **options,
                     )
                     ds[...] = data_array
 

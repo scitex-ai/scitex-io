@@ -14,7 +14,7 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 |-----------|------|------|-------|
 | `.csv` | DataFrame | DataFrame, dict, list | Comma; pass `sep=";"` etc. for others |
 | `.tsv` | DataFrame | str | Tab-separated; saves text only (for a DataFrame: `.csv` with `sep="\t"`) |
-| `.xlsx` | DataFrame | DataFrame | Requires openpyxl |
+| `.xlsx` | DataFrame | DataFrame | Requires openpyxl. Text such as `=10+2` stays text; `allow_formulas=True` writes formulas |
 | `.xls` | DataFrame | — | Legacy Excel; reading requires xlrd |
 | `.xlsm` | DataFrame | — | Macro-enabled Excel |
 | `.xlsb` | DataFrame | — | Binary Excel; reading requires pyxlsb |
@@ -35,6 +35,14 @@ stay, but a failure can leave part of a new row at the end.
 | `.npz` | ndarray/dict | dict of ndarray | Multiple arrays |
 | `.mat` | dict | dict | MATLAB (scipy) |
 
+MATLAB files written by `save()` store scalars as 1 × 1 arrays and
+one-dimensional vectors as rows. To save a column vector, reshape the
+array to `(n, 1)` before saving. Use the default load options to preserve
+complex values. If you need logical variables as NumPy booleans, pass
+`mat_dtype=True` and select those variables with `variable_names`.
+Both `mat_dtype=True` and `matlab_compatible=True` raise an error if
+SciPy would discard imaginary components.
+
 ## Hierarchical
 
 | Extension | Load | Save | Notes |
@@ -48,6 +56,7 @@ stay, but a failure can leave part of a new row at the end.
 |-----------|------|------|-------|
 | `.yaml` / `.yml` | dict | dict | YAML |
 | `.json` | dict | dict | JSON |
+| `.jsonl` | list | list or DataFrame | One JSON value a line, UTF-8 |
 | `.xml` | dict | — | XML |
 
 A pandas Series is saved to `.json` as the list of its values. When its row names are more than
@@ -90,24 +99,35 @@ files written next to a figure: [10_save-and-load](10_save-and-load.md#no_csv).
 
 ### PDF tables, including scanned pages
 
-```python
-tables = stx.io.load("report.pdf", mode="tables")            # text-layer pages (pdfplumber)
-tables = stx.io.load("report.pdf", mode="tables", ocr=True)  # + image-only pages
-df = tables[0][0]                    # Dict[0-based page, List[DataFrame]]
-df.attrs["method"]                   # "pdfplumber" | "rapid" | "vlm" | "rapid+vlm"
-df.attrs["bbox"]                     # [x0, top, x1, bottom] in PDF points
-df.attrs["ok"], df.attrs["warnings"] # OCR tables: failed checks, read before trusting
+Install `pdfplumber` for text-layer table extraction. For scanned pages,
+install the three packages below and fetch the OCR models once.
+
+```bash
+pip install pdfplumber PyMuPDF 'scitex-cv[tables]>=0.5.0'
+scitex-cv models fetch
 ```
 
-With `ocr=True`, a page whose text layer is empty is rendered at `ocr_dpi`
-(default 300) and read by `scitex_cv.read_tables` (needs
-`pip install 'scitex-cv[tables]>=0.5.0'` and `scitex-cv models fetch` once; no
-download at read time). Pass `vlm=` (a `png_bytes -> html` callable) to let
+```python
+import scitex_io as sio
+
+tables = sio.load("report.pdf", mode="tables")
+for page, page_tables in tables.items():
+    for table in page_tables:
+        print(page, table.attrs["method"], table.attrs["bbox"])
+        print(table)
+```
+
+This reads tables from the text layer. Add `ocr=True` for scanned pages; tables
+read that way also have `table.attrs["ok"]` and `table.attrs["warnings"]`. PyMuPDF
+then renders pages with fewer than five non-whitespace text characters at
+`ocr_dpi` (default 300) for `scitex_cv.read_tables`. Fetch the OCR models
+during setup. Pass `vlm=` (a `png_bytes -> html` callable) to let
 it fall back to a vision model when the CPU reading fails its checks;
-cells the two read differently come back missing, listed in
-`df.attrs["warnings"]`. Values stay strings unless you pass `numeric=True`
+cells the two read differently come back missing and are listed in the
+table's `warnings` attribute. Values stay strings unless you pass `numeric=True`
 (cells that are exactly one printed number become floats; full-width digits,
-commas and `△`/`▲` negatives are understood). Mapping rows and columns to
+commas and `△`/`▲` negatives are understood). For numeric text-layer tables,
+install `pdfplumber` and `scitex-cv[tables]>=0.5.0`. Mapping rows and columns to
 meaning (which column is which month, which row is which indicator) is the
 caller's job.
 

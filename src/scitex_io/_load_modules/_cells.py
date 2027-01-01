@@ -18,9 +18,11 @@ Reads ``.xlsx`` (openpyxl) and the older ``.xls`` (xlrd) into the same shape.
 from __future__ import annotations
 
 import re
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
@@ -64,9 +66,20 @@ class Cell:
     def is_percent(self) -> bool:
         """The cell shows its number times 100 with a percent sign.
 
+        For a sectioned format, the numeric cell's own section decides.
+        Conditional formats use the percent unit only when their numeric
+        sections agree.
+
         True for ``0.0%``, not for the plain text of ``0.0"%"``.
         """
-        return "%" in re.sub(r'"[^"]*"|\\.|[_*].', "", self.number_format or "")
+        if not self._is_number:
+            return _has_percent(self.number_format or "")
+        sections = _numeric_format_sections(self.number_format)
+        if not sections:
+            return False
+        if any(section.lstrip().startswith(("[<", "[>", "[=")) for section in sections):
+            return all(_has_percent(section) for section in sections)
+        return _has_percent(sections[_section_index(self.value, len(sections))])
 
     @property
     def printed(self) -> str:
@@ -111,8 +124,8 @@ class Cell:
         """
         if not self._is_number:
             return self.value
-        number = _kept(self.value) * (100 if self.is_percent else 1)
-        return f"{round(number, 10).normalize() + 0:f}"  # + 0: no minus sign on zero
+        number = _rounded(_kept(self.value), 10, 2 if self.is_percent else 0)
+        return f"{number:f}".rstrip("0").rstrip(".") if number else "0"
 
     @property
     def _is_number(self) -> bool:
@@ -163,26 +176,48 @@ def _read_xlsx(path: Path) -> dict[str, Sheet]:
 
     book = load_workbook(path, read_only=True, data_only=True)
     try:
-        return {
-            sheet.title: Sheet(
-                sheet.title,
-                [
-                    [
-                        Cell(
-                            r,
-                            c,
-                            getattr(cell, "value", None),
-                            getattr(cell, "number_format", "") or "",
-                        )
-                        for c, cell in enumerate(row)
-                    ]
-                    for r, row in enumerate(sheet.iter_rows())
-                ],
-            )
-            for sheet in book.worksheets
-        }
+        return {sheet.title: _read_xlsx_sheet(sheet) for sheet in book.worksheets}
     finally:
         book.close()
+
+
+def _read_xlsx_sheet(sheet) -> Sheet:
+    # The declared dimension may be stale. Use streamed cells to size the grid.
+    declared_width = sheet.max_column
+    sheet.reset_dimensions()
+    rows = [
+        [Cell(r, c, cell.value, cell.number_format or "") for c, cell in enumerate(row)]
+        for r, row in enumerate(sheet.iter_rows())
+    ]
+    width = max(map(len, rows), default=0)
+    if rows and width != declared_width:
+        width = max(width, _xlsx_merged_width(sheet))
+    for r, row in enumerate(rows):
+        row.extend(Cell(r, c) for c in range(len(row), width))
+    return Sheet(sheet.title, rows)
+
+
+def _xlsx_merged_width(sheet) -> int:
+    try:
+        from openpyxl.utils.cell import range_boundaries
+        from openpyxl.xml.constants import SHEET_MAIN_NS
+        from openpyxl.xml.functions import iterparse
+    except ImportError as error:
+        raise ImportError("reading .xlsx cells needs: pip install openpyxl") from error
+
+    # Read-only worksheets do not expose merge ranges through their cell stream.
+    merge_tag = f"{{{SHEET_MAIN_NS}}}mergeCell"
+    merges_tag = f"{{{SHEET_MAIN_NS}}}mergeCells"
+    width = 0
+    with sheet._get_source() as source:
+        for _, element in iterparse(source):
+            if element.tag == merge_tag:
+                _, _, last_column, _ = range_boundaries(element.attrib["ref"])
+                width = max(width, last_column)
+            elif element.tag == merges_tag:
+                break
+            element.clear()
+    return width
 
 
 def _read_xls(path: Path) -> dict[str, Sheet]:
@@ -191,14 +226,36 @@ def _read_xls(path: Path) -> dict[str, Sheet]:
     except ImportError as error:
         raise ImportError("reading .xls cells needs: pip install xlrd") from error
 
-    book = xlrd.open_workbook(path, formatting_info=True)
+    book = xlrd.open_workbook(path, formatting_info=True, logfile=sys.stderr)
 
     def read(sheet, r: int, c: int) -> Cell:
         cell = sheet.cell(r, c)
-        empty = cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK)
         style = book.xf_list[sheet.cell_xf_index(r, c)]
         shape = getattr(book.format_map.get(style.format_key), "format_str", "") or ""
-        return Cell(r, c, None if empty else cell.value, shape)
+        value = cell.value
+        if cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK):
+            value = None
+        elif cell.ctype == xlrd.XL_CELL_BOOLEAN:
+            value = bool(value)
+        elif cell.ctype == xlrd.XL_CELL_ERROR:
+            value = xlrd.error_text_from_code.get(value, f"#ERROR! ({value})")
+        elif cell.ctype == xlrd.XL_CELL_DATE:
+            try:
+                milliseconds = round(value * 86_400_000)
+                date_shape = re.sub(r'"[^"]*"|\\.|[_*].', "", shape).split(";", 1)[0]
+                if re.search(r"\[(?:hh?|mm?|ss?)\]", date_shape, re.IGNORECASE):
+                    value = timedelta(milliseconds=milliseconds)
+                else:
+                    date = xlrd.xldate_as_datetime(value, book.datemode)
+                    value = (
+                        date.time()
+                        if 0 <= value and milliseconds < 86_400_000
+                        else date
+                    )
+            except (OverflowError, ValueError):
+                # Keep date-formatted serials that Python cannot represent.
+                pass
+        return Cell(r, c, value, shape)
 
     return {
         sheet.name: Sheet(
@@ -217,6 +274,15 @@ def _kept(value: float) -> Decimal:
     return Decimal(f"{value:.15g}")
 
 
+def _rounded(number: Decimal, places: int, scale: int, rounding=None) -> Decimal:
+    """Round after scaling by a power of ten without losing large integer parts."""
+    with localcontext() as context:
+        context.prec = max(context.prec, number.adjusted() + scale + places + 2)
+        return number.scaleb(scale).quantize(
+            Decimal((0, (1,), -places)), rounding=rounding
+        )
+
+
 #: A piece of a number format: quoted or escaped text, a space or fill, the digits, a percent sign, other text.
 _FORMAT_PIECE = re.compile(
     r'"([^"]*)"|\\(.)|(_.|\*.)|([#0,.]+)|(%)|([^A-Za-z0-9#?@\[\]"\\_*%;]+)'
@@ -226,6 +292,45 @@ _COLOUR = re.compile(
     re.IGNORECASE,
 )
 _MINUS = re.compile("[-−－△▲(（]")
+_SECTION_TOKEN = re.compile(
+    r'"[^"]*"|\\.|[_*].|(;)|(' + _COLOUR.pattern + ")",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _numeric_format_sections(number_format: str) -> list[str]:
+    if not number_format:
+        return []
+    sections: list[list[str]] = [[]]
+    start = 0
+    for token in _SECTION_TOKEN.finditer(number_format):
+        sections[-1].append(number_format[start : token.start()])
+        if token.group(1):
+            sections.append([])
+        elif not token.group(2):
+            sections[-1].append(token[0])
+        start = token.end()
+    sections[-1].append(number_format[start:])
+    joined = ["".join(section) for section in sections]
+    if len(joined) > 1 and "@" in _format_symbols(joined[-1]):
+        joined.pop()
+    return joined[:3]
+
+
+def _section_index(number, count: int) -> int:
+    if number < 0 and count > 1:
+        return 1
+    if number == 0 and count > 2:
+        return 2
+    return 0
+
+
+def _has_percent(section: str) -> bool:
+    return "%" in _format_symbols(section)
+
+
+def _format_symbols(section: str) -> str:
+    return re.sub(r'"[^"]*"|\\.|[_*].', "", section)
 
 
 def _displayed(value, number_format: str) -> tuple[Decimal, str] | None:
@@ -238,19 +343,10 @@ def _displayed(value, number_format: str) -> tuple[Decimal, str] | None:
     negative (a format that shows it only in red).
     """
     number = _kept(value)
-    sections = re.findall(
-        r'((?:"[^"]*"|\\.|[^;"\\])+|(?<=;)(?=;|$))(?:;|$)',
-        _COLOUR.sub("", number_format or ""),
-    )
+    sections = _numeric_format_sections(number_format)
     if not sections:
         return None
-    index = (
-        1
-        if number < 0 and len(sections) > 1
-        else 2
-        if number == 0 and len(sections) > 2
-        else 0
-    )
+    index = _section_index(number, len(sections))
     before, digits, after, percents, position = "", "", "", 0, 0
     while position < len(sections[index]):
         piece = _FORMAT_PIECE.match(sections[index], position)
@@ -273,9 +369,7 @@ def _displayed(value, number_format: str) -> tuple[Decimal, str] | None:
         len(shape.group(2) or ""),
         len(shape.group(3) or ""),
     )
-    size = (abs(number) * 100**percents).quantize(
-        Decimal(1).scaleb(-fixed - optional), rounding=ROUND_HALF_UP
-    )
+    size = _rounded(number.copy_abs(), fixed + optional, 2 * percents, ROUND_HALF_UP)
     rounded = size.copy_negate() if number < 0 else size
     if number < 0 and index == 0:
         before = "-" + before

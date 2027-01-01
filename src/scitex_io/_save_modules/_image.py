@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-05-18 14:52:34 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_save_image.py
 # ----------------------------------------
 import os
 
@@ -11,12 +10,16 @@ __DIR__ = os.path.dirname(__FILE__)
 
 import io as _io
 
+import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
 from ._pillow import write_picture
 
 plotly = try_import_optional("plotly")
 Image = try_import_optional("PIL.Image")
+PngImagePlugin = try_import_optional("PIL.PngImagePlugin")
+
+logger = slogging.getLogger(__name__)
 
 
 def _is_plotly_figure(obj) -> bool:
@@ -97,6 +100,112 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
     return {k: v for k, v in kwargs.items() if k in _FIGRECIPE_SAVEFIG_KEYS}
 
 
+def _png_options(image):
+    """The texts of a PNG file; Pillow drops them unless they are given."""
+    if not hasattr(type(image), "text"):
+        return {}
+    shown = image.copy()
+    texts = image.text  # in an animation, Pillow reads it to the end for this
+    if image.tobytes() != shown.tobytes():
+        _put_back(image, shown)
+    if not texts:
+        return {}
+    info = PngImagePlugin.PngInfo()
+    for name, text in texts.items():
+        info.add_text(name, text)
+    return {"pnginfo": info}
+
+
+# What an ICC profile says at byte 16 about the colours it is for.
+_PROFILE_OF_MODE = {"RGB": b"RGB ", "L": b"GRAY", "CMYK": b"CMYK"}
+
+
+def _jpeg_options(image):
+    """Resolution and colour profile; Pillow drops them unless they are given."""
+    options = {}
+    dpi = image.info.get("dpi")
+    # A TIFF file can say 0/0, which is not a number.
+    if isinstance(dpi, tuple) and len(dpi) == 2 and all(0 < v < 2**16 for v in dpi):
+        options["dpi"] = dpi
+    profile = image.info.get("icc_profile")
+    # Made grey, a picture still has the profile of its earlier colours.
+    if profile and profile[16:20] == _PROFILE_OF_MODE.get(image.mode):
+        options["icc_profile"] = profile
+    return options
+
+
+def _pictures_in(image):
+    """How many pictures the file of ``image`` has, and if the shown one was changed.
+
+    Pillow goes back to the file to count them and forgets what the caller has
+    changed in the picture; that is put back.
+    """
+    if type(image) is Image.Image:
+        return 1, False
+    shown = image.copy()
+    try:
+        count = getattr(image, "n_frames", 1)
+        if count > 1 and image.tell() == 0:
+            # PNG and WebP know the number without going to the file.
+            image.seek(1)
+            if image.format == "WEBP":  # goes there only when it is loaded
+                image.load()
+            image.seek(0)
+    except (ValueError, OSError, EOFError):  # file closed: only this picture is left
+        count = 1
+    changed = (image.mode, image.getpalette(), image.tobytes()) != (
+        shown.mode,
+        shown.getpalette(),
+        shown.tobytes(),
+    )
+    if changed:
+        _put_back(image, shown)
+    return count, changed
+
+
+def _put_back(image, shown):
+    image.paste(shown)
+    if shown.mode == "P":
+        image.putpalette(shown.getpalette())
+
+
+def _tiff_pages(image):
+    """What to save: all pages, unless the caller has turned to a later page."""
+    count, changed = _pictures_in(image)
+    if count == 1 or image.tell() != 0:
+        return image, {}
+    if not changed:
+        return image, {"save_all": True}
+    # Saving all, Pillow would read the first page from the file again.
+    first, others = image.copy(), []
+    for index in range(1, count):
+        image.seek(index)
+        others.append(image.copy())
+    image.seek(0)
+    _put_back(image, first)
+    return first, {"save_all": True, "append_images": others}
+
+
+def _write_gif(image, spath):
+    """Save all pictures, and leave the caller the one that was shown."""
+    count, _ = _pictures_in(image)
+    if count == 1:
+        write_picture(image, spath)
+        return
+    page, shown = image.tell(), image.copy()
+    try:
+        write_picture(image, spath, save_all=True)
+    finally:
+        image.seek(page)
+        _put_back(image, shown)
+
+
+def _warn_of_other_pictures(image, spath):
+    count, _ = _pictures_in(image)
+    if count > 1:
+        logger.warning(f"{spath}: only the current one of {count} pictures is saved.")
+
+
 def save_image(obj, spath, **kwargs):
     # png
     ending = spath.lower()
@@ -106,7 +215,8 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="png")
         # PIL image
         elif _is_pil_image(obj):
-            write_picture(obj, spath)
+            _warn_of_other_pictures(obj, spath)
+            write_picture(obj, spath, **_png_options(obj))
         # matplotlib
         else:
             savefig_kwargs = _mpl_savefig_kwargs(kwargs)
@@ -121,7 +231,8 @@ def save_image(obj, spath, **kwargs):
     elif ending.endswith(".tiff") or ending.endswith(".tif"):
         # PIL image
         if _is_pil_image(obj):
-            write_picture(obj, spath)
+            first, options = _tiff_pages(obj)
+            write_picture(first, spath, **options)
         # matplotlib
         else:
             try:
@@ -145,7 +256,8 @@ def save_image(obj, spath, **kwargs):
 
         # PIL image
         elif _is_pil_image(obj):
-            write_picture(obj, spath)
+            _warn_of_other_pictures(obj, spath)
+            write_picture(obj, spath, **_jpeg_options(obj))
 
         # matplotlib
         else:
@@ -164,7 +276,7 @@ def save_image(obj, spath, **kwargs):
     elif ending.endswith(".gif"):
         # PIL image
         if _is_pil_image(obj):
-            write_picture(obj, spath, save_all=True)
+            _write_gif(obj, spath)
         # plotly - convert via PNG first
         elif _is_plotly_figure(obj):
             buf = _io.BytesIO()

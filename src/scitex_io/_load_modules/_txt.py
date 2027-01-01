@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-15 09:27:36 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_load_modules/_txt.py
 # ----------------------------------------
 import os
+
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
@@ -86,9 +86,11 @@ def _load_txt(lpath, strip=True, as_lines=True, encoding=None):
       a warning names the encoding when it is not UTF-8.
     - If strip=True, strip whitespace from each line.
     - If as_lines=True, return list of lines.
+    - With strip=False and as_lines=False, preserve the original line endings.
     """
     # Convert Path object to string if needed
     from pathlib import Path
+
     if isinstance(lpath, Path):
         lpath = str(lpath)
 
@@ -102,7 +104,8 @@ def _load_txt(lpath, strip=True, as_lines=True, encoding=None):
                 f"{lpath} is not UTF-8; read as {encoding}. "
                 "Give encoding= if that is wrong."
             )
-    with open(lpath, "r", encoding=encoding) as file:
+    newline = "" if not as_lines and not strip else None
+    with open(lpath, "r", encoding=encoding, newline=newline) as file:
         content = file.read()
 
     if as_lines:

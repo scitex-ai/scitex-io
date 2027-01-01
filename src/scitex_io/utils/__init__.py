@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-12 05:30:00 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/utils/__init__.py
 # ----------------------------------------
 import os
 

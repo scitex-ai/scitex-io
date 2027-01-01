@@ -374,7 +374,7 @@ def save(
         # Select once, using the same registry/compound-suffix rules as direct
         # dispatch. Refuse missing builtin capabilities before touching paths.
         handler = _resolve_save_handler(spath_final)
-        _preflight_save_handler(handler, spath_final, kwargs)
+        _preflight_save_handler(handler, spath_final, kwargs, obj=obj)
         if _cache_dir_to_create is not None:
             # Retain the historical interactive cache even with makedirs=False.
             _os.makedirs(_cache_dir_to_create, exist_ok=True)

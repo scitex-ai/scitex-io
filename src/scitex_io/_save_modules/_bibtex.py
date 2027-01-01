@@ -169,7 +169,7 @@ def _entry_to_bibtex(entry: Dict[str, Any]) -> str:
             lines.append(f"  {field_name} = {{{escaped_value}}},")
 
     # Remove trailing comma from last field
-    if lines[-1].endswith(","):
+    if fields:
         lines[-1] = lines[-1][:-1]
 
     lines.append("}")

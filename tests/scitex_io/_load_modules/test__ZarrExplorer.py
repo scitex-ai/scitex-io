@@ -23,7 +23,6 @@ if __name__ == "__main__":
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-07-11 15:45:49 (ywatanabe)"
-# # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_ZarrExplorer.py
 # # ----------------------------------------
 # import os
 #

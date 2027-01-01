@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-14 05:28:34 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_hdf5.py
 # ----------------------------------------
 import os
 __FILE__ = __file__
@@ -30,6 +29,9 @@ import numpy as np
 import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
+
+# Marks the uint8 dataset that was saved from Python bytes.
+_BINARY_ATTR = "_scitex_binary"
 
 
 class SWMRFile:
@@ -477,6 +479,14 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             )
             group.file.flush()
             del written
+            return
+
+        if isinstance(data, bytes):
+            # As a string, HDF5 would end it at a zero byte.
+            dataset = group.create_dataset(
+                name, data=np.frombuffer(data, dtype=np.uint8)
+            )
+            dataset.attrs[_BINARY_ATTR] = True
             return
 
         options = {}

@@ -3,7 +3,7 @@ Earlier data and failed saves
 
 .. warning::
 
-   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Please use 0.16.6 or later.
+   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Up to 0.16.9, an ``.h5`` save on a full disk can make Python crash at the next one. Please use 0.16.10 or later.
 
 Lost although the disk was fine
 -------------------------------
@@ -99,7 +99,7 @@ What 0.16.6 still leaves
 - ``.zarr`` stopped while new arrays are moved in: some of them are there, each of them whole.
 - ``bundle.unpack`` into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.
 - CSV with ``mode="a"``: after a failure the last row can be cut short. Earlier rows are kept.
-- ``.h5`` on a full disk: h5py can crash Python itself. The earlier file is kept.
+- ``.h5`` on a full disk: the next ``.h5`` save can crash Python. The earlier file is kept. Mended in 0.16.10.
 - No earlier file: after a failure half a new file can stay.
 - ``.PKL.GZ`` in capital letters is refused with an error. The earlier file is kept.
 - Program killed: the earlier file can stand in the same folder under a hidden name (``.<random>.old``), and an unfinished new one in a hidden folder.

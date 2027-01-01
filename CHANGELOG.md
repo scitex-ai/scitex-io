@@ -7,6 +7,42 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- README and help advise 0.16.10 or later: up to 0.16.9, an `.h5` save on a full disk can make
+  Python crash at the next one.
+- **Text that begins with `=` was lost in `.xlsx` files; mended.** `=10+2` or `=group` was written
+  as a formula and read back as a missing value, and so was text like `#DIV/0!`. Text now stays
+  text. Who wants formulas writes `save(table, "file.xlsx", allow_formulas=True)`.
+- `read_cells` shows large numbers with all their decimals, and uses the part of an Excel number
+  format that belongs to the number (positive, negative or zero), also for percent.
+- **Saved and loaded again, these came back wrong or not at all; mended:**
+  - `.h5`, `.zarr`: Python `bytes` stay `bytes` (they came back as text, without zero bytes at the
+    end, or not at all). Files saved earlier are read as before. In files saved now, 0.16.10 and
+    earlier see the bytes as numbers from 0 to 255.
+  - `.h5`: a single record with named fields. `.zarr`: arrays of byte strings.
+  - `.txt`, `.tex`: always written as UTF-8; line ends stay as they are in the text.
+    `load(path, strip=False, as_lines=False)` gives the text as it is in the file.
+  - `.json`: a table with rows but no columns. `.bib`: an entry without fields.
+  - `.cbm`: a CatBoost regressor or ranker predicts again after loading.
+  - `.tiff`: all pages are saved, not only the first. Turned to a later page, that page is saved.
+  - `.png`: the texts in the file; `.jpg`: its resolution and colour profile.
+- An observer such as scitex-clew could be registered twice when several threads saved for the first
+  time at once; each file was then recorded twice. Mended.
+- `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
+- `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
+  and so does a load with `mat_dtype=True` that would drop imaginary parts.
+- `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
+  last value could be read back. Arrays inside a tuple can be saved.
+- PDF tables: the error for a missing package names what to install.
+- New: `.jsonl` (JSON Lines). A table is saved row by row.
+- `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
+- `.vmrk` is read through the `.vhdr` file beside it.
+- `read_cells`: all cells, also when the `.xlsx` file states a wrong size; in `.xls` files, dates,
+  times, true/false and error values like those in `.xlsx`.
+- Saving an animated picture as `.gif` leaves your own picture as it was, and works after its file
+  is closed (then only the current picture is saved).
+- `H5Explorer.load` gives the same values as `load`.
+- Saving an animated picture as `.png` or `.jpg` warns that only the current picture is saved.
+
 ## [0.16.10] — 2027-01-01
 
 - **After a failed `.h5` save on a full disk, the next `.h5` save could crash Python; mended.** The

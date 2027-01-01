@@ -22,6 +22,48 @@ def test_row_names_come_back_from_excel(tmp_path):
     assert sio.load(path)[["g", "h"]].values.tolist() == [["a", 1], ["a", 2]]
 
 
+@pytest.mark.parametrize("text", ["=10+2", "=group", "#DIV/0!", "=", "+1", "-a", "@b"])
+@pytest.mark.parametrize("p_value", [0.0001, 0.5])
+def test_text_comes_back_from_excel_as_it_is(tmp_path, text, p_value):
+    # Arrange
+    path = tmp_path / "text.xlsx"
+    table = pd.DataFrame({text: [text, "b"], "pvalue": [p_value, 1.0]})
+    # Act
+    sio.save(table, path, verbose=False)
+    # Assert
+    assert sio.load(path).equals(table)
+
+
+def test_text_in_the_index_comes_back_from_excel(tmp_path):
+    # Arrange
+    path = tmp_path / "index.xlsx"
+    table = pd.DataFrame({"n": [1, 2]}, index=pd.Index(["=a", "b"], name="=name"))
+    # Act
+    sio.save(table, path, verbose=False, sheet_name="Mine", startrow=2)
+    # Assert
+    assert pd.read_excel(path, sheet_name="Mine", header=2, index_col=0).equals(table)
+
+
+@pytest.mark.parametrize(("options", "kind"), [({}, "s"), ({"allow_formulas": True}, "f")])
+def test_a_formula_is_written_only_when_asked_for(tmp_path, options, kind):
+    # Arrange
+    path = tmp_path / "formula.xlsx"
+    # Act
+    sio.save(pd.DataFrame({"a": ["=10+2"]}), path, verbose=False, **options)
+    # Assert
+    assert openpyxl.load_workbook(path).active["A2"].data_type == kind
+
+
+def test_a_table_too_wide_for_excel_says_so(tmp_path):
+    # Arrange
+    table = pd.DataFrame([range(16_385)])
+    # Act
+    saving = pytest.raises(ValueError, match="too large")
+    # Assert
+    with saving:
+        sio.save(table, tmp_path / "wide.xlsx", verbose=False)
+
+
 def test_color_of_p_values_stays_on_their_column(tmp_path):
     # Arrange
     path = str(tmp_path / "i.xlsx")
@@ -63,7 +105,6 @@ if __name__ == "__main__":
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-10-01 20:31:51 (ywatanabe)"
-# # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_excel.py
 # # ----------------------------------------
 # from __future__ import annotations
 # import os
