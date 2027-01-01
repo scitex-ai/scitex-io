@@ -54,7 +54,7 @@ def _require_zarr_save(spath, compressor, store_type):
     if isinstance(compressor, str) and (GzipCodec is None or ZstdCodec is None):
         raise ImportError(
             "Zarr string compression requires GzipCodec and ZstdCodec; "
-            "install scitex-io[scientific] with Zarr>=3."
+            "install scitex-io[scientific] with Zarr>=3.1."
         )
     if store_type == "zip" or (
         store_type == "auto" and (spath.lower().endswith(".zip"))
@@ -66,7 +66,7 @@ def _require_zarr_save(spath, compressor, store_type):
         if ZipStore is None:
             raise ImportError(
                 "Zarr ZIP saving requires zarr.storage.ZipStore; "
-                "install scitex-io[scientific] with Zarr>=3."
+                "install scitex-io[scientific] with Zarr>=3.1."
             )
         return ZipStore
 

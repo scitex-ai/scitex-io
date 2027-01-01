@@ -153,7 +153,7 @@ import pytest
 def test_zarrexplorer_show_stdout_is_exact_and_level_independent(
     tmp_path, capsys, level, disabled
 ):
-    """Use genuine Zarr v2 storage through supported Zarr>=3, preserving its metadata."""
+    """Use genuine Zarr v2 storage through supported Zarr>=3.1, preserving its metadata."""
     # Arrange
     import zarr
 
