@@ -69,6 +69,23 @@ def test_one_number_as_resolution_does_not_stop_a_jpeg(tmp_path):
     assert path.is_file()
 
 
+@pytest.mark.parametrize("ending", ["jpg", "png"])
+@pytest.mark.parametrize("below", [0, 1])
+def test_a_tiff_with_a_resolution_over_zero_is_saved(tmp_path, below, ending):
+    # Arrange
+    ratio = pytest.importorskip("PIL.TiffImagePlugin").IFDRational
+    source = tmp_path / "scan.tiff"
+    wrong = {282: ratio(below, 0), 283: ratio(below, 0), 296: 2}
+    Image.new("RGB", (4, 4), _COLOURS[0]).save(source, tiffinfo=wrong)
+    # Act
+    with Image.open(source) as image:
+        path = save(image, tmp_path / f"copy.{ending}", verbose=False)
+    with Image.open(path) as copy:
+        seen = (copy.size, copy.info.get("dpi"))
+    # Assert
+    assert seen == ((4, 4), None)
+
+
 def test_a_grey_jpeg_does_not_get_a_colour_profile(tmp_path):
     # Arrange
     cms = pytest.importorskip("PIL.ImageCms")
