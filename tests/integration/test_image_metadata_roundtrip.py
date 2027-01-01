@@ -78,3 +78,16 @@ def test_jpeg_copy_keeps_resolution_and_color_profile(tmp_path):
 
     # Assert
     assert resolution_and_profile == (dpi, profile_bytes)
+
+
+def test_png_copy_keeps_resolution(tmp_path):
+    # Arrange
+    image_module = pytest.importorskip("PIL.Image")
+    image_module.new("RGB", (4, 3)).save(tmp_path / "source.png", dpi=(300, 150))
+    # Act
+    with load(tmp_path / "source.png") as image:
+        path = save(image, tmp_path / "copy.png", verbose=False)
+    with image_module.open(path) as copy:
+        resolution = [round(value) for value in copy.info["dpi"]]
+    # Assert
+    assert resolution == [300, 150]

@@ -100,20 +100,26 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
     return {k: v for k, v in kwargs.items() if k in _FIGRECIPE_SAVEFIG_KEYS}
 
 
+def _resolution(image):
+    dpi = image.info.get("dpi")
+    return {"dpi": dpi} if isinstance(dpi, tuple) and len(dpi) == 2 else {}
+
+
 def _png_options(image):
-    """The texts of a PNG file; Pillow drops them unless they are given."""
+    """Resolution and texts; Pillow drops them unless they are given."""
+    options = _resolution(image)
     if not hasattr(type(image), "text"):
-        return {}
+        return options
     shown = image.copy()
     texts = image.text  # in an animation, Pillow reads it to the end for this
     if image.tobytes() != shown.tobytes():
         _put_back(image, shown)
     if not texts:
-        return {}
+        return options
     info = PngImagePlugin.PngInfo()
     for name, text in texts.items():
         info.add_text(name, text)
-    return {"pnginfo": info}
+    return {**options, "pnginfo": info}
 
 
 # What an ICC profile says at byte 16 about the colours it is for.
@@ -122,10 +128,7 @@ _PROFILE_OF_MODE = {"RGB": b"RGB ", "L": b"GRAY", "CMYK": b"CMYK"}
 
 def _jpeg_options(image):
     """Resolution and colour profile; Pillow drops them unless they are given."""
-    options = {}
-    dpi = image.info.get("dpi")
-    if isinstance(dpi, tuple) and len(dpi) == 2:
-        options["dpi"] = dpi
+    options = _resolution(image)
     profile = image.info.get("icc_profile")
     # Made grey, a picture still has the profile of its earlier colours.
     if profile and profile[16:20] == _PROFILE_OF_MODE.get(image.mode):

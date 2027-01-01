@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """What ``.parquet`` and ``.feather`` would change in a table without an error."""
 
+import datetime
 from collections.abc import Mapping
 
 import numpy as np
@@ -15,24 +16,40 @@ def _is_inexact(values):
     return any(int(float(value)) != int(value) for value in values)
 
 
+def _moment(value):
+    """A time without its zone, so that the same moment compares as equal."""
+    time = pd.Timestamp(value)
+    return time.tz_convert(None) if time.tzinfo else time
+
+
 def _changed(before, after):
-    """Whether a number, or text, in ``before`` came back as another one."""
+    """Whether a number, a time or text in ``before`` came back as another one."""
+    if isinstance(before, (datetime.datetime, np.datetime64)):
+        if pd.isna(before) or not isinstance(after, (datetime.date, np.datetime64)):
+            return False
+        return _moment(before) != _moment(after)
     if isinstance(before, np.generic):
         before = before.item()
     if isinstance(after, np.generic):
         after = after.item()
     if isinstance(before, Mapping) and isinstance(after, Mapping):
         return any(_changed(before[key], after.get(key)) for key in before)
+    if isinstance(before, np.ndarray) and isinstance(after, np.ndarray):
+        if before.dtype == after.dtype and before.dtype.kind in "biuf":
+            return not np.array_equal(before, after, equal_nan=before.dtype.kind == "f")
     if isinstance(before, (list, tuple, np.ndarray)) and np.ndim(after) > 0:
         return any(map(_changed, before, after))
     if isinstance(before, (int, float)) and isinstance(after, (int, float)):
         return before == before and before != after
-    return isinstance(before, str) and isinstance(after, bytes)
+    return isinstance(before, (str, bytes)) and isinstance(after, (str, bytes)) and (
+        type(before) is not type(after)
+    )
 
 
 def _check_values(values, place):
-    """Raise if Arrow gives a mixed column back with other values."""
-    if values.dtype != object or not pd.api.types.infer_dtype(values).startswith("mixed"):
+    """Raise if Arrow gives a column of Python objects back with other values."""
+    kinds = ("mixed", "date")  # also "mixed-integer" and "datetime"
+    if values.dtype != object or not pd.api.types.infer_dtype(values).startswith(kinds):
         return
     try:
         back = pa.array(values, from_pandas=True).to_pandas()
@@ -40,8 +57,8 @@ def _check_values(values, place):
         return  # the writer says itself what it cannot save
     if any(map(_changed, values, back)):
         raise ValueError(
-            f"Some values would change in the file: {place} of several types. "
-            "Give them one type, for example text."
+            f"Some values would change in the file: {place}. "
+            "Give them one type that holds them all, for example text."
         )
 
 
@@ -55,7 +72,7 @@ def _check_index(index):
         if whole and missing and _is_inexact(present):
             raise ValueError(
                 "The row names have a missing value and integers above 2**53, which "
-                "would change. Make them a column with table.reset_index()."
+                "would change. Make them a column of type Int64 before they are row names."
             )
         _check_values(pd.Series(level), "row names")
 
@@ -68,7 +85,7 @@ def _as_text(name):
 
 def _check_columns(columns, warn):
     """Send the column names through Arrow, without the values, and compare."""
-    names = list(columns)
+    names, multi = list(columns), isinstance(columns, pd.MultiIndex)
     if all(type(name) is str for name in names):
         return
     if len(set(map(_as_text, names))) < len(set(names)):
@@ -86,7 +103,8 @@ def _check_columns(columns, warn):
         ) from error
     if list(map(_as_text, back)) != list(map(_as_text, names)):
         raise ValueError("The column names would come back as others. Use text.")
-    if columns.dtype == object and list(map(type, back)) != list(map(type, names)):
+    kinds = [[list(map(type, n)) if multi else type(n) for n in x] for x in (names, back)]
+    if (multi or columns.dtype == object) and kinds[0] != kinds[1]:
         warn("Column names of several types are saved as text, 1 as '1'.")
 
 

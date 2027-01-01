@@ -24,14 +24,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   - `.json`: a table with rows but no columns. `.bib`: an entry without fields.
   - `.cbm`: a CatBoost regressor or ranker predicts again after loading.
   - `.tiff`: all pages are saved, not only the first. Turned to a later page, that page is saved.
-  - `.png`: the texts in the file; `.jpg`: its resolution and colour profile.
+  - `.png`: the texts in the file and its resolution; `.jpg`: its resolution and colour profile.
 - `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
   last value could be read back. Arrays inside a tuple can be saved.
 - `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
   `Int64`). Where values, column names or rows would change without a word, saving raises an error:
-  text mixed with bytes, such integers in row names or nested values, the names `1` and `"1"`
+  text mixed with bytes, dates mixed with times, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
   together, column names with which the file cannot be read again (such as periods), and for
   `.parquet` rows without columns. Names of several types are saved as text, with a warning.
   A warning also says when `.parquet` gives categories back as plain values (numbers, for example).

@@ -4,6 +4,17 @@
 import numpy as np
 
 
+def is_masked(data):
+    """Whether a value is masked, also in one field of a structured array."""
+
+    def any_masked(mask):
+        if mask.dtype.names:
+            return any(any_masked(mask[name]) for name in mask.dtype.names)
+        return bool(mask.any())
+
+    return any_masked(np.ma.getmask(data))
+
+
 def list_as_array(data):
     """The list ``data`` as an array, or None where its values would change."""
     try:
@@ -17,13 +28,15 @@ def _changed(data, values):
     """Large integers beside a float are rounded, numbers beside text become text,
     and text and ``bytes`` lose zero bytes at their end."""
     kind = values.dtype.kind
-    if kind not in "fSU" or (kind == "f" and not (np.abs(values) >= 2**53).any()):
+    if kind in "biufc" and any(map(is_masked, data)):
+        return True  # a list of masked arrays
+    if kind not in "fcSU" or (kind in "fc" and not (np.abs(values) >= 2**53).any()):
         return False
     before = np.asarray(data, dtype=object).ravel()
-    if kind == "f":
+    if kind in "fc":
         return any(
             isinstance(item, (int, np.integer)) and int(item) != int(value)
-            for item, value in zip(before, values.ravel())
+            for item, value in zip(before, values.real.ravel())
             if np.isfinite(value)
         )
     expected, zero = (bytes, b"\0") if kind == "S" else (str, "\0")

@@ -65,3 +65,25 @@ def test_names_zarr_cannot_have_leave_the_store_alone(path, name):
         told = str(error)
     # Assert
     assert ("cannot have the name" in told, list(load(path))) == (True, ["earlier"])
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_records_with_hidden_values_stay_as_they_are(tmp_path, hidden):
+    # Arrange
+    value = np.ma.array([(1, 2.5), (3, 4.5)], dtype=[("a", int), ("b", float)])
+    value["b"][1] = np.ma.masked if hidden else 4.5
+    path = save({"x": value}, tmp_path / "records.zarr", verbose=False)
+    # Act
+    result = load(path)["x"]
+    # Assert
+    assert result.tolist() == value.tolist()
+
+
+def test_a_list_of_arrays_keeps_what_is_hidden(tmp_path):
+    # Arrange
+    value = [np.ma.array([1, 2], mask=[False, True]), np.ma.array([3, 4])]
+    path = save({"x": value}, tmp_path / "records.zarr", verbose=False)
+    # Act
+    result = load(path)["x"]
+    # Assert
+    assert [item.tolist() for item in result] == [[1, None], [3, 4]]

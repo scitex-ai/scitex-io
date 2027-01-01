@@ -37,7 +37,7 @@ except ImportError:  # optional: pip install scitex-io[all]
 
 import scitex_logging as slogging
 
-from ._lists import list_as_array
+from ._lists import is_masked, list_as_array
 
 log = slogging.getLogger(__name__)
 
@@ -186,7 +186,7 @@ def _save_zarr(
                 binary = isinstance(data, bytes)
                 if binary:
                     data_array = np.frombuffer(data, dtype=np.uint8)
-                elif isinstance(data, str) or np.ma.is_masked(data):
+                elif isinstance(data, str) or is_masked(data):
                     data_array = None  # Zarr would drop the end, or the mask
                 elif isinstance(data, (list, tuple)):
                     data_array = list_as_array(data)

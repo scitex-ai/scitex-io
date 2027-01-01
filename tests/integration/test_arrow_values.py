@@ -1,5 +1,7 @@
 """Values, names and rows of a table in .parquet and .feather files."""
 
+import datetime
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -38,6 +40,10 @@ def test_the_table_of_the_caller_stays_as_it_was(tmp_path, ending):
     "table",
     [
         _column("x", b"y"),
+        _column(["a", b"a"]),
+        _column(datetime.date(2020, 1, 1), datetime.datetime(2020, 1, 1, 5)),
+        _column(pd.Timestamp("2020-01-01 00:00:00.000000001"), None),
+        _column([pd.Timestamp("2020-01-01 00:00:00.000000001")]),
         _column({"x": BIG}, {"y": 2}),
         _column([1, None], [BIG]),
         pd.DataFrame([[1, 2]], columns=[1, "1"]),
@@ -75,6 +81,7 @@ def test_what_would_change_keeps_the_earlier_file(tmp_path, ending, table):
         _column(["a"], ["b", None]),
         _column(np.arange(2), np.arange(3.0)),
         _column({"d": pd.Timestamp("2020-01-01")}, {"d": None}),
+        _column(datetime.date(2020, 1, 1), None),
         pd.DataFrame([[1, 2]], columns=[1, 2]),
         pd.DataFrame([[1, 2]], columns=["a", None]),
         pd.DataFrame([[1, 2]], columns=pd.MultiIndex.from_tuples([("a", 1), ("b", 2)])),
@@ -139,3 +146,13 @@ def test_columns_left_out_by_a_schema_are_not_checked(tmp_path, ending):
     result = load(path)["b"].tolist()
     # Assert
     assert result == [1, 2]
+
+
+def test_times_with_a_zone_are_no_error(tmp_path, ending):
+    # Arrange
+    time = pd.Timestamp("2020-01-01 09:00", tz="Asia/Tokyo")
+    path = save(_column([time], None), tmp_path / f"t.{ending}", verbose=False)
+    # Act
+    result = load(path)["a"][0][0]
+    # Assert
+    assert pd.Timestamp(result) == pd.Timestamp("2020-01-01 00:00")

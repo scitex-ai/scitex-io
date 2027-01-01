@@ -26,7 +26,7 @@ except ImportError:  # optional: pip install scitex-io[all]
     h5py = None
 import numpy as np
 
-from ._lists import list_as_array
+from ._lists import is_masked, list_as_array
 
 import scitex_logging as slogging
 
@@ -511,7 +511,7 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             return
 
         options = {}
-        if np.ma.is_masked(data):
+        if is_masked(data):
             values = None  # HDF5 would show what the mask hides
         elif hasattr(data, "__array__"):
             # NumPy arrays and array-like objects
