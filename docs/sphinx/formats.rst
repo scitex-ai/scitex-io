@@ -42,7 +42,7 @@ Format Table
      - Yes
      - h5py
    * - **Zarr**
-     - ``.zarr``
+     - ``.zarr``, ``.zarr.zip``
      - Yes
      - Yes
      - zarr
@@ -182,6 +182,9 @@ User handlers always take precedence. This means you can:
 
 - **Override** a built-in format (e.g., use a custom CSV parser)
 - **Extend** with new formats (e.g., ``.arrow``, ``.orc``, custom binary)
+
+Zarr stores that contain pickled values require ``load(path, allow_pickle=True)``
+(or ``explorer.load(key, allow_pickle=True)``). Enable this only for trusted stores.
 - **Swap** backends without changing calling code
 
 

@@ -58,7 +58,7 @@ def get_zarr_compressor(
     if GzipCodec is None or ZstdCodec is None:
         raise ImportError(
             "Zarr string compression requires GzipCodec and ZstdCodec; "
-            "install scitex-io[scientific] with Zarr>=3."
+            "install scitex-io[scientific] with Zarr>=3.1."
         )
 
     # lz4/blosc have no native zarr v3 codec class — alias to zstd.

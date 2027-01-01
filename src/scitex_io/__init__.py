@@ -28,7 +28,7 @@ Dependencies
 ------------
 - Hard: `tqdm`, `PyYAML`, `ruamel.yaml`, `numpy`, `pandas`,
   `click`, `rich`, `natsort`, `scitex-dev`, `scitex-logging`.
-- Optional (`[scientific]`): `scipy`, `h5py`, `zarr>=3`, `numcodecs`,
+- Optional (`[scientific]`): `scipy`, `h5py`, `zarr>=3.1`, `numcodecs`,
   `matplotlib`. (`[mcp]`): `fastmcp`.
 
 Register custom handlers::
