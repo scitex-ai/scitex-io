@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.10] — 2027-01-01
+
+- **After a failed `.h5` save on a full disk, the next `.h5` save could crash Python; mended.** The
+  failed save gave its error as it should, but the next one could end the whole program
+  (segmentation fault), and everything not saved yet was lost. Files saved earlier were not harmed.
+  The same for `compress_hdf5`. The cause is in HDF5 (HDFGroup/hdf5#6601, h5py/h5py#3049):
+  now it is never told of a failed write, and `scitex-io` raises the error itself.
+- When a quota was used up, saving one group to an `.h5` file could be tried again for
+  about 50 seconds before the error came. Now it comes at once.
+- Saving very many small entries to one `.h5` file takes longer: 2,000 entries 0.53 instead of
+  0.36 seconds. Large arrays take as long as before.
+- Ctrl-C while an `.h5` file is saved now waits until the array being written is done, and then
+  stops the save. With `key=` it can also wait until all entries are copied into the file. The
+  earlier file is not touched. The same holds for other signals a program handles.
+- Not tried: h5py versions other than 3.16.0, network drives, Windows.
+
 ## [0.16.9] — 2027-01-01
 
 - Loading a `.parquet` file could stop with an error such as "corrupt file?" when another program

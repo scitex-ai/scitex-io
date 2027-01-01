@@ -10,11 +10,16 @@ __DIR__ = os.path.dirname(__FILE__)
 
 import errno
 import fcntl
+import functools
+import io
 import pickle
 import shutil
+import signal
 import tempfile
+import threading
 import time
 import uuid
+from contextlib import contextmanager
 
 try:
     import h5py
@@ -121,6 +126,190 @@ class SWMRFile:
             os.unlink(self.temp_file.name)
 
 
+# Disk full, quota used up, file too large: trying again does not help.
+_NO_ROOM = {errno.ENOSPC, errno.EDQUOT, errno.EFBIG}
+
+
+class _SignalsLater:
+    """Ctrl-C and other signals wait while HDF5 is at work.
+
+    HDF5 calls ``_Disk`` back. An exception raised there, such as the
+    KeyboardInterrupt of a Ctrl-C, would go through HDF5 and h5py, which do not
+    stand it: it can be lost, come out as another error, or never end. So the
+    signals are noted, and delivered by ``deliver`` or at the end.
+    """
+
+    def __enter__(self):
+        self._handlers, self._came, self._ended = {}, [], False
+        # Python runs handlers in the main thread only.
+        if threading.current_thread() is threading.main_thread():
+            try:
+                for number in signal.valid_signals():
+                    handler = signal.getsignal(number)
+                    if callable(handler):
+                        self._handlers[number] = handler
+                        signal.signal(number, self._note)
+            except BaseException:  # a signal that came just now
+                self._restore()
+                raise
+        return self
+
+    def _note(self, number, frame):
+        self._came.append((number, frame))
+
+    def _restore(self):
+        done = False
+        try:
+            for number, handler in self._handlers.items():
+                if signal.getsignal(number) == self._note:
+                    signal.signal(number, handler)
+            done = True
+        finally:
+            if not done:  # a signal that came just now: the others as well
+                self._restore()
+
+    def deliver(self):
+        while self._came:
+            number, frame = self._came.pop(0)
+            done = False
+            try:
+                self._handlers[number](number, frame)
+                done = True
+            finally:
+                if not done and self._ended:  # it raised: the others as well
+                    self.deliver()
+
+    def __exit__(self, *_):
+        self._ended = True
+        try:
+            self._restore()
+        finally:
+            self.deliver()
+
+
+def _error_kept(method):
+    """Keep what goes wrong in a method of ``_Disk``; then do it without the disk."""
+
+    @functools.wraps(method)
+    def kept(self, *args):
+        at, size = self._at, self._size
+        try:
+            return method(self, *args)
+        except BaseException as error:  # also what a debugger raises
+            if self.error is None:
+                # Its traceback would keep what h5py opened the file with until
+                # the program ends, which is too late: a segmentation fault.
+                self.error = error.with_traceback(None)
+        self._at, self._size = at, size
+        return method(self, *args)
+
+    return kept
+
+
+class _Disk(io.RawIOBase):
+    """The file HDF5 writes to. HDF5 is never told of an error, such as a full disk.
+
+    After one failed write HDF5 ends the whole program (segmentation fault)
+    at the next file it opens. So the first error is kept here, for ``check``,
+    and everything HDF5 writes from then on is only remembered by its size.
+    """
+
+    def __init__(self, path, mode, signals):
+        self._signals = signals
+        self._file = open(path, mode, buffering=0)
+        self._at = 0
+        self._size = os.path.getsize(path)
+        self._small = {}  # what HDF5 may want to read again after an error
+        self.error = None
+
+    def check(self):
+        self._signals.deliver()
+        if self.error is not None:
+            raise self.error
+
+    def readable(self):
+        return True
+
+    writable = seekable = readable
+
+    @_error_kept
+    def seek(self, offset, whence=os.SEEK_SET):
+        self._at = offset + {0: 0, 1: self._at, 2: self._size}[whence]
+        return self._at
+
+    @_error_kept
+    def tell(self):
+        return self._at
+
+    @_error_kept
+    def readinto(self, buffer):
+        view = memoryview(buffer).cast("B")
+        size = max(0, min(len(view), self._size - self._at))
+        done = 0
+        while self.error is None and done < size:
+            part = os.pread(self._file.fileno(), size - done, self._at + done)
+            if not part:
+                break
+            view[done : done + len(part)] = part
+            done += len(part)
+        view[done:size] = bytes(size - done)
+        for start, data in self._small.items():
+            first = max(start, self._at)
+            last = min(start + len(data), self._at + size)
+            if first < last:
+                piece = data[first - start : last - start]
+                view[first - self._at : last - self._at] = piece
+        self._at += size
+        return size
+
+    @_error_kept
+    def write(self, data):
+        view = memoryview(data).cast("B")
+        done = 0
+        while self.error is None and done < len(view):
+            done += os.pwrite(self._file.fileno(), view[done:], self._at + done)
+        if self.error is not None and len(view) <= 65536:
+            self._small.pop(self._at, None)
+            self._small[self._at] = bytes(view)
+        self._at += len(view)
+        self._size = max(self._size, self._at)
+        return len(view)
+
+    @_error_kept
+    def truncate(self, size=None):
+        self._size = self._at if size is None else size
+        if self.error is None:
+            self._file.truncate(self._size)
+        return self._size
+
+    def close(self):
+        if not self.closed:
+            self._file.close()
+        super().close()
+
+
+@contextmanager
+def _hdf5_on_disk(path, mode, libver="latest"):
+    """An HDF5 file to write to, and its disk: ``mode`` is "w" (new) or "r+".
+
+    ``disk.check()`` after a flush raises what went wrong so far.
+    """
+    with (
+        _SignalsLater() as signals,
+        _Disk(path, {"w": "w+b", "r+": "r+b"}[mode], signals) as disk,
+    ):
+        try:
+            with h5py.File(disk, mode, libver=libver) as file:
+                yield file, disk
+        except Exception:
+            if disk.error is None:
+                signals.deliver()
+                raise
+        # Not inside ``except``: h5py's error would hang on to ours, and with it
+        # what h5py opened the file with, until the program ends.
+        disk.check()
+
+
 def _require_hdf5_save():
     """Refuse an unavailable HDF5 backend before public or direct save writes."""
     if h5py is None:
@@ -192,12 +381,13 @@ def _save_hdf5(
 
     new_path = os.path.join(folder, f".{filename}.{uuid.uuid4().hex}.tmp")
     try:
-        with h5py.File(new_path, "w", libver="latest") as new_file:
+        with _hdf5_on_disk(new_path, "w") as (new_file, disk):
             group = new_file.require_group(key) if key else new_file
             for name, data in zip(names, obj.values()):
                 _save_dataset(
                     group, name, data, compression, compression_opts, **kwargs
                 )
+                disk.check()
         moved = None if whole_file else [key] if key else names
         _move_into(new_path, spath, moved, override, max_retries)
     finally:
@@ -231,7 +421,7 @@ def _move_into(new_path, spath, names, override, max_retries):
                     # cannot open it any more.
                     shutil.copy2(spath, complete)
                     with h5py.File(new_path, "r") as new_file:
-                        with SWMRFile(complete, "a", swmr=False) as h5_file:
+                        with _hdf5_on_disk(complete, "r+") as (h5_file, _):
                             _replace(new_file, h5_file, names, override, spath)
                             h5_file.flush()
                     os.utime(complete)
@@ -243,7 +433,7 @@ def _move_into(new_path, spath, names, override, max_retries):
                 return  # Success
 
         except OSError as error:
-            full = error.errno == errno.ENOSPC or "No space left" in str(error)
+            full = error.errno in _NO_ROOM or "No space left" in str(error)
             if attempt < max_retries - 1 and not full:
                 time.sleep(0.1 * (2**attempt))
             else:
