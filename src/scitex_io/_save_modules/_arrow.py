@@ -22,6 +22,22 @@ def _moment(value):
     return time.tz_convert(None) if time.tzinfo else time
 
 
+def _as_numbers(values):
+    """``values`` as one array, or None where NumPy itself might change them."""
+    if isinstance(values, np.ndarray):
+        return values
+    if not isinstance(values, (list, tuple)):
+        return None
+    try:
+        numbers = np.asarray(values)
+    except (TypeError, ValueError, OverflowError):  # such as lists of different lengths
+        return None
+    # Beside a float, NumPy rounds integers above 2**53.
+    if numbers.dtype.kind == "f" and (np.abs(numbers) >= 2**53).any():
+        return None
+    return numbers
+
+
 def _changed(before, after):
     """Whether a number, a time or text in ``before`` came back as another one."""
     if isinstance(before, (datetime.datetime, np.datetime64)):
@@ -34,9 +50,10 @@ def _changed(before, after):
         after = after.item()
     if isinstance(before, Mapping) and isinstance(after, Mapping):
         return any(_changed(before[key], after.get(key)) for key in before)
-    if isinstance(before, np.ndarray) and isinstance(after, np.ndarray):
-        if before.dtype == after.dtype and before.dtype.kind in "biuf":
-            return not np.array_equal(before, after, equal_nan=before.dtype.kind == "f")
+    if isinstance(after, np.ndarray) and after.dtype.kind in "biuf":
+        numbers = _as_numbers(before)
+        if numbers is not None and numbers.dtype == after.dtype:
+            return not np.array_equal(numbers, after, equal_nan=after.dtype.kind == "f")
     if isinstance(before, (list, tuple, np.ndarray)) and np.ndim(after) > 0:
         return any(map(_changed, before, after))
     if isinstance(before, (int, float)) and isinstance(after, (int, float)):

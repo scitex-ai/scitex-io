@@ -156,3 +156,24 @@ def test_times_with_a_zone_are_no_error(tmp_path, ending):
     result = load(path)["a"][0][0]
     # Assert
     assert pd.Timestamp(result) == pd.Timestamp("2020-01-01 00:00")
+
+
+@pytest.mark.parametrize(
+    ("numbers", "kept"),
+    [
+        ([1, 2, 2**53 + 1], True),
+        ([0.5, float("nan"), 2.0**60], True),
+        ([True, False], True),
+        ([0.5, 2**53 + 1], False),
+    ],
+)
+def test_lists_of_numbers_are_exact_or_refused(tmp_path, ending, numbers, kept):
+    # Arrange
+    table, path = pd.DataFrame({"a": [numbers, numbers[:1]]}), tmp_path / f"t.{ending}"
+    # Act
+    try:
+        result = load(save(table, path, verbose=False))["a"][0].tolist()
+    except ValueError:
+        result = None
+    # Assert
+    assert repr(result) == (repr(numbers) if kept else "None")
