@@ -104,6 +104,8 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
             - ocr_engine: 'auto' (default), 'rapid' or 'vlm' for table OCR.
             - numeric: mode='tables' only. Cells that are exactly one printed
               number become float (full-width digits, commas, △/▲ negatives).
+            - pages: mode='tables' only. 0-based page numbers to read, such as
+              ``[0, 2]``; default: all.
             - extract_images: Extract images to files (default: False for
               'full' mode, True for 'scientific')
             - output_dir: Directory for extracted images/tables (temp dir)
@@ -173,6 +175,7 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
                 ocr_dpi=kwargs.get("ocr_dpi", 300),
                 ocr_engine=kwargs.get("ocr_engine", "auto"),
                 numeric=numeric,
+                pages=kwargs.get("pages"),
             )
         except ImportError as exc:
             if ocr:

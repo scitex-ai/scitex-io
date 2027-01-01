@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- New: a SciTeX host can read the tables of a PDF in a project (`io.tables.read`, extra `[server]`).
+  `load(path, mode="tables", pages=[0, 2])` reads only these pages.
 - README and help advise 0.16.10 or later: up to 0.16.9, an `.h5` save on a full disk can make
   Python crash at the next one.
 - **Text that begins with `=` was lost in `.xlsx` files; mended.** `=10+2` or `=group` was written

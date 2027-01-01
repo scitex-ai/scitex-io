@@ -51,6 +51,7 @@ Install extras as needed:
 
 ```bash
 pip install 'scitex-io[scientific]'   # HDF5 + Zarr + scipy + matplotlib
+pip install 'scitex-io[server]'       # PDF tables through a SciTeX host; installs scitex-sdk (AGPL-3.0)
 pip install 'scitex-io[optuna]'       # Optuna study load/save
 pip install 'scitex-io[markdown]'     # Markdown converted to plain text
 pip install pypdf                     # PDF metadata

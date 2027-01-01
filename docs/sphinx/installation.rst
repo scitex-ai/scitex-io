@@ -47,6 +47,9 @@ Installs all optional dependencies for maximum format coverage:
    * - MCP
      - ``pip install scitex-io[mcp]``
      - MCP server for AI agents
+   * - Server
+     - ``pip install scitex-io[server]``
+     - PDF tables through a SciTeX host (installs scitex-sdk, licensed under AGPL-3.0)
    * - All
      - ``pip install scitex-io[all]``
      - HDF5, Zarr, images, PDF, MATLAB, etc.

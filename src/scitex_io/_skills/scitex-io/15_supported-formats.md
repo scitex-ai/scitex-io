@@ -130,7 +130,11 @@ table's `warnings` attribute. Values stay strings unless you pass `numeric=True`
 commas and `△`/`▲` negatives are understood). For numeric text-layer tables,
 install `pdfplumber` and `scitex-cv[tables]>=0.5.0`. Mapping rows and columns to
 meaning (which column is which month, which row is which indicator) is the
-caller's job.
+caller's job. `pages=[0, 2]` reads only these pages, counted from 0.
+
+A SciTeX host offers the same to its users as `POST /api/v1/io/tables/read` (tool
+`io_tables_read`) for PDF files in a project: `path`, and optionally `page`
+(counted from 1), `ocr` (needs `page`) and `numeric`.
 
 ## Text / Code
 
