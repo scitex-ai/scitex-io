@@ -7,6 +7,8 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from ._lists import refuse_masked
+
 try:
     import scipy.io
 except ImportError:  # optional: pip install scitex-io[all]
@@ -35,6 +37,8 @@ def _validate_matlab_fields(value, *, nested=False):
     """Reject mapping names that SciPy would omit from a MAT file."""
     if not nested:
         value = _matlab_payload(value)
+    elif isinstance(value, np.ma.MaskedArray):
+        refuse_masked(value, ".mat")
     if isinstance(value, Mapping):
         invalid_prefixes = "_0123456789" if nested else "_"
         for name, item in value.items():

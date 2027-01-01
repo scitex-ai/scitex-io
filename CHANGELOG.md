@@ -28,6 +28,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An observer such as scitex-clew could be registered twice when several threads saved for the first
   time at once; each file was then recorded twice. Mended.
 - `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
+- `.npy`, `.npz`, `.mat`: masked values came back as ordinary numbers; saving them raises an error.
 - `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the

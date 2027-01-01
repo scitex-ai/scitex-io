@@ -15,6 +15,18 @@ def is_masked(data):
     return any_masked(np.ma.getmask(data))
 
 
+def refuse_masked(data, ending):
+    """Raise if ``data``, or a list in it, hides values: the file would show them."""
+    if isinstance(data, (list, tuple)):
+        for item in data:
+            refuse_masked(item, ending)
+    elif isinstance(data, np.ma.MaskedArray) and is_masked(data):
+        raise ValueError(
+            f"A {ending} file cannot keep which values are masked. Save as .h5, .zarr "
+            "or .pkl, or give the masked places a value first: array.filled(...)"
+        )
+
+
 def list_as_array(data):
     """The list ``data`` as an array, or None where its values would change."""
     try:
