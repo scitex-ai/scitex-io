@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `symlink_to="./data"` makes the folder `./data` if there is none, and collects the links there.
   Before, it made one link called `data`, which every save moved on. This holds for names without
   an ending, and for any name with a slash at the end; `symlink_to="latest.npy"` is a link as before.
+  So a new `symlink_to="latest"` is a folder now, also for a `.zarr` store: write `"latest.zarr"` for
+  a link to the store. A folder name with a dot needs the slash: `symlink_to="./results_v1.2/"`.
 - The CSV beside a picture is linked in that folder, too; before, as `data.csv` beside it.
 - Pillow pictures are saved whatever was saved before them. When the first picture of a program was
   saved before `PIL.Image` was loaded, every Pillow picture after it was refused with an error.

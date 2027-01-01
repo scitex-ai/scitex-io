@@ -501,6 +501,8 @@ automatically from the execution context:</p>
 
 <span class="c1"># Symlink at a specific path</span>
 <span class="n">save</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="s2">"fig1.png"</span><span class="p">,</span> <span class="n">symlink_to</span><span class="o">=</span><span class="s2">"/data/latest/fig1.png"</span><span class="p">)</span>
+<span class="n">save</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="s2">"fig1.png"</span><span class="p">,</span> <span class="n">symlink_to</span><span class="o">=</span><span class="s2">"./data"</span><span class="p">)</span>            <span class="c1"># a folder that collects links</span>
+<span class="n">save</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="s2">"fig1.png"</span><span class="p">,</span> <span class="n">symlink_to</span><span class="o">=</span><span class="s2">"./results_v1.2/"</span><span class="p">)</span>   <span class="c1"># a dot in the name: end with a slash</span>
 
 <span class="c1"># Skip the CSV companion of figures that provide export_as_csv()</span>
 <span class="n">save</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="s2">"plot.png"</span><span class="p">,</span> <span class="n">no_csv</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
