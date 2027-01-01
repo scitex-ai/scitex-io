@@ -361,4 +361,83 @@ def test_program_goes_on_after_compressing_h5_found_the_disk_full(tmp_path):
     assert (run.returncode, said, target.exists()) == (0, ["error 27"] * 3, False)
 
 
+def _save_h5_stopped_in(path, method, event, number):
+    """Ctrl-C at the given call of a method HDF5 uses to reach the file."""
+    left = iter(range(number, -1, -1))
+
+    def watch(frame, now, _):
+        here = (now, frame.f_code.co_name) == (event, method)
+        if here and frame.f_code.co_filename.endswith("_hdf5.py") and not next(left, 1):
+            raise KeyboardInterrupt
+
+    sys.setprofile(watch)
+    try:
+        _save({"v": np.arange(9000.0), "w": "text"}, str(path))
+    finally:
+        sys.setprofile(None)
+
+
+@pytest.mark.parametrize("event", ["call", "return"])
+@pytest.mark.parametrize(
+    "method, number",
+    [("write", 0), ("write", 1), ("write", 4), ("seek", 0), ("seek", 4)]
+    + [("truncate", 0), ("tell", 0), ("readinto", 0)],
+)
+def test_ctrl_c_while_h5_is_written_stays_a_ctrl_c(tmp_path, method, event, number):
+    # Arrange
+    path = tmp_path / "x.h5"
+    _save({"earlier": 1}, str(path))
+    earlier, stopped = path.read_bytes(), None
+    # Act
+    try:
+        _save_h5_stopped_in(path, method, event, number)
+    except BaseException as error:
+        stopped = type(error)
+    # Assert
+    assert (stopped, path.read_bytes() == earlier) == (KeyboardInterrupt, True)
+
+
+_FIRST_H5_STOPPED = """
+import sys
+import numpy as np
+from scitex_io._save_modules import _hdf5
+
+def watch(frame, event, _):
+    code = frame.f_code
+    if event == "call" and (code.co_name, code.co_filename) == ("write", _hdf5.__file__):
+        raise KeyboardInterrupt
+
+sys.setprofile(watch)
+try:
+    _hdf5._save_hdf5({"v": np.arange(9000.0)}, sys.argv[1])
+except BaseException as error:
+    print(type(error).__name__)
+"""
+
+
+def test_ctrl_c_in_the_first_h5_save_of_a_program_stays_a_ctrl_c(tmp_path):
+    # Arrange: what Python looks up for the first time is a case of its own
+    command = [sys.executable, "-c", _FIRST_H5_STOPPED, str(tmp_path / "x.h5")]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True)
+    # Assert
+    assert run.stdout.split() == ["KeyboardInterrupt"]
+
+
+def test_failed_h5_save_after_a_ctrl_c_gives_its_own_error(tmp_path):
+    # Arrange
+    path = tmp_path / "x.h5"
+    found = None
+    # Act: such as a program that saves what it has when it is stopped
+    try:
+        raise KeyboardInterrupt
+    except KeyboardInterrupt:
+        try:
+            _save(_unsavable(".h5"), str(path))
+        except BaseException as error:
+            found = type(error)
+    # Assert
+    assert found is ValueError
+
+
 # EOF

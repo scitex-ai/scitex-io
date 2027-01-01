@@ -13,6 +13,7 @@ import fcntl
 import io
 import pickle
 import shutil
+import sys
 import tempfile
 import time
 import uuid
@@ -214,12 +215,26 @@ def _hdf5_on_disk(path, mode, libver="latest"):
 
     ``disk.check()`` after a flush raises what went wrong so far.
     """
+    before = sys.exception()  # what the caller deals with already, such as a Ctrl-C
+    for name in ("seek", "tell", "readinto", "write", "truncate", "flush"):
+        # Looked up for the first time while a Ctrl-C is on its way through
+        # h5py, a method is "not found", and the Ctrl-C is lost.
+        getattr(_Disk, name)
     with _Disk(path, {"w": "w+b", "r+": "r+b"}[mode]) as disk:
         try:
             with h5py.File(disk, mode, libver=libver) as file:
                 yield file, disk
-        finally:
+        except BaseException as error:
+            # Ctrl-C inside _Disk makes closing fail with a RuntimeError, which
+            # must not take its place: "except Exception" would go on.
+            stop = error
+            while stop is not before and isinstance(stop, Exception):
+                stop = stop.__context__
+            if stop is not None and stop is not before:
+                raise stop
             disk.check()  # rather than what came of it
+            raise
+        disk.check()
 
 
 def _require_hdf5_save():
