@@ -140,7 +140,7 @@ class _SignalsLater:
     """
 
     def __enter__(self):
-        self._handlers, self._came = {}, []
+        self._handlers, self._came, self._ended = {}, [], False
         # Python runs handlers in the main thread only.
         if threading.current_thread() is threading.main_thread():
             try:
@@ -171,9 +171,16 @@ class _SignalsLater:
     def deliver(self):
         while self._came:
             number, frame = self._came.pop(0)
-            self._handlers[number](number, frame)
+            done = False
+            try:
+                self._handlers[number](number, frame)
+                done = True
+            finally:
+                if not done and self._ended:  # it raised: the others as well
+                    self.deliver()
 
     def __exit__(self, *_):
+        self._ended = True
         try:
             self._restore()
         finally:
@@ -239,7 +246,7 @@ class _Disk(io.RawIOBase):
         view = memoryview(buffer).cast("B")
         size = max(0, min(len(view), self._size - self._at))
         done = 0
-        while done < size:
+        while self.error is None and done < size:
             part = os.pread(self._file.fileno(), size - done, self._at + done)
             if not part:
                 break
@@ -295,8 +302,11 @@ def _hdf5_on_disk(path, mode, libver="latest"):
             with h5py.File(disk, mode, libver=libver) as file:
                 yield file, disk
         except Exception:
-            disk.check()  # rather than what came of it
-            raise
+            if disk.error is None:
+                signals.deliver()
+                raise
+        # Not inside ``except``: h5py's error would hang on to ours, and with it
+        # what h5py opened the file with, until the program ends.
         disk.check()
 
 

@@ -19,7 +19,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Saving very many small entries to one `.h5` file takes longer: 2,000 entries 0.53 instead of
   0.36 seconds. Large arrays take as long as before.
 - Ctrl-C while an `.h5` file is saved now waits until the array being written is done, and then
-  stops the save. The earlier file is not touched. The same holds for other signals a program handles.
+  stops the save. With `key=` it can also wait until all entries are copied into the file. The
+  earlier file is not touched. The same holds for other signals a program handles.
 - Not tried: h5py versions other than 3.16.0, network drives, Windows.
 
 ## [0.16.9] — 2027-01-01

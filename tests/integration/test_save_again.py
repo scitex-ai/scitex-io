@@ -4,6 +4,7 @@
 The earlier data must be there, or the new data, each of them whole.
 """
 
+import errno
 import os
 import signal
 import subprocess
@@ -487,6 +488,64 @@ def test_ctrl_c_between_the_signal_handlers_loses_none_of_them(moment):
     run = subprocess.run(command, capture_output=True, text=True, timeout=60)
     # Assert
     assert run.stdout.splitlines()[-1:] == ["[1, 'KeyboardInterrupt'] True True"]
+
+
+_TWO_SIGNALS_WAIT = """
+import signal
+from scitex_io._save_modules import _hdf5
+
+came = []
+signal.signal(signal.SIGTERM, lambda number, frame: came.append("SIGTERM"))
+try:
+    with _hdf5._SignalsLater():
+        signal.raise_signal(signal.SIGINT)
+        signal.raise_signal(signal.SIGTERM)
+        came.append("end of the work")
+except KeyboardInterrupt:
+    came.append("KeyboardInterrupt")
+print(came)
+"""
+
+
+def test_second_signal_is_delivered_when_the_first_one_raises():
+    # Arrange
+    command = [sys.executable, "-c", _TWO_SIGNALS_WAIT]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    # Assert
+    assert run.stdout.strip() == "['end of the work', 'SIGTERM', 'KeyboardInterrupt']"
+
+
+_DISK_CANNOT_BE_READ = """
+import os, sys
+import numpy as np
+from scitex_io._save_modules import _hdf5
+
+path = sys.argv[1]
+_hdf5._save_hdf5({"v": np.arange(9000.0)}, path)
+earlier = open(path, "rb").read()
+
+def watch(frame, event, _):
+    if (event, frame.f_code.co_name) == ("call", "readinto"):
+        file = frame.f_locals["self"]._file  # from now on for writing only
+        os.dup2(os.open(file.name, os.O_WRONLY), file.fileno())
+        sys.setprofile(None)
+
+sys.setprofile(watch)
+try:
+    _hdf5._save_hdf5({"v": np.arange(9000.0)}, path, key="k", max_retries=1)
+except OSError as error:
+    print("error", error.errno, open(path, "rb").read() == earlier)
+"""
+
+
+def test_program_ends_well_after_the_disk_could_not_be_read(tmp_path):
+    # Arrange
+    command = [sys.executable, "-c", _DISK_CANNOT_BE_READ, str(tmp_path / "x.h5")]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    # Assert
+    assert (run.returncode, run.stdout.split()) == (0, ["error", str(errno.EBADF), "True"])
 
 
 def test_failed_h5_save_after_a_ctrl_c_gives_its_own_error(tmp_path):
