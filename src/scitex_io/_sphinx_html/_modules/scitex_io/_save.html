@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io._save &mdash; SciTeX IO v0.16.6</title>
+  <title>scitex_io._save &mdash; SciTeX IO v0.16.7</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=12198a00"></script>
+      <script src="../../_static/documentation_options.js?v=b6610e19"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -434,7 +434,8 @@
 <span class="sd">        Drop a symlink at ``./&lt;specified_path&gt;`` pointing into the</span>
 <span class="sd">        auto-routed location. Default ``False``.</span>
 <span class="sd">    symlink_to : Union[str, Path], optional</span>
-<span class="sd">        Plant a symlink at this custom path pointing to the saved file.</span>
+<span class="sd">        Plant a symlink at this custom path pointing to the saved file. A folder</span>
+<span class="sd">        collects the links; ``./data`` (no ending) or ``x/`` is made if missing.</span>
 <span class="sd">    dry_run : bool, optional</span>
 <span class="sd">        Print the resolved path without writing. Default ``False``.</span>
 <span class="sd">    no_csv : bool, optional</span>

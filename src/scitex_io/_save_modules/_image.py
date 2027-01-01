@@ -16,7 +16,7 @@ from scitex_dev import try_import_optional
 from ._pillow import write_picture
 
 plotly = try_import_optional("plotly")
-Image = try_import_optional("PIL", "Image")
+Image = try_import_optional("PIL.Image")
 
 
 def _is_plotly_figure(obj) -> bool:

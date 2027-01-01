@@ -797,6 +797,29 @@ def test_picture_is_saved_without_matplotlib_and_without_a_traceback(tmp_path):
     assert found == (0, True, False), run.stderr
 
 
+_PILLOW_LOADED_LATER = """
+import sys
+import scitex_io
+
+class Own:
+    def savefig(self, path, **options):
+        open(path, "w").close()
+
+scitex_io.save(Own(), sys.argv[1] + "/first.svg", verbose=False, no_csv=True)
+from PIL import Image
+scitex_io.save(Image.new("RGB", (4, 4)), sys.argv[1] + "/x.png", verbose=False)
+"""
+
+
+def test_pillow_picture_is_saved_when_pillow_is_loaded_after_the_first_save(tmp_path):
+    # Arrange
+    command = [sys.executable, "-c", _PILLOW_LOADED_LATER, str(tmp_path)]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True)
+    # Assert
+    assert (run.returncode, (tmp_path / "x.png").exists()) == (0, True), run.stderr
+
+
 class OwnFigure(matplotlib.figure.Figure):
     """A user's figure class that writes its recipe beside the picture."""
 
