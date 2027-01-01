@@ -3,6 +3,7 @@
 # Timestamp: "2025-07-12 07:04:14 (ywatanabe)"
 # ----------------------------------------
 import os
+
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
@@ -15,7 +16,7 @@ except ImportError:  # optional: pip install scitex-io[all]
     h5py = None
 import numpy as np
 
-from .._save_modules._hdf5 import SWMRFile
+from .._save_modules._hdf5 import _BINARY_ATTR, SWMRFile
 
 
 def _load_hdf5(lpath, key=None, swmr=True, max_retries=10, **kwargs):
@@ -56,12 +57,16 @@ def _load_h5_object(h5_obj):
 
     elif isinstance(h5_obj, h5py.Dataset):
         data = h5_obj[()]
+        if h5_obj.ndim == 1 and h5_obj.dtype == np.dtype("uint8"):
+            binary = h5_obj.attrs.get(_BINARY_ATTR)
+            if isinstance(binary, (bool, np.bool_)) and binary:
+                return data.tobytes()
 
         # Handle different data types
         if isinstance(data, bytes):
             return data.decode("utf-8")
-        elif isinstance(data, np.void):
-            # Unpickle data
+        elif isinstance(data, np.void) and data.dtype.names is None:
+            # Older SciTeX files store pickled fallbacks as opaque scalars.
             import pickle
 
             return pickle.loads(data.tobytes())
@@ -69,5 +74,6 @@ def _load_h5_object(h5_obj):
             return data
     else:
         return h5_obj
+
 
 # EOF

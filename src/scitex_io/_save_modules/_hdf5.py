@@ -3,6 +3,7 @@
 # Timestamp: "2025-07-14 05:28:34 (ywatanabe)"
 # ----------------------------------------
 import os
+
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
@@ -25,10 +26,11 @@ try:
 except ImportError:  # optional: pip install scitex-io[all]
     h5py = None
 import numpy as np
-
 import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
+
+_BINARY_ATTR = "_scitex_binary"
 
 
 class SWMRFile:
@@ -53,9 +55,7 @@ class SWMRFile:
             try:
                 if self.mode in ["w", "w-"]:
                     # For write mode, create new file
-                    self.file = h5py.File(
-                        self.filepath, self.mode, libver="latest"
-                    )
+                    self.file = h5py.File(self.filepath, self.mode, libver="latest")
                     if self.swmr:
                         self.file.swmr_mode = True
                     return self.file
@@ -81,16 +81,12 @@ class SWMRFile:
                             )
                         else:
                             # Normal append mode
-                            self.file = h5py.File(
-                                self.filepath, "r+", libver="latest"
-                            )
+                            self.file = h5py.File(self.filepath, "r+", libver="latest")
                             if self.swmr:
                                 self.file.swmr_mode = True
                     else:
                         # Create new file
-                        self.file = h5py.File(
-                            self.filepath, "w", libver="latest"
-                        )
+                        self.file = h5py.File(self.filepath, "w", libver="latest")
                         if self.swmr:
                             self.file.swmr_mode = True
                     return self.file
@@ -104,9 +100,7 @@ class SWMRFile:
 
             except (OSError, IOError) as e:
                 if "Resource temporarily unavailable" in str(e):
-                    time.sleep(
-                        0.1 * (2 ** min(5, (time.time() - start_time) / 10))
-                    )
+                    time.sleep(0.1 * (2 ** min(5, (time.time() - start_time) / 10)))
                 else:
                     raise
 
@@ -312,9 +306,7 @@ def _hdf5_on_disk(path, mode, libver="latest"):
 def _require_hdf5_save():
     """Refuse an unavailable HDF5 backend before public or direct save writes."""
     if h5py is None:
-        raise ImportError(
-            "HDF5 saving requires h5py; install scitex-io[scientific]."
-        )
+        raise ImportError("HDF5 saving requires h5py; install scitex-io[scientific].")
 
 
 def _save_hdf5(
@@ -476,6 +468,13 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             )
             group.file.flush()
             del written
+            return
+
+        if isinstance(data, bytes):
+            dataset = group.create_dataset(
+                name, data=np.frombuffer(data, dtype=np.uint8)
+            )
+            dataset.attrs[_BINARY_ATTR] = True
             return
 
         options = {}
