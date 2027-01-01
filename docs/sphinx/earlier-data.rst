@@ -84,10 +84,15 @@ Mended in 0.16.5
 - Several saving the same file at once could leave a mix of two saves. Files with one part, such as ``.json``, ``.csv`` and ``.npy``, are now replaced in one step.
 - A failed save into a ``.zarr`` store could leave a half-written new array. Now nothing is added before all is written.
 
-What 0.16.5 still leaves
+Mended in 0.16.6
+----------------
+
+- Pictures are replaced in one step: whoever looks at one while it is saved again sees the earlier or the new one. Not so for figures of figrecipe and figures with their own ``savefig``.
+
+What 0.16.6 still leaves
 ------------------------
 
-- Pictures, bundles, ``.mp4``, adding to a ``.csv`` or ``.bib`` file, and savers you registered yourself: with several savers at once, a reader can find half a file or none.
+- Figures of figrecipe and figures with their own ``savefig``, bundles, ``.mp4``, adding to a ``.csv`` or ``.bib`` file, and savers you registered yourself: with several savers at once, a reader can find half a file or none.
 - ``.zarr``: a save waits while another program has locked the folder of the store; after 10 seconds the log says so. Folders that cannot be locked, as on some network drives: savers are not kept apart.
 - ``.zarr`` stopped while new arrays are moved in: some of them are there, each of them whole.
 - ``bundle.unpack`` into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.

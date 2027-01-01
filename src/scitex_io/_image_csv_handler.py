@@ -45,6 +45,8 @@ def _get_figure_with_data(obj):
 
     if hasattr(obj, "export_as_csv"):
         return obj
+    if matplotlib is None or plt is None:
+        return None  # no figure, so no data
 
     if isinstance(obj, matplotlib.figure.Figure):
         current_ax = plt.gca()

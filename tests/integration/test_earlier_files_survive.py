@@ -776,6 +776,27 @@ class RecipeAxis:
         self.figure = RecipeFigure()
 
 
+_WITHOUT_MATPLOTLIB = """
+import sys
+for name in ("matplotlib", "matplotlib.axes", "matplotlib.figure", "matplotlib.pyplot"):
+    sys.modules[name] = None
+from PIL import Image
+import scitex_io
+scitex_io.save(Image.new("RGB", (4, 4)), sys.argv[1], verbose=False)
+"""
+
+
+def test_picture_is_saved_without_matplotlib_and_without_a_traceback(tmp_path):
+    # Arrange
+    path = tmp_path / "x.png"
+    command = [sys.executable, "-c", _WITHOUT_MATPLOTLIB, str(path)]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True)
+    # Assert
+    found = (run.returncode, path.exists(), "Traceback" in run.stderr)
+    assert found == (0, True, False), run.stderr
+
+
 class OwnFigure(matplotlib.figure.Figure):
     """A user's figure class that writes its recipe beside the picture."""
 

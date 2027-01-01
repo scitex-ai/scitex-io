@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Earlier data and failed saves &mdash; SciTeX IO v0.16.5</title>
+  <title>Earlier data and failed saves &mdash; SciTeX IO v0.16.6</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -15,7 +15,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=25e1006a"></script>
+      <script src="_static/documentation_options.js?v=12198a00"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -83,7 +83,8 @@
 <li class="toctree-l2"><a class="reference internal" href="#lost-although-the-disk-was-fine">Lost although the disk was fine</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#lost-when-a-save-failed">Lost when a save failed</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#mended-in-0-16-5">Mended in 0.16.5</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#what-0-16-5-still-leaves">What 0.16.5 still leaves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#mended-in-0-16-6">Mended in 0.16.6</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-0-16-6-still-leaves">What 0.16.6 still leaves</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="cli.html">CLI Reference</a><ul>
@@ -373,10 +374,16 @@
 <li><p>A failed save into a <code class="docutils literal notranslate"><span class="pre">.zarr</span></code> store could leave a half-written new array. Now nothing is added before all is written.</p></li>
 </ul>
 </section>
-<section id="what-0-16-5-still-leaves">
-<h2>What 0.16.5 still leaves<a class="headerlink" href="#what-0-16-5-still-leaves" title="Link to this heading"></a></h2>
+<section id="mended-in-0-16-6">
+<h2>Mended in 0.16.6<a class="headerlink" href="#mended-in-0-16-6" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>Pictures, bundles, <code class="docutils literal notranslate"><span class="pre">.mp4</span></code>, adding to a <code class="docutils literal notranslate"><span class="pre">.csv</span></code> or <code class="docutils literal notranslate"><span class="pre">.bib</span></code> file, and savers you registered yourself: with several savers at once, a reader can find half a file or none.</p></li>
+<li><p>Pictures are replaced in one step: whoever looks at one while it is saved again sees the earlier or the new one. Not so for figures of figrecipe and figures with their own <code class="docutils literal notranslate"><span class="pre">savefig</span></code>.</p></li>
+</ul>
+</section>
+<section id="what-0-16-6-still-leaves">
+<h2>What 0.16.6 still leaves<a class="headerlink" href="#what-0-16-6-still-leaves" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Figures of figrecipe and figures with their own <code class="docutils literal notranslate"><span class="pre">savefig</span></code>, bundles, <code class="docutils literal notranslate"><span class="pre">.mp4</span></code>, adding to a <code class="docutils literal notranslate"><span class="pre">.csv</span></code> or <code class="docutils literal notranslate"><span class="pre">.bib</span></code> file, and savers you registered yourself: with several savers at once, a reader can find half a file or none.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">.zarr</span></code>: a save waits while another program has locked the folder of the store; after 10 seconds the log says so. Folders that cannot be locked, as on some network drives: savers are not kept apart.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">.zarr</span></code> stopped while new arrays are moved in: some of them are there, each of them whole.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bundle.unpack</span></code> into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.</p></li>
