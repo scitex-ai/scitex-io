@@ -102,7 +102,10 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
 
 def _resolution(image):
     dpi = image.info.get("dpi")
-    return {"dpi": dpi} if isinstance(dpi, tuple) and len(dpi) == 2 else {}
+    if not isinstance(dpi, tuple) or len(dpi) != 2:
+        return {}
+    # A TIFF file can say 0/0, which is not a number, or more than a file can hold.
+    return {"dpi": dpi} if all(0 < value < 2**16 for value in dpi) else {}
 
 
 def _png_options(image):

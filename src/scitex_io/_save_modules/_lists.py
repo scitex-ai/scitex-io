@@ -28,7 +28,7 @@ def _changed(data, values):
     """Large integers beside a float are rounded, numbers beside text become text,
     and text and ``bytes`` lose zero bytes at their end."""
     kind = values.dtype.kind
-    if kind in "biufc" and any(map(is_masked, data)):
+    if kind in "biufc" and any(is_masked(item) for item in data if hasattr(item, "_mask")):
         return True  # a list of masked arrays
     if kind not in "fcSU" or (kind in "fc" and not (np.abs(values) >= 2**53).any()):
         return False
