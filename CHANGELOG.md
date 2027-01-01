@@ -29,6 +29,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
   last value could be read back. Arrays inside a tuple can be saved.
+- `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
+  `Int64`). Where values, column names or rows would change without a word, saving raises an error:
+  text mixed with bytes, such integers in row names or nested values, the names `1` and `"1"`
+  together, column names with which the file cannot be read again (such as periods), and for
+  `.parquet` rows without columns. Names of several types are saved as text, with a warning; so are
+  categories that are not text in `.parquet`, which come back as plain values.
 - PDF tables: the error for a missing package names what to install.
 - New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.

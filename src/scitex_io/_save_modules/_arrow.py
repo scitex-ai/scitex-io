@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""What ``.parquet`` and ``.feather`` would change in a table without an error."""
+
+from collections.abc import Mapping
+
+import numpy as np
+import pandas as pd
+from scitex_dev import try_import_optional
+
+pa = try_import_optional("pyarrow")
+
+
+def _is_inexact(values):
+    """Beside a missing value pandas reads integers as float64."""
+    return any(int(float(value)) != int(value) for value in values)
+
+
+def _changed(before, after):
+    """Whether a number, or text, in ``before`` came back as another one."""
+    if isinstance(before, np.generic):
+        before = before.item()
+    if isinstance(after, np.generic):
+        after = after.item()
+    if isinstance(before, Mapping) and isinstance(after, Mapping):
+        return any(_changed(before[key], after.get(key)) for key in before)
+    if isinstance(before, (list, tuple, np.ndarray)) and np.ndim(after) > 0:
+        return any(map(_changed, before, after))
+    if isinstance(before, (int, float)) and isinstance(after, (int, float)):
+        return before == before and before != after
+    return isinstance(before, str) and isinstance(after, bytes)
+
+
+def _check_values(values, place):
+    """Raise if Arrow gives a mixed column back with other values."""
+    if values.dtype != object or not pd.api.types.infer_dtype(values).startswith("mixed"):
+        return
+    try:
+        back = pa.array(values, from_pandas=True).to_pandas()
+    except (pa.ArrowException, TypeError, ValueError, OverflowError):
+        return  # the writer says itself what it cannot save
+    if any(map(_changed, values, back)):
+        raise ValueError(
+            f"Some values would change in the file: {place} of several types. "
+            "Give them one type, for example text."
+        )
+
+
+def _check_index(index):
+    multi = isinstance(index, pd.MultiIndex)
+    for number in range(index.nlevels):
+        level = index.levels[number] if multi else index
+        missing = (index.codes[number] == -1).any() if multi else level.hasnans
+        present = level.dropna()
+        whole = pd.api.types.infer_dtype(present) == "integer"
+        if whole and missing and _is_inexact(present):
+            raise ValueError(
+                "The row names have a missing value and integers above 2**53, which "
+                "would change. Make them a column with table.reset_index()."
+            )
+        _check_values(pd.Series(level), "row names")
+
+
+def _as_text(name):
+    if isinstance(name, tuple):
+        return tuple(map(_as_text, name))
+    return "" if pd.isna(name) else str(name)
+
+
+def _check_columns(columns, warn):
+    """Send the column names through Arrow, without the values, and compare."""
+    names = list(columns)
+    if all(type(name) is str for name in names):
+        return
+    if len(set(map(_as_text, names))) < len(set(names)):
+        raise ValueError("Two columns have the same name once it is text, as 1 and '1'.")
+    try:
+        header = pa.Table.from_pandas(pd.DataFrame(columns=columns, dtype=float))
+    except (pa.ArrowException, TypeError, ValueError):
+        return  # the writer says itself what it cannot save
+    try:
+        back = list(header.to_pandas().columns)
+    except Exception as error:  # pandas raises many kinds here
+        raise ValueError(
+            "With these column names the file could not be read again. "
+            "Use text: table.columns = table.columns.map(str)"
+        ) from error
+    if list(map(_as_text, back)) != list(map(_as_text, names)):
+        raise ValueError("The column names would come back as others. Use text.")
+    if columns.dtype == object and list(map(type, back)) != list(map(type, names)):
+        warn("Column names of several types are saved as text, 1 as '1'.")
+
+
+def arrow_table(table, warn, index=None):
+    """Return ``table`` ready for Arrow; raise where values would be lost."""
+    if pa is None:
+        return table
+    if isinstance(table.columns, pd.CategoricalIndex):
+        # Written as categories, the names stop pandas when it reads the file.
+        table = table.set_axis(table.columns.astype(table.columns.categories.dtype), axis=1)
+    _check_columns(table.columns, warn)
+    if index is not False:
+        _check_index(table.index)
+    exact = {}
+    for number in range(table.shape[1]):
+        values = table.iloc[:, number]
+        if values.dtype != object:
+            continue
+        if pd.api.types.infer_dtype(values) == "integer" and values.hasnans:
+            present = values.dropna()
+            if _is_inexact(present):
+                signed = max(present) < 2**63
+                exact[number] = values.astype("Int64" if signed else "UInt64")
+        _check_values(values, f"column {table.columns[number]!r}")
+    if exact:
+        columns = [exact.get(n, table.iloc[:, n]) for n in range(table.shape[1])]
+        names = table.columns
+        table = pd.concat(columns, axis=1)
+        table.columns = names
+    return table
+
+
+# EOF
