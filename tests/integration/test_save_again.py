@@ -254,6 +254,8 @@ import numpy as np, pandas as pd
 import scitex_io as sio
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+# Without room Python 3.11 would leave cut .pyc files, which stop later programs.
+sys.dont_write_bytecode = True
 resource.setrlimit(resource.RLIMIT_FSIZE, (20_000, 20_000))
 values = np.random.default_rng(0).random(20_000)
 for path in sys.argv[1:]:
@@ -300,6 +302,8 @@ import numpy as np
 import scitex_io as sio
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+# Without room Python 3.11 would leave cut .pyc files, which stop later programs.
+sys.dont_write_bytecode = True
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 resource.setrlimit(resource.RLIMIT_FSIZE, (20_000, resource.RLIM_INFINITY))
 path, key = sys.argv[1], sys.argv[2] or None
@@ -339,6 +343,8 @@ import h5py
 from scitex_io.utils import compress_hdf5
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+# Without room Python 3.11 would leave cut .pyc files, which stop later programs.
+sys.dont_write_bytecode = True
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 resource.setrlimit(resource.RLIMIT_FSIZE, (20_000, 20_000))
 for _ in range(3):

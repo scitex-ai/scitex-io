@@ -100,20 +100,29 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
     return {k: v for k, v in kwargs.items() if k in _FIGRECIPE_SAVEFIG_KEYS}
 
 
-def _png_options(image):
-    """The texts of a PNG file; Pillow drops them unless they are given."""
-    if not hasattr(type(image), "text"):
+def _resolution(image):
+    dpi = image.info.get("dpi")
+    if not isinstance(dpi, tuple) or len(dpi) != 2:
         return {}
+    # A TIFF file can say 0/0, which is not a number, or more than a file can hold.
+    return {"dpi": dpi} if all(0 < value < 2**16 for value in dpi) else {}
+
+
+def _png_options(image):
+    """Resolution and texts; Pillow drops them unless they are given."""
+    options = _resolution(image)
+    if not hasattr(type(image), "text"):
+        return options
     shown = image.copy()
     texts = image.text  # in an animation, Pillow reads it to the end for this
     if image.tobytes() != shown.tobytes():
         _put_back(image, shown)
     if not texts:
-        return {}
+        return options
     info = PngImagePlugin.PngInfo()
     for name, text in texts.items():
         info.add_text(name, text)
-    return {"pnginfo": info}
+    return {**options, "pnginfo": info}
 
 
 # What an ICC profile says at byte 16 about the colours it is for.
@@ -122,11 +131,7 @@ _PROFILE_OF_MODE = {"RGB": b"RGB ", "L": b"GRAY", "CMYK": b"CMYK"}
 
 def _jpeg_options(image):
     """Resolution and colour profile; Pillow drops them unless they are given."""
-    options = {}
-    dpi = image.info.get("dpi")
-    # A TIFF file can say 0/0, which is not a number.
-    if isinstance(dpi, tuple) and len(dpi) == 2 and all(0 < v < 2**16 for v in dpi):
-        options["dpi"] = dpi
+    options = _resolution(image)
     profile = image.info.get("icc_profile")
     # Made grey, a picture still has the profile of its earlier colours.
     if profile and profile[16:20] == _PROFILE_OF_MODE.get(image.mode):
@@ -151,7 +156,11 @@ def _pictures_in(image):
             if image.format == "WEBP":  # goes there only when it is loaded
                 image.load()
             image.seek(0)
-    except (ValueError, OSError, EOFError):  # file closed: only this picture is left
+    except (ValueError, OSError, EOFError):
+        logger.warning(
+            "The file of the picture is closed; if it holds more pictures, only the "
+            "current one is saved."
+        )
         count = 1
     changed = (image.mode, image.getpalette(), image.tobytes()) != (
         shown.mode,
@@ -177,13 +186,46 @@ def _tiff_pages(image):
     if not changed:
         return image, {"save_all": True}
     # Saving all, Pillow would read the first page from the file again.
-    first, others = image.copy(), []
+    first, *others = _copies(image, count)
+    return first, {"save_all": True, "append_images": others}
+
+
+def _copies(image, count):
+    """All pictures of ``image``, which shows its first one, maybe changed."""
+    copies = [image.copy()]
     for index in range(1, count):
         image.seek(index)
-        others.append(image.copy())
+        copies.append(image.copy())
     image.seek(0)
-    _put_back(image, first)
-    return first, {"save_all": True, "append_images": others}
+    _put_back(image, copies[0])
+    return copies
+
+
+def _write_png(image, spath):
+    """An animated PNG stays one, unless the caller has turned to a later picture."""
+    count, _ = _pictures_in(image)
+    options = _png_options(image)
+    if count == 1 or image.format != "PNG" or image.tell() != 0:
+        if count > 1:
+            logger.warning(f"{spath}: only the current one of {count} pictures is saved.")
+        write_picture(image, spath, **options)
+        return
+    first, *others = _copies(image, count)
+    # It may begin with a picture that only programs without animation show.
+    default = bool(first.info.get("default_image"))
+    moving = others if default else [first, *others]
+    write_picture(
+        first,
+        spath,
+        save_all=True,
+        append_images=others,
+        default_image=default,
+        duration=[picture.info.get("duration", 0) for picture in moving],
+        loop=first.info.get("loop", 0),
+        disposal=0,  # Pillow has put each picture together already
+        blend=0,
+        **options,
+    )
 
 
 def _write_gif(image, spath):
@@ -193,6 +235,9 @@ def _write_gif(image, spath):
         write_picture(image, spath)
         return
     page, shown = image.tell(), image.copy()
+    if image.format == "PNG" and page:
+        image.seek(count - 1)  # Pillow goes back only from the last one
+        image.load()
     try:
         write_picture(image, spath, save_all=True)
     finally:
@@ -215,8 +260,7 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="png")
         # PIL image
         elif _is_pil_image(obj):
-            _warn_of_other_pictures(obj, spath)
-            write_picture(obj, spath, **_png_options(obj))
+            _write_png(obj, spath)
         # matplotlib
         else:
             savefig_kwargs = _mpl_savefig_kwargs(kwargs)

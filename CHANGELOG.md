@@ -24,7 +24,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   - `.json`: a table with rows but no columns. `.bib`: an entry without fields.
   - `.cbm`: a CatBoost regressor or ranker predicts again after loading.
   - `.tiff`: all pages are saved, not only the first. Turned to a later page, that page is saved.
-  - `.png`: the texts in the file; `.jpg`: its resolution and colour profile.
+  - `.png`: the texts in the file and its resolution; `.jpg`: its resolution and colour profile.
 - An observer such as scitex-clew could be registered twice when several threads saved for the first
   time at once; each file was then recorded twice. Mended.
 - `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
@@ -32,6 +32,23 @@ versions follow [Semantic Versioning](https://semver.org/).
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
   last value could be read back. Arrays inside a tuple can be saved.
+- `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
+  `Int64`). Where values, column names or rows would change without a word, saving raises an error:
+  text mixed with bytes, dates mixed with times, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
+  together, column names with which the file cannot be read again (such as periods), and for
+  `.parquet` rows without columns. Names of several types are saved as text, with a warning.
+  A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
+- An animated PNG saved as `.png` keeps its pictures, their times and its number of turns. Saving a
+  picture whose file is closed warns that other pictures in it are left out.
+- `.h5`: names and values that were changed without a word, mended:
+  - With `key="a"`, a name that begins with `/` and is not below `a` was lost; it raises an error.
+  - A zero byte in a name or `key` raises an error. HDF5 ended the name there, and `key="run\0x"`
+    replaced the group `run`. `key="."` and `key="./a"` work.
+  - Lists with integers that an array would round, or with `bytes` that end with a zero byte, come
+    back as lists with the same values. A masked array keeps its mask.
+- `.zarr`: the same for lists and masked arrays; a list of numbers and text stays one (all became
+  text), and text keeps zero bytes at its end. Names of Zarr's own files, such as `zarr.json`,
+  raise an error before anything is written.
 - PDF tables: the error for a missing package names what to install.
 - New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
@@ -41,7 +58,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Saving an animated picture as `.gif` leaves your own picture as it was, and works after its file
   is closed (then only the current picture is saved).
 - `H5Explorer.load` gives the same values as `load`.
-- Saving an animated picture as `.png` or `.jpg` warns that only the current picture is saved.
+- Saving an animated picture of another format as `.png`, or any as `.jpg`, warns
+  that only the current picture is saved.
 
 ## [0.16.10] — 2027-01-01
 

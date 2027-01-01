@@ -72,6 +72,8 @@ import resource, signal, sys
 import scitex_io as sio
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+# Without room Python 3.11 would leave cut .pyc files, which stop later programs.
+sys.dont_write_bytecode = True
 resource.setrlimit(resource.RLIMIT_FSIZE, (20_000, 20_000))
 sio.embed_metadata(sys.argv[1], {"a": 1})
 """
@@ -508,6 +510,8 @@ import scitex_io as sio
 from scitex_io.utils.h5_to_zarr import migrate_h5_to_zarr
 
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+# Without room Python 3.11 would leave cut .pyc files, which stop later programs.
+sys.dont_write_bytecode = True
 resource.setrlimit(resource.RLIMIT_FSIZE, (20_000, 20_000))
 {call}
 """
