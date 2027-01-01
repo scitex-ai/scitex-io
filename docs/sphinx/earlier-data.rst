@@ -91,6 +91,17 @@ Mended in 0.16.6
 - ``symlink_to=`` changes only the link, never what it points to. A real file, or an earlier ``.zarr`` store, at the place of the link stays; no link is made then, and the log says so.
 - Pictures are replaced in one step: whoever looks at one while it is saved again sees the earlier or the new one. Not so for figures of figrecipe and figures with their own ``savefig``.
 
+Mended in 0.17.0
+----------------
+
+Up to 0.16.10 these were saved with other values, without an error. If you have such files, compare them with the source.
+
+- ``.xlsx``: text that begins with ``=``, and text like ``#DIV/0!``, was read back as a missing value.
+- ``.npz``, ``.mat``, ``.h5``, ``.zarr``, lists in ``.npy``, and arrays inside ``.parquet`` and ``.feather`` tables: masked values came back as ordinary numbers.
+- ``.parquet``, ``.feather``: integers above 2**53 beside a missing value were rounded.
+- ``.tiff``: of several pages, only one was saved.
+- ``.h5`` with ``key="a"``: a name that begins with ``/`` and is not below ``a`` was not saved.
+
 What 0.16.6 still leaves
 ------------------------
 
