@@ -27,7 +27,8 @@
 ---
 
 > **Please update:** 0.1.0 to 0.16.3 can lose earlier data; 0.16.4 still can when several threads
-> or programs save the same file or `.zarr` store. Use 0.16.5 or later.
+> or programs save the same file or `.zarr` store; 0.2.12 to 0.16.5 can with `symlink_to=`.
+> Use 0.16.6 or later.
 >
 > Added to a `.bib` or `.csv` file, or saved a picture as `.PNG` or `.JPG` in capital letters?
 > Look for the earlier data in a backup or in git.
