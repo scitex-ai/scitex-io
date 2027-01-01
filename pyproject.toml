@@ -93,6 +93,12 @@ scientific = [
     "numcodecs",
     "matplotlib",
 ]
+# SciPy reads the classic format, h5netcdf netCDF-4.
+netcdf = [
+    "xarray",
+    "h5netcdf",
+    "scipy",
+]
 optuna = [
     "optuna",
 ]
@@ -176,6 +182,8 @@ dev = [
     "scipy",              # [scientific] core
     "h5py",               # [scientific] hdf5
     "zarr>=3",            # [scientific] zarr
+    "xarray",             # [netcdf]
+    "h5netcdf",           # [netcdf] netCDF-4 files
     "figrecipe>=0.28",    # optional synergy: .fig.zip/.plt.zip bundle dispatch
     "scitex-stats>=1.6.0",  # see [stats]
     "scitex-db>=0.1.11",   # optional synergy: .db dispatch via SQLite3 wrapper
@@ -192,7 +200,7 @@ docs = [
 # LITERALLY (not via the `scitex-io[mcp]` etc. self-reference, which
 # fails to resolve during editable installs because the package isn't
 # on PyPI yet at install time). Mirrors the union of `[mne]`,
-# `[mcp]`, `[scientific]`, `[optuna]`, `[figrecipe]`, `[db]`, `[stats]`.
+# `[mcp]`, `[scientific]`, `[netcdf]`, `[optuna]`, `[figrecipe]`, `[db]`, `[stats]`.
 # Invariant: `[dev]` ⊇ `[all]` (the test suite must cover every
 # optional-dep code path) — keep both in sync when adding a new
 # optional dep.
@@ -206,6 +214,8 @@ all = [
     "zarr>=3",
     "numcodecs",
     "matplotlib",
+    "xarray",
+    "h5netcdf",
     "optuna",
     "figrecipe>=0.28",
     "scitex-db>=0.1.11",

@@ -34,6 +34,7 @@ stay, but a failure can leave part of a new row at the end.
 | `.npy` | ndarray | ndarray | Single array |
 | `.npz` | ndarray/dict | dict of ndarray | Multiple arrays |
 | `.mat` | dict | dict | MATLAB (scipy) |
+| `.nc` | xarray.Dataset | — | netCDF; `pip install 'scitex-io[netcdf]'` |
 
 MATLAB files written by `save()` store scalars as 1 × 1 arrays and
 one-dimensional vectors as rows. To save a column vector, reshape the

@@ -47,6 +47,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   text), and text keeps zero bytes at its end. Names of Zarr's own files, such as `zarr.json`,
   raise an error before anything is written.
 - PDF tables: the error for a missing package names what to install.
+- New: `.nc` (netCDF) can be loaded, as an `xarray.Dataset`: `pip install 'scitex-io[netcdf]'`.
 - New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
 - `.vmrk` is read through the `.vhdr` file beside it.
