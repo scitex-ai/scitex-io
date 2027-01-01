@@ -29,11 +29,12 @@ def test_json_keys_of_the_same_name_keep_the_earlier_file(tmp_path, value):
     # Arrange
     path = save({"earlier": 1}, tmp_path / "keys.json")
     # Act
-    saving = pytest.raises(ValueError, match="only the last value")
-    with saving:
+    try:
         save(value, path)
+    except ValueError as error:
+        told = str(error)
     # Assert
-    assert load(path) == {"earlier": 1}
+    assert ("only the last value" in told, load(path)) == (True, {"earlier": 1})
 
 
 def test_arrays_in_a_tuple_are_saved_to_json(tmp_path):
