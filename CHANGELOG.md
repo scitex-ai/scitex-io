@@ -28,13 +28,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An observer such as scitex-clew could be registered twice when several threads saved for the first
   time at once; each file was then recorded twice. Mended.
 - `.mat`: `__function_workspace__` raises an error with SciPy before 1.18, which leaves it out.
+- `.npy`, `.npz`, `.mat`: masked values came back as ordinary numbers; saving them raises an error.
 - `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
 - `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
   last value could be read back. Arrays inside a tuple can be saved.
 - `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
   `Int64`). Where values, column names or rows would change without a word, saving raises an error:
-  text mixed with bytes, dates mixed with times, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
+  text mixed with bytes, dates mixed with times, masked arrays, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
   together, column names with which the file cannot be read again (such as periods), and for
   `.parquet` rows without columns. Names of several types are saved as text, with a warning.
   A warning also says when `.parquet` gives categories back as plain values (numbers, for example).

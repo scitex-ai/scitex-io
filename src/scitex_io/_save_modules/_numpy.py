@@ -5,6 +5,8 @@
 
 import numpy as np
 
+from ._lists import refuse_masked
+
 
 def _save_npy(obj, spath):
     """
@@ -21,6 +23,9 @@ def _save_npy(obj, spath):
     -------
     None
     """
+    refuse_masked(obj, ".npy")
+    if isinstance(obj, np.ma.MaskedArray):
+        obj = obj.data  # nothing is masked; NumPy cannot write the masked type
     # Given a name, NumPy adds ".npy" to one that ends in ".NPY".
     with open(spath, "wb") as file:
         np.save(file, obj)
@@ -52,6 +57,8 @@ def _save_npz(obj, spath):
         raise ValueError(
             "For .npz files, obj must be a dict of arrays or a list/tuple of arrays."
         )
+    for value in obj.values():
+        refuse_masked(value, ".npz")
     # Given a name, NumPy adds ".npz" to one that ends in ".NPZ".
     with open(spath, "wb") as file:
         np.savez_compressed(file, **obj)
