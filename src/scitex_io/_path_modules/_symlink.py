@@ -64,6 +64,30 @@ def _link(target, link_path):
     note_symlink(link_path)
 
 
+def _is_in_the_way(link_path, target):
+    """True, with a warning, if a file or folder stands where the link would go."""
+    if _os.path.islink(link_path) or not _os.path.exists(link_path):
+        return False
+    logger.warning(
+        f"No link made: {link_path} is not a link and stays as it is. "
+        f"The new file is {target}."
+    )
+    return True
+
+
+def _is_folder_for_links(path, target):
+    """True for a folder, or a link to one, that is to hold the link.
+
+    If ``target`` is a folder itself, such as a ``.zarr`` store, a folder with the
+    same ending is an earlier save and not a place for links.
+    """
+    if not _os.path.isdir(path):
+        return False
+    ending = _os.path.splitext(target)[1]
+    earlier = _os.path.splitext(_os.path.realpath(path))[1]
+    return not (_os.path.isdir(target) and ending == earlier)
+
+
 def _symlink(spath, spath_cwd, symlink_from_cwd, verbose, spath_final=None):
     """Create a symbolic link from the current working directory.
 
@@ -89,11 +113,7 @@ def _symlink(spath, spath_cwd, symlink_from_cwd, verbose, spath_final=None):
                 f"file (scitex-io#55 / neurovista 2026-06-27)."
             )
             return
-        if _os.path.isfile(spath_cwd) and not _os.path.islink(spath_cwd):
-            logger.warning(
-                f"No link made: {spath_cwd} is a file, not a link, and stays as it "
-                f"is. The new file is {target}."
-            )
+        if _is_in_the_way(spath_cwd, target):
             return
         _os.makedirs(_os.path.dirname(spath_cwd), exist_ok=True)
         sh(["rm", "-f", f"{spath_cwd}"], verbose=False)
@@ -108,17 +128,26 @@ def _symlink_to(spath_final, symlink_to, verbose):
     Same self-loop guard as ``_symlink``: if ``symlink_to`` denotes the
     very file that was just saved, refuse the link (before any ``rm``) so
     the real artefact is not replaced by an ``x -> x`` self-loop.
+
+    An earlier link is replaced, never followed: what it points to is the
+    result of an earlier save. A real file stays. In a folder the link gets the
+    name of the saved file.
     """
     if symlink_to:
         if isinstance(symlink_to, Path):
             symlink_to = str(symlink_to)
-        symlink_to = clean(symlink_to)
+        if _is_folder_for_links(symlink_to, spath_final):
+            symlink_to = _os.path.join(symlink_to, _os.path.basename(spath_final))
+        folder, name = _os.path.split(_os.path.abspath(symlink_to))
+        symlink_to = _os.path.join(clean(folder), name)
         if _is_self_link(spath_final, symlink_to):
             logger.warning(
                 f"_symlink_to: refusing self-pointing link at {symlink_to} "
                 f"(target resolves to the link itself); keeping the real "
                 f"file (scitex-io#55 / neurovista 2026-06-27)."
             )
+            return
+        if _is_in_the_way(symlink_to, spath_final):
             return
         _os.makedirs(_os.path.dirname(symlink_to), exist_ok=True)
         sh(["rm", "-f", f"{symlink_to}"], verbose=False)

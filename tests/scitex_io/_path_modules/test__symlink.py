@@ -17,6 +17,11 @@ from __future__ import annotations
 
 import os
 
+import numpy as np
+import pandas as pd
+import pytest
+
+import scitex_io as sio
 from scitex_io._path_modules._symlink import _symlink, _symlink_to, sh
 
 # ---------------------------------------------------------------------------
@@ -224,7 +229,165 @@ class TestSymlinkTo:
         assert set(os.listdir(tmp_path)) == before
 
 
-if __name__ == "__main__":
-    import pytest
 
+
+class TestEarlierFilesAtTheLink:
+    """A link replaces a link, never a file or what an earlier link points to."""
+
+    def test_second_save_with_the_same_link_keeps_the_first_file(self, tmp_path):
+        # Arrange
+        link = str(tmp_path / "latest.json")
+        first = tmp_path / "run1.json"
+        sio.save([1], str(first), symlink_to=link, verbose=False)
+        # Act
+        sio.save([2], str(tmp_path / "run2.json"), symlink_to=link, verbose=False)
+        # Assert
+        assert (first.is_symlink(), first.read_text().split()) == (False, ["[", "1", "]"])
+
+    def test_link_points_to_the_file_saved_last(self, tmp_path):
+        # Arrange
+        link = tmp_path / "latest.json"
+        sio.save([1], str(tmp_path / "run1.json"), symlink_to=link, verbose=False)
+        # Act
+        sio.save([2], str(tmp_path / "run2.json"), symlink_to=link, verbose=False)
+        # Assert
+        assert os.readlink(link) == "run2.json"
+
+    def test_real_file_at_the_link_stays(self, tmp_path):
+        # Arrange
+        real = tmp_path / "real.json"
+        real.write_text("earlier")
+        # Act
+        sio.save([2], str(tmp_path / "run2.json"), symlink_to=real, verbose=False)
+        # Assert
+        assert (real.is_symlink(), real.read_text()) == (False, "earlier")
+
+    def test_real_file_in_a_folder_given_as_link_stays(self, tmp_path):
+        # Arrange
+        real = tmp_path / "latest" / "run.json"
+        real.parent.mkdir()
+        real.write_text("earlier")
+        # Act
+        sio.save(
+            [2], str(tmp_path / "run.json"), symlink_to=real.parent, verbose=False
+        )
+        # Assert
+        assert (real.is_symlink(), real.read_text()) == (False, "earlier")
+
+    def test_link_goes_into_a_folder_given_as_link(self, tmp_path):
+        # Arrange
+        folder = tmp_path / "latest"
+        folder.mkdir()
+        # Act
+        sio.save([2], str(tmp_path / "run.json"), symlink_to=folder, verbose=False)
+        # Assert
+        assert (folder / "run.json").resolve() == tmp_path / "run.json"
+
+
+def _standing(folder):
+    """What stands in ``folder``: content of files, and ``-> name`` for links."""
+    return {
+        p.name: f"-> {os.path.basename(os.readlink(p))}"
+        if p.is_symlink()
+        else ("folder" if p.is_dir() else p.read_text())
+        for p in folder.iterdir()
+    }
+
+
+class Picture:
+    """Is saved as a picture with a CSV file beside it."""
+
+    def __init__(self, number):
+        self.number = number
+
+    def savefig(self, path, **options):
+        with open(path, "w") as file:
+            file.write(f"picture {self.number}")
+
+    def export_as_csv(self):
+        return pd.DataFrame({"number": [self.number]})
+
+
+class TestEveryKindOfLink:
+    def test_folder_that_is_missing_loses_no_file_of_the_run(self, tmp_path):
+        # Arrange: ``./data`` is meant as a folder, but there is none yet
+        out = tmp_path / "out"
+        # Act
+        for name in ("a.txt", "b.txt", "c.txt"):
+            sio.save(name, str(out / name), symlink_to=tmp_path / "data", verbose=False)
+        # Assert
+        assert _standing(out) == {n: n for n in ("a.txt", "b.txt", "c.txt")}
+
+    def test_link_to_a_data_folder_stays_and_gets_the_new_link(self, tmp_path):
+        # Arrange
+        disk = tmp_path / "disk"
+        disk.mkdir()
+        (tmp_path / "data").symlink_to(disk)
+        # Act
+        sio.save("1", str(tmp_path / "a.txt"), symlink_to=tmp_path / "data")
+        # Assert
+        assert (_standing(tmp_path)["data"], _standing(disk)) == (
+            "-> disk",
+            {"a.txt": "-> a.txt"},
+        )
+
+    def test_second_store_changes_the_link_not_the_first_store(self, tmp_path):
+        # Arrange
+        pytest.importorskip("zarr")
+        link = tmp_path / "latest.zarr"
+        sio.save({"x": np.ones(3)}, str(tmp_path / "1.zarr"), symlink_to=link)
+        before = sorted(os.listdir(tmp_path / "1.zarr"))
+        # Act
+        sio.save({"x": np.ones(3)}, str(tmp_path / "2.zarr"), symlink_to=link)
+        # Assert
+        assert (_standing(tmp_path)["latest.zarr"], before) == (
+            "-> 2.zarr",
+            sorted(os.listdir(tmp_path / "1.zarr")),
+        )
+
+    def test_real_store_at_the_link_stays_as_it_is(self, tmp_path):
+        # Arrange
+        pytest.importorskip("zarr")
+        real = tmp_path / "real.zarr"
+        sio.save({"x": np.ones(3)}, str(real))
+        before = sorted(os.listdir(real))
+        # Act
+        sio.save({"x": np.ones(3)}, str(tmp_path / "2.zarr"), symlink_to=real)
+        # Assert
+        assert sorted(os.listdir(real)) == before
+
+    def test_csv_beside_an_earlier_picture_stays(self, tmp_path):
+        # Arrange
+        link = tmp_path / "latest.png"
+        sio.save(Picture(1), str(tmp_path / "run1.png"), symlink_to=link)
+        # Act
+        sio.save(Picture(2), str(tmp_path / "run2.png"), symlink_to=link)
+        # Assert
+        found = _standing(tmp_path)
+        assert [found[n] for n in ("run1.png", "latest.csv")] + [
+            "1" in found["run1.csv"]
+        ] == ["picture 1", "-> run2.csv", True]
+
+    def test_second_link_from_the_working_folder_keeps_the_first_file(self, tmp_path):
+        # Arrange
+        for name in ("run1", "run2"):
+            (tmp_path / name).write_text(name)
+        link = str(tmp_path / "x")
+        _symlink(str(tmp_path / "run1"), link, True, False)
+        # Act
+        _symlink(str(tmp_path / "run2"), link, True, False)
+        # Assert
+        assert _standing(tmp_path) == {"run1": "run1", "run2": "run2", "x": "-> run2"}
+
+    def test_folder_at_the_link_from_the_working_folder_stays(self, tmp_path):
+        # Arrange
+        (tmp_path / "x").mkdir()
+        (tmp_path / "run1").write_text("run1")
+        # Act
+        _symlink(str(tmp_path / "run1"), str(tmp_path / "x"), True, False)
+        # Assert
+        assert _standing(tmp_path / "x") == {}
+
+
+if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])

@@ -9,6 +9,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [0.16.6] — 2027-01-01
 
+**Please update if you save with `symlink_to=`.** Versions 0.2.12 to 0.16.5 can lose earlier results
+there, without an error:
+
+- Two files saved with the same link, such as `symlink_to="latest.npy"`: the second save deleted the
+  first **file** and put a link to the second one in its place. The same happened to the CSV beside
+  a picture, and with `symlink_to="./data"` if there was no folder `./data` yet.
+- A real file at the place of the link was deleted, also in a folder given as `symlink_to=`.
+
+Now only the link changes, never what it points to. A real file, or an earlier `.zarr` store, stays
+as it is; no link is made then, and the log says so. To find results that were lost, look for links
+among your result files (`find FOLDER -type l`); the content itself is only in a backup.
+
+Also:
+
 - Pictures (`.png`, `.jpg`, `.tif`, `.gif`, `.svg`, `.pdf`) are replaced in one step, too: whoever
   looks at a figure while it is saved again sees the earlier or the new one. Before, there was no
   file for a moment, or half a picture. Not so for figures of figrecipe

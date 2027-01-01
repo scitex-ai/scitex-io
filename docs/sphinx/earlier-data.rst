@@ -3,7 +3,7 @@ Earlier data and failed saves
 
 .. warning::
 
-   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store. Please use 0.16.5 or later.
+   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Please use 0.16.6 or later.
 
 Lost although the disk was fine
 -------------------------------
@@ -12,6 +12,7 @@ Lost although the disk was fine
 2. **.h5 saved with key= into a file that exists** (0.12.0 to 0.16.3, from about 2000 values in one array). The save raised an error, and h5py cannot open the file any more. **Do not throw it away: the earlier data is still in it.** ``scitex_io.load("file.h5")`` reads it as it is.
 3. **.csv saved with mode="a"** (0.1.0 to 0.8.0; with the ending ``.CSV`` to 0.16.3). The earlier rows were removed, without an error. Please look for them in a backup.
 4. **Endings with capital letters** (0.2.12 to 0.16.3). A picture saved as ``.PNG``, ``.JPG``, ``.PDF`` and so on was not written, without an error, and an earlier file of that name was removed. With ``a.NPY`` or ``a.NPZ`` an earlier file was removed, too; the new array stands in ``a.NPY.npy`` or ``a.NPZ.npz``.
+5. **Two files saved with the same symlink_to=** (0.2.12 to 0.16.5), such as ``symlink_to="latest.npy"``, or ``symlink_to="./data"`` when there was no folder ``./data`` yet. The second save deleted the first file and put a link to the second one in its place. A real file at the place of the link was deleted, too. Look for links among your result files (``find FOLDER -type l``); the lost content is only in a backup.
 
 To get a normal ``.h5`` file again:
 
@@ -87,6 +88,7 @@ Mended in 0.16.5
 Mended in 0.16.6
 ----------------
 
+- ``symlink_to=`` changes only the link, never what it points to. A real file, or an earlier ``.zarr`` store, at the place of the link stays; no link is made then, and the log says so.
 - Pictures are replaced in one step: whoever looks at one while it is saved again sees the earlier or the new one. Not so for figures of figrecipe and figures with their own ``savefig``.
 
 What 0.16.6 still leaves
