@@ -41,6 +41,9 @@ versions follow [Semantic Versioning](https://semver.org/).
     replaced the group `run`. `key="."` and `key="./a"` work.
   - Lists with integers that an array would round, or with `bytes` that end with a zero byte, come
     back as lists with the same values. A masked array keeps its mask.
+- `.zarr`: the same for lists and masked arrays; a list of numbers and text stays one (all became
+  text), and text keeps zero bytes at its end. Names of Zarr's own files, such as `zarr.json`,
+  raise an error before anything is written.
 - PDF tables: the error for a missing package names what to install.
 - New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.

@@ -26,6 +26,8 @@ except ImportError:  # optional: pip install scitex-io[all]
     h5py = None
 import numpy as np
 
+from ._lists import list_as_array
+
 import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
@@ -522,12 +524,7 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
                 options["compression_opts"] = compression_opts
             options.update(kwargs)
         elif isinstance(data, (list, tuple)):
-            try:
-                values = np.asarray(data)
-            except Exception:  # such as lists of different lengths
-                values = None
-            if values is not None and _changes_as_array(data, values):
-                values = None
+            values = list_as_array(data)
         else:
             values = data
 
@@ -546,27 +543,6 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
         raise ValueError(
             f"Cannot save {name!r} ({type(data).__name__}) to HDF5: {e}"
         ) from e
-
-
-def _changes_as_array(data, values):
-    """Whether the list ``data`` has other values as the array ``values``.
-
-    Large integers beside a float are rounded, and ``bytes`` lose zero bytes at
-    their end.
-    """
-    if values.dtype.kind == "f":
-        if not (np.abs(values) >= 2**53).any():
-            return False
-        before = np.asarray(data, dtype=object).ravel()
-        return any(
-            isinstance(item, (int, np.integer)) and int(item) != int(value)
-            for item, value in zip(before, values.ravel())
-            if np.isfinite(value)
-        )
-    if values.dtype.kind == "S":
-        before = np.asarray(data, dtype=object).ravel()
-        return any(bytes(item).endswith(b"\0") for item in before)
-    return False
 
 
 def _names_end_early(dtype):
