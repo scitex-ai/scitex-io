@@ -110,16 +110,16 @@ scitex-cv models fetch
 ```python
 import scitex_io as sio
 
-tables = sio.load("report.pdf", mode="tables", ocr=True)
+tables = sio.load("report.pdf", mode="tables")
 for page, page_tables in tables.items():
     for table in page_tables:
         print(page, table.attrs["method"], table.attrs["bbox"])
-        if "ok" in table.attrs:
-            print(table.attrs["ok"], table.attrs["warnings"])
+        print(table)
 ```
 
-Omit `ocr=True` to read only text-layer tables. With OCR enabled, PyMuPDF
-renders pages with fewer than five non-whitespace text characters at
+This reads tables from the text layer. Add `ocr=True` for scanned pages; tables
+read that way also have `table.attrs["ok"]` and `table.attrs["warnings"]`. PyMuPDF
+then renders pages with fewer than five non-whitespace text characters at
 `ocr_dpi` (default 300) for `scitex_cv.read_tables`. Fetch the OCR models
 during setup. Pass `vlm=` (a `png_bytes -> html` callable) to let
 it fall back to a vision model when the CPU reading fails its checks;
