@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io.utils._compress_hdf5 &mdash; SciTeX IO v0.16.9</title>
+  <title>scitex_io.utils._compress_hdf5 &mdash; SciTeX IO v0.16.10</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=fa0329c2"></script>
+      <script src="../../../_static/documentation_options.js?v=9e32664a"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -333,10 +333,14 @@
     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Compressing </span><span class="si">{</span><span class="n">input_file</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">output_file</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">.._path_modules._old_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">new_beside</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._save_modules._hdf5</span><span class="w"> </span><span class="kn">import</span> <span class="n">_hdf5_on_disk</span>
 
     <span class="c1"># A file that is there already is replaced when the new one is complete.</span>
     <span class="k">with</span> <span class="n">new_beside</span><span class="p">(</span><span class="n">output_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">new_file</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">input_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">,</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">new_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">dst</span><span class="p">:</span>
+        <span class="k">with</span> <span class="p">(</span>
+            <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">input_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">,</span>
+            <span class="n">_hdf5_on_disk</span><span class="p">(</span><span class="n">new_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">libver</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="p">(</span><span class="n">dst</span><span class="p">,</span> <span class="n">disk</span><span class="p">),</span>
+        <span class="p">):</span>
             <span class="c1"># Copy file-level attributes.</span>
             <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">src</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="n">dst</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
@@ -373,10 +377,11 @@
                                 <span class="n">compressed_data</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">end</span><span class="p">]</span> <span class="o">=</span> <span class="n">obj</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">end</span><span class="p">]</span>
                             <span class="k">else</span><span class="p">:</span>
                                 <span class="n">compressed_data</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">end</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">obj</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">end</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+                            <span class="n">disk</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">compressed_data</span><span class="p">[()]</span> <span class="o">=</span> <span class="n">obj</span><span class="p">[()]</span>
-                    <span class="c1"># Raises on a full disk; closing the dataset would not.</span>
                     <span class="n">dst</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+                    <span class="n">disk</span><span class="o">.</span><span class="n">check</span><span class="p">()</span>  <span class="c1"># such as a full disk</span>
 
                     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                         <span class="n">compressed_data</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>

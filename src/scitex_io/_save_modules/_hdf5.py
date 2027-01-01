@@ -10,11 +10,13 @@ __DIR__ = os.path.dirname(__FILE__)
 
 import errno
 import fcntl
+import io
 import pickle
 import shutil
 import tempfile
 import time
 import uuid
+from contextlib import contextmanager
 
 try:
     import h5py
@@ -121,6 +123,105 @@ class SWMRFile:
             os.unlink(self.temp_file.name)
 
 
+# Disk full, quota used up, file too large: trying again does not help.
+_NO_ROOM = {errno.ENOSPC, errno.EDQUOT, errno.EFBIG}
+
+
+class _Disk(io.RawIOBase):
+    """The file HDF5 writes to. HDF5 is never told that the disk is full.
+
+    After one failed write HDF5 ends the whole program (segmentation fault)
+    at the next file it opens. So the first error is kept here, for ``check``,
+    and everything HDF5 writes from then on is only remembered by its size.
+    """
+
+    def __init__(self, path, mode):
+        self._file = open(path, mode, buffering=0)
+        self._at = 0
+        self._size = os.path.getsize(path)
+        self._small = {}  # what HDF5 may want to read again after an error
+        self.error = None
+
+    def check(self):
+        if self.error is not None:
+            raise self.error
+
+    def readable(self):
+        return True
+
+    writable = seekable = readable
+
+    def seek(self, offset, whence=os.SEEK_SET):
+        self._at = offset + {0: 0, 1: self._at, 2: self._size}[whence]
+        return self._at
+
+    def tell(self):
+        return self._at
+
+    def readinto(self, buffer):
+        view = memoryview(buffer).cast("B")
+        size = max(0, min(len(view), self._size - self._at))
+        done = 0
+        while done < size:
+            part = os.pread(self._file.fileno(), size - done, self._at + done)
+            if not part:
+                break
+            view[done : done + len(part)] = part
+            done += len(part)
+        view[done:size] = bytes(size - done)
+        for start, data in self._small.items():
+            first = max(start, self._at)
+            last = min(start + len(data), self._at + size)
+            if first < last:
+                piece = data[first - start : last - start]
+                view[first - self._at : last - self._at] = piece
+        self._at += size
+        return size
+
+    def write(self, data):
+        view = memoryview(data).cast("B")
+        done = 0
+        try:
+            while self.error is None and done < len(view):
+                done += os.pwrite(self._file.fileno(), view[done:], self._at + done)
+        except OSError as error:
+            self.error = error
+        if self.error is not None and len(view) <= 65536:
+            self._small.pop(self._at, None)
+            self._small[self._at] = bytes(view)
+        self._at += len(view)
+        self._size = max(self._size, self._at)
+        return len(view)
+
+    def truncate(self, size=None):
+        self._size = self._at if size is None else size
+        if self.error is None:
+            try:
+                self._file.truncate(self._size)
+            except OSError as error:
+                self.error = error
+        return self._size
+
+    def close(self):
+        if not self.closed:
+            self._file.close()
+        super().close()
+
+
+@contextmanager
+def _hdf5_on_disk(path, mode, libver="latest"):
+    """An HDF5 file to write to, and its disk: ``mode`` is "w" (new) or "r+".
+
+    ``disk.check()`` after a flush raises what went wrong so far.
+    """
+    with _Disk(path, {"w": "w+b", "r+": "r+b"}[mode]) as disk:
+        try:
+            with h5py.File(disk, mode, libver=libver) as file:
+                yield file, disk
+        finally:
+            disk.check()  # rather than what came of it
+
+
 def _require_hdf5_save():
     """Refuse an unavailable HDF5 backend before public or direct save writes."""
     if h5py is None:
@@ -192,12 +293,13 @@ def _save_hdf5(
 
     new_path = os.path.join(folder, f".{filename}.{uuid.uuid4().hex}.tmp")
     try:
-        with h5py.File(new_path, "w", libver="latest") as new_file:
+        with _hdf5_on_disk(new_path, "w") as (new_file, disk):
             group = new_file.require_group(key) if key else new_file
             for name, data in zip(names, obj.values()):
                 _save_dataset(
                     group, name, data, compression, compression_opts, **kwargs
                 )
+                disk.check()
         moved = None if whole_file else [key] if key else names
         _move_into(new_path, spath, moved, override, max_retries)
     finally:
@@ -231,7 +333,7 @@ def _move_into(new_path, spath, names, override, max_retries):
                     # cannot open it any more.
                     shutil.copy2(spath, complete)
                     with h5py.File(new_path, "r") as new_file:
-                        with SWMRFile(complete, "a", swmr=False) as h5_file:
+                        with _hdf5_on_disk(complete, "r+") as (h5_file, _):
                             _replace(new_file, h5_file, names, override, spath)
                             h5_file.flush()
                     os.utime(complete)
@@ -243,7 +345,7 @@ def _move_into(new_path, spath, names, override, max_retries):
                 return  # Success
 
         except OSError as error:
-            full = error.errno == errno.ENOSPC or "No space left" in str(error)
+            full = error.errno in _NO_ROOM or "No space left" in str(error)
             if attempt < max_retries - 1 and not full:
                 time.sleep(0.1 * (2**attempt))
             else:
