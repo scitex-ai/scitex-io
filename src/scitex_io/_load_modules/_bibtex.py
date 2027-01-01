@@ -118,10 +118,14 @@ def _iter_bibtex_entries(content: str):
         pos = i
         entry_type = match.group(1).lower()
         inner = content[start : i - 1]
-        if entry_type in _NON_ENTRY_TYPES or "," not in inner:
+        if entry_type in _NON_ENTRY_TYPES:
             continue
-        entry_key, entry_body = inner.split(",", 1)
-        yield entry_type, entry_key.strip(), entry_body
+        entry_key, separator, entry_body = inner.partition(",")
+        entry_key = entry_key.strip()
+        # Older SciTeX saves omit the comma when the entry has no fields.
+        if not separator and not re.fullmatch(r"[^\s,{}]+", entry_key):
+            continue
+        yield entry_type, entry_key, entry_body
 
 
 def _parse_bibtex_fields(body: str) -> Dict[str, str]:
