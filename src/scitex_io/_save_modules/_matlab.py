@@ -12,6 +12,7 @@ try:
 except ImportError:  # optional: pip install scitex-io[all]
     scipy = None
 
+_WORKSPACE = "__function_workspace__"
 _MATLAB_READ_METADATA = {"__header__", "__version__", "__globals__"}
 
 
@@ -24,6 +25,12 @@ def _matlab_payload(obj):
     return obj
 
 
+def _scipy_drops_workspace():
+    """SciPy before 1.18 leaves the workspace of functions out of the file."""
+    version = scipy.__version__.split(".")
+    return (int(version[0]), int(version[1])) < (1, 18)
+
+
 def _validate_matlab_fields(value, *, nested=False):
     """Reject mapping names that SciPy would omit from a MAT file."""
     if not nested:
@@ -31,7 +38,12 @@ def _validate_matlab_fields(value, *, nested=False):
     if isinstance(value, Mapping):
         invalid_prefixes = "_0123456789" if nested else "_"
         for name, item in value.items():
-            workspace = not nested and name == "__function_workspace__"
+            workspace = not nested and name == _WORKSPACE
+            if workspace and _scipy_drops_workspace():
+                raise ValueError(
+                    f"SciPy {scipy.__version__} would leave {name!r} out of the file. "
+                    "Use SciPy 1.18 or later, or remove that entry before saving."
+                )
             if (
                 not isinstance(name, str)
                 or not name

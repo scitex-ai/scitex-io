@@ -48,6 +48,7 @@ from __future__ import annotations
 import inspect
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -78,23 +79,33 @@ PostLoadHook = Callable[..., None]
 
 _post_save_hooks: List[PostSaveHook] = []
 _post_load_hooks: List[PostLoadHook] = []
+_registering = threading.Lock()
 # Keyed by the hook object itself (not id(): ids of collected callables
 # are reused, which would hand a cached arity to an unrelated hook).
 _accepts_info_cache: Dict[Callable, bool] = {}
 
 
+def _register_once(hooks: List[Callable], fn: Callable) -> None:
+    """An observer may ask twice: once as it is imported in one thread, and once
+    for the first save in another. It still gets each file once."""
+    with _registering:
+        if fn not in hooks:
+            hooks.append(fn)
+
+
 def register_post_save_hook(fn: PostSaveHook) -> None:
     """Register a function to run after every file a ``scitex_io.save`` writes.
 
-    Hooks fire in registration order. A raising hook does not break the
+    Hooks fire in registration order, and a function registered again runs
+    only once. A raising hook does not break the
     host's I/O, but it is never silent: see :func:`observer_failures`.
     """
-    _post_save_hooks.append(fn)
+    _register_once(_post_save_hooks, fn)
 
 
 def register_post_load_hook(fn: PostLoadHook) -> None:
     """Register a function to run after every file ``scitex_io.load`` reads."""
-    _post_load_hooks.append(fn)
+    _register_once(_post_load_hooks, fn)
 
 
 def _arity_accepts_info(fn: Callable) -> bool:
