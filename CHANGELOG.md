@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- README and help advise 0.16.10 or later: up to 0.16.9, an `.h5` save on a full disk can make
+  Python crash at the next one. The program itself is unchanged.
+
 ## [0.16.10] — 2027-01-01
 
 - **After a failed `.h5` save on a full disk, the next `.h5` save could crash Python; mended.** The

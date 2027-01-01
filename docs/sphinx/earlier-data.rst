@@ -3,7 +3,7 @@ Earlier data and failed saves
 
 .. warning::
 
-   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Please use 0.16.6 or later.
+   scitex-io **0.1.0 to 0.16.3 can lose earlier data**; 0.16.4 still can when several threads or programs save the same file or ``.zarr`` store; **0.2.12 to 0.16.5 can when you save with** ``symlink_to=``. Up to 0.16.9, an ``.h5`` save on a full disk can make Python crash at the next one. Please use 0.16.10 or later.
 
 Lost although the disk was fine
 -------------------------------
