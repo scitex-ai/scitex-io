@@ -447,6 +447,48 @@ def test_ctrl_c_at_any_moment_of_an_h5_save_stays_a_ctrl_c(tmp_path):
     assert (run.returncode, said) == (0, ["found: ['KeyboardInterrupt']"])
 
 
+_CTRL_C_BETWEEN_THE_HANDLERS = """
+import signal, sys
+from scitex_io._save_modules import _hdf5
+
+def own(number, frame):
+    pass
+
+others = [signal.SIGHUP, signal.SIGTERM, signal.SIGUSR1, signal.SIGUSR2]
+for number in others:
+    signal.signal(number, own)
+default, came = signal.getsignal(signal.SIGINT), []
+
+def watch(frame, event, _):
+    names = frame.f_code.co_name, frame.f_back and frame.f_back.f_code.co_name
+    if (event, *names) == ("return", "signal", sys.argv[1]) and not came:
+        if signal.getsignal(signal.SIGINT) is default:
+            came.append(1)
+            signal.raise_signal(signal.SIGINT)
+
+sys.setprofile(watch)
+try:
+    with _hdf5._SignalsLater():
+        pass
+except KeyboardInterrupt:
+    came.append("KeyboardInterrupt")
+sys.setprofile(None)
+kept = [signal.getsignal(number) is own for number in others]
+print(came, all(kept), signal.getsignal(signal.SIGINT) is default)
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="these signals are not there")
+@pytest.mark.parametrize("moment", ["__enter__", "_restore"])
+def test_ctrl_c_between_the_signal_handlers_loses_none_of_them(moment):
+    # Arrange
+    command = [sys.executable, "-c", _CTRL_C_BETWEEN_THE_HANDLERS, moment]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    # Assert
+    assert run.stdout.splitlines()[-1:] == ["[1, 'KeyboardInterrupt'] True True"]
+
+
 def test_failed_h5_save_after_a_ctrl_c_gives_its_own_error(tmp_path):
     # Arrange
     path = tmp_path / "x.h5"

@@ -158,9 +158,15 @@ class _SignalsLater:
         self._came.append((number, frame))
 
     def _restore(self):
-        for number, handler in self._handlers.items():
-            if signal.getsignal(number) == self._note:
-                signal.signal(number, handler)
+        done = False
+        try:
+            for number, handler in self._handlers.items():
+                if signal.getsignal(number) == self._note:
+                    signal.signal(number, handler)
+            done = True
+        finally:
+            if not done:  # a signal that came just now: the others as well
+                self._restore()
 
     def deliver(self):
         while self._came:
@@ -168,8 +174,10 @@ class _SignalsLater:
             self._handlers[number](number, frame)
 
     def __exit__(self, *_):
-        self._restore()
-        self.deliver()
+        try:
+            self._restore()
+        finally:
+            self.deliver()
 
 
 def _error_kept(method):
