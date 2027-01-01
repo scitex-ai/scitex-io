@@ -16,6 +16,7 @@ On a SciTeX host
 
 With ``pip install 'scitex-io[server]'`` a SciTeX host can also offer ``io_tables_read``, which reads
 the tables of a PDF file in a project. The host decides who may use it.
+This extra installs scitex-sdk, which is licensed under AGPL-3.0.
 
 Starting the Server
 -------------------
