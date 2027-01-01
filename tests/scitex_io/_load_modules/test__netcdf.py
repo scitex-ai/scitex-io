@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from importlib.util import find_spec
 
 import numpy as np
 import pytest
@@ -64,13 +65,15 @@ def test_one_group_can_be_read(tmp_path, weather):
         ("xarray", b"CDF\x01"),
         ("scipy", b"CDF\x01"),
         ("h5netcdf", b"\x89HDF\r\n\x1a\n"),
-        ("h5py", b"\x89HDF\r\n\x1a\n"),
+        pytest.param(
+            "h5py",
+            b"\x89HDF\r\n\x1a\n",
+            marks=pytest.mark.skipif(find_spec("h5netcdf") is None, reason="needs h5netcdf"),
+        ),
     ],
 )
 def test_a_missing_package_is_named_with_the_install_line(tmp_path, hidden, start):
     # Arrange
-    if hidden == "h5py":
-        pytest.importorskip("h5netcdf")
     path = tmp_path / "weather.nc"
     path.write_bytes(start)
     code = (
