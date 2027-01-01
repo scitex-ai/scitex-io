@@ -389,5 +389,60 @@ class TestEveryKindOfLink:
         assert _standing(tmp_path / "x") == {}
 
 
+class TestFolderForLinks:
+    """``symlink_to="./data"`` collects links, also if there is no folder yet."""
+
+    def test_missing_folder_is_made_and_holds_every_link(self, tmp_path):
+        # Arrange
+        data = tmp_path / "data"
+        # Act
+        for name in ("a.txt", "b.txt"):
+            sio.save(name, str(tmp_path / name), symlink_to=data, verbose=False)
+        # Assert
+        assert _standing(data) == {"a.txt": "-> a.txt", "b.txt": "-> b.txt"}
+
+    def test_slash_at_the_end_means_a_folder(self, tmp_path):
+        # Arrange
+        data = f"{tmp_path}/run_v1.2/"
+        # Act
+        sio.save("1", str(tmp_path / "a.txt"), symlink_to=data, verbose=False)
+        # Assert
+        assert _standing(tmp_path / "run_v1.2") == {"a.txt": "-> a.txt"}
+
+    def test_name_with_an_ending_is_a_link(self, tmp_path):
+        # Arrange
+        link = tmp_path / "latest.txt"
+        # Act
+        sio.save("1", str(tmp_path / "a.txt"), symlink_to=link, verbose=False)
+        # Assert
+        assert _standing(tmp_path)["latest.txt"] == "-> a.txt"
+
+    def test_earlier_link_without_an_ending_stays_a_link(self, tmp_path):
+        # Arrange
+        (tmp_path / "a.txt").write_text("a")
+        (tmp_path / "latest").symlink_to(tmp_path / "a.txt")
+        # Act
+        sio.save("b", str(tmp_path / "b.txt"), symlink_to=tmp_path / "latest")
+        # Assert
+        assert _standing(tmp_path)["latest"] == "-> b.txt"
+
+    def test_csv_beside_a_picture_goes_into_a_missing_folder(self, tmp_path):
+        # Arrange
+        data = tmp_path / "data"
+        # Act
+        sio.save(Picture(1), str(tmp_path / "p.png"), symlink_to=data)
+        # Assert
+        assert _standing(data) == {"p.png": "-> p.png", "p.csv": "-> p.csv"}
+
+    def test_csv_beside_a_picture_goes_into_a_folder_that_is_there(self, tmp_path):
+        # Arrange
+        data = tmp_path / "data"
+        data.mkdir()
+        # Act
+        sio.save(Picture(1), str(tmp_path / "p.png"), symlink_to=data)
+        # Assert
+        assert _standing(data) == {"p.png": "-> p.png", "p.csv": "-> p.csv"}
+
+
 if __name__ == "__main__":
     pytest.main([os.path.abspath(__file__)])

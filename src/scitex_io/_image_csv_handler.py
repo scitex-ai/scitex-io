@@ -16,6 +16,7 @@ from contextlib import contextmanager
 
 from scitex_logging import getLogger as _getLogger
 
+from ._path_modules._symlink import _link_beside
 from ._utils import getsize, readable_bytes
 
 logger = _getLogger(__name__)
@@ -291,7 +292,7 @@ def _export_csv(
         )
 
     if symlink_to and _symlink_to_fn:
-        csv_symlink_to = _os.path.splitext(symlink_to)[0] + ".csv"
+        csv_symlink_to = _link_beside(symlink_to, spath, ".csv")
         _symlink_to_fn(csv_path, csv_symlink_to, True)
 
     if symlink_from_cwd and _symlink_fn:
@@ -344,8 +345,8 @@ def _export_sigmaplot_csv(
         )
 
     if symlink_to and _symlink_to_fn:
-        csv_sigmaplot_symlink_to = (
-            _os.path.splitext(symlink_to)[0] + "_for_sigmaplot.csv"
+        csv_sigmaplot_symlink_to = _link_beside(
+            symlink_to, spath, "_for_sigmaplot.csv"
         )
         _symlink_to_fn(csv_sigmaplot_path, csv_sigmaplot_symlink_to, True)
 

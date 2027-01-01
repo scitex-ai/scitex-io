@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Earlier data and failed saves &mdash; SciTeX IO v0.16.6</title>
+  <title>Earlier data and failed saves &mdash; SciTeX IO v0.16.7</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -15,7 +15,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=12198a00"></script>
+      <script src="_static/documentation_options.js?v=b6610e19"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -282,7 +282,7 @@
 <li><p><strong>.h5 saved with key= into a file that exists</strong> (0.12.0 to 0.16.3, from about 2000 values in one array). The save raised an error, and h5py cannot open the file any more. <strong>Do not throw it away: the earlier data is still in it.</strong> <code class="docutils literal notranslate"><span class="pre">scitex_io.load(&quot;file.h5&quot;)</span></code> reads it as it is.</p></li>
 <li><p><strong>.csv saved with mode=”a”</strong> (0.1.0 to 0.8.0; with the ending <code class="docutils literal notranslate"><span class="pre">.CSV</span></code> to 0.16.3). The earlier rows were removed, without an error. Please look for them in a backup.</p></li>
 <li><p><strong>Endings with capital letters</strong> (0.2.12 to 0.16.3). A picture saved as <code class="docutils literal notranslate"><span class="pre">.PNG</span></code>, <code class="docutils literal notranslate"><span class="pre">.JPG</span></code>, <code class="docutils literal notranslate"><span class="pre">.PDF</span></code> and so on was not written, without an error, and an earlier file of that name was removed. With <code class="docutils literal notranslate"><span class="pre">a.NPY</span></code> or <code class="docutils literal notranslate"><span class="pre">a.NPZ</span></code> an earlier file was removed, too; the new array stands in <code class="docutils literal notranslate"><span class="pre">a.NPY.npy</span></code> or <code class="docutils literal notranslate"><span class="pre">a.NPZ.npz</span></code>.</p></li>
-<li><p><strong>Two files saved with the same symlink_to=</strong> (0.2.12 to 0.16.5), such as <code class="docutils literal notranslate"><span class="pre">symlink_to=&quot;latest.npy&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">symlink_to=&quot;./data&quot;</span></code> when there was no folder <code class="docutils literal notranslate"><span class="pre">./data</span></code> yet. The second save deleted the first file and put a link to the second one in its place. A real file at the place of the link was deleted, too. Look for links among your result files (<code class="docutils literal notranslate"><span class="pre">find</span> <span class="pre">FOLDER</span> <span class="pre">-type</span> <span class="pre">l</span></code>); the lost content is only in a backup.</p></li>
+<li><p><strong>Two files saved with the same symlink_to=</strong> (0.2.12 to 0.16.5), such as <code class="docutils literal notranslate"><span class="pre">symlink_to=&quot;latest.npy&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">symlink_to=&quot;./data&quot;</span></code> when there was no folder <code class="docutils literal notranslate"><span class="pre">./data</span></code> yet. The second save deleted the first file and put a link to the second one in its place. A real file at the place of the link was deleted, too. Look for links among your result files (<code class="docutils literal notranslate"><span class="pre">find</span> <span class="pre">FOLDER</span> <span class="pre">-type</span> <span class="pre">l</span></code>); the lost content is only in a backup. With <code class="docutils literal notranslate"><span class="pre">.zarr</span></code> stores nothing was lost, but <code class="docutils literal notranslate"><span class="pre">latest.zarr</span></code> stayed on the first store, and a link to the new one was put inside it: whoever read <code class="docutils literal notranslate"><span class="pre">latest.zarr</span></code> got the first result.</p></li>
 </ol>
 <p>To get a normal <code class="docutils literal notranslate"><span class="pre">.h5</span></code> file again:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">h5py</span>
