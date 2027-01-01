@@ -149,3 +149,80 @@ def test_another_file_is_refused(tmp_path):
     # Assert
     with pytest.raises(ValueError, match="not a spreadsheet"):
         read_cells(path)
+
+
+@pytest.fixture
+def formatted_workbook(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    path = tmp_path / "formats.xlsx"
+    workbook = openpyxl.Workbook()
+    for ref, value, style in [
+        ("A1", 1e30, "0.00"),
+        ("A2", 0.125, "0.0;-0.0%"),
+        ("A3", -0.125, "0.0%;-0.0"),
+        ("A4", 0.125, ";-0.0%"),
+        ("A5", -0.125, ";-0.0%"),
+        ("A6", 0.125, '0.0";kg";-0.0%'),
+        ("A7", 0.125, r"0.0\;;-0.0%"),
+        ("A8", 0, "0.0;-0.0%;"),
+        ("A9", 0.125, '0.0"[Red]";-0.0%'),
+        ("A10", 0.125, "0.0_;;-0.0%"),
+        ("A11", -0.125, "0.0%;@"),
+        ("A12", -0.125, "[>=0]0.0%;-0.0%;@"),
+        ("A13", -0.125, r"0.0%;-0.0\@"),
+    ]:
+        workbook.active[ref] = value
+        workbook.active[ref].number_format = style
+    workbook.save(path)
+    workbook.close()
+    return read_cells(path)["Sheet"]
+
+
+def test_large_fixed_point_excel_cell_keeps_visible_decimals(formatted_workbook):
+    # Arrange
+    cell = formatted_workbook["A1"]
+    whole = "1" + "0" * 30
+    # Act
+    result = (cell.printed, cell.shown, cell.unrounded)
+    # Assert
+    assert result == (whole + ".00", whole + ".00", whole)
+
+
+@pytest.mark.parametrize(
+    ("ref", "printed", "unrounded"), [("A2", "0.1", "0.125"), ("A3", "-0.1", "-0.125")]
+)
+def test_mixed_percent_format_uses_the_selected_section(
+    formatted_workbook, ref, printed, unrounded
+):
+    # Arrange
+    cell = formatted_workbook[ref]
+    # Act
+    result = (cell.is_percent, cell.printed, cell.shown, cell.unrounded)
+    # Assert
+    assert result == (False, printed, printed, unrounded)
+
+
+@pytest.mark.parametrize(
+    ("ref", "expected"),
+    [
+        ("A4", (False, "", 0.125, "0.125")),
+        ("A5", (True, "-12.5%", "-12.5", "-12.5")),
+        ("A6", (False, "0.1;kg", "0.1", "0.125")),
+        ("A7", (False, "0.1;", "0.1", "0.125")),
+        ("A8", (False, "", 0, "0")),
+        ("A9", (False, "0.1[Red]", "0.1", "0.125")),
+        ("A10", (False, "0.1", "0.1", "0.125")),
+        ("A11", (True, "-12.5%", "-12.5", "-12.5")),
+        ("A12", (True, "-12.5%", "-12.5", "-12.5")),
+        ("A13", (False, "-0.1@", "-0.1", "-0.125")),
+    ],
+)
+def test_excel_format_sections_preserve_empty_and_escaped_parts(
+    formatted_workbook, ref, expected
+):
+    # Arrange
+    cell = formatted_workbook[ref]
+    # Act
+    result = (cell.is_percent, cell.printed, cell.shown, cell.unrounded)
+    # Assert
+    assert result == expected

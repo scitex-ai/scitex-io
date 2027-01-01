@@ -8,7 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 - README and help advise 0.16.10 or later: up to 0.16.9, an `.h5` save on a full disk can make
-  Python crash at the next one. The program itself is unchanged.
+  Python crash at the next one.
+- **Text that begins with `=` was lost in `.xlsx` files; mended.** `=10+2` or `=group` was written
+  as a formula and read back as a missing value, and so was text like `#DIV/0!`. Text now stays
+  text. Who wants formulas writes `save(table, "file.xlsx", allow_formulas=True)`.
+- `read_cells` shows large numbers with all their decimals, and uses the part of an Excel number
+  format that belongs to the number (positive, negative or zero), also for percent.
 
 ## [0.16.10] — 2027-01-01
 

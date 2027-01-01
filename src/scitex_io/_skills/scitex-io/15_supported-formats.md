@@ -14,7 +14,7 @@ tags: [scitex-io-supported-formats, scitex-io, scitex-package]
 |-----------|------|------|-------|
 | `.csv` | DataFrame | DataFrame, dict, list | Comma; pass `sep=";"` etc. for others |
 | `.tsv` | DataFrame | str | Tab-separated; saves text only (for a DataFrame: `.csv` with `sep="\t"`) |
-| `.xlsx` | DataFrame | DataFrame | Requires openpyxl |
+| `.xlsx` | DataFrame | DataFrame | Requires openpyxl. Text such as `=10+2` stays text; `allow_formulas=True` writes formulas |
 | `.xls` | DataFrame | — | Legacy Excel; reading requires xlrd |
 | `.xlsm` | DataFrame | — | Macro-enabled Excel |
 | `.xlsb` | DataFrame | — | Binary Excel; reading requires pyxlsb |
