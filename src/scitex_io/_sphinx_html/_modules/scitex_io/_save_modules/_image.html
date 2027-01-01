@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io._save_modules._image &mdash; SciTeX IO v0.16.10</title>
+  <title>scitex_io._save_modules._image &mdash; SciTeX IO v0.17.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=9e32664a"></script>
+      <script src="../../../_static/documentation_options.js?v=0c3dd48d"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -81,6 +81,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#lost-when-a-save-failed">Lost when a save failed</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#mended-in-0-16-5">Mended in 0.16.5</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#mended-in-0-16-6">Mended in 0.16.6</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#mended-in-0-17-0">Mended in 0.17.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../earlier-data.html#what-0-16-6-still-leaves">What 0.16.6 still leaves</a></li>
 </ul>
 </li>
@@ -95,6 +96,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../mcp.html">MCP Server</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#on-a-scitex-host">On a SciTeX host</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#starting-the-server">Starting the Server</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#available-tools">Available Tools</a></li>
@@ -270,7 +272,6 @@
 <span></span><span class="ch">#!/usr/bin/env python3</span>
 <span class="c1"># -*- coding: utf-8 -*-</span>
 <span class="c1"># Timestamp: "2025-05-18 14:52:34 (ywatanabe)"</span>
-<span class="c1"># File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_save_image.py</span>
 <span class="c1"># ----------------------------------------</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
@@ -280,12 +281,16 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_io</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">scitex_logging</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">slogging</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scitex_dev</span><span class="w"> </span><span class="kn">import</span> <span class="n">try_import_optional</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._pillow</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_picture</span>
 
 <span class="n">plotly</span> <span class="o">=</span> <span class="n">try_import_optional</span><span class="p">(</span><span class="s2">"plotly"</span><span class="p">)</span>
 <span class="n">Image</span> <span class="o">=</span> <span class="n">try_import_optional</span><span class="p">(</span><span class="s2">"PIL.Image"</span><span class="p">)</span>
+<span class="n">PngImagePlugin</span> <span class="o">=</span> <span class="n">try_import_optional</span><span class="p">(</span><span class="s2">"PIL.PngImagePlugin"</span><span class="p">)</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">slogging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_plotly_figure</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -366,6 +371,157 @@
     <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_FIGRECIPE_SAVEFIG_KEYS</span><span class="p">}</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolution</span><span class="p">(</span><span class="n">image</span><span class="p">):</span>
+    <span class="n">dpi</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dpi"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">dpi</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">dpi</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="c1"># A TIFF file can say 0/0, which is not a number, or more than a file can hold.</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"dpi"</span><span class="p">:</span> <span class="n">dpi</span><span class="p">}</span> <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="mi">0</span> <span class="o">&lt;</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="o">**</span><span class="mi">16</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">dpi</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_png_options</span><span class="p">(</span><span class="n">image</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Resolution and texts; Pillow drops them unless they are given."""</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">_resolution</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">image</span><span class="p">),</span> <span class="s2">"text"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">options</span>
+    <span class="n">shown</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">texts</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">text</span>  <span class="c1"># in an animation, Pillow reads it to the end for this</span>
+    <span class="k">if</span> <span class="n">image</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span> <span class="o">!=</span> <span class="n">shown</span><span class="o">.</span><span class="n">tobytes</span><span class="p">():</span>
+        <span class="n">_put_back</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">shown</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">options</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="n">PngImagePlugin</span><span class="o">.</span><span class="n">PngInfo</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">texts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">info</span><span class="o">.</span><span class="n">add_text</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">options</span><span class="p">,</span> <span class="s2">"pnginfo"</span><span class="p">:</span> <span class="n">info</span><span class="p">}</span>
+
+
+<span class="c1"># What an ICC profile says at byte 16 about the colours it is for.</span>
+<span class="n">_PROFILE_OF_MODE</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"RGB"</span><span class="p">:</span> <span class="sa">b</span><span class="s2">"RGB "</span><span class="p">,</span> <span class="s2">"L"</span><span class="p">:</span> <span class="sa">b</span><span class="s2">"GRAY"</span><span class="p">,</span> <span class="s2">"CMYK"</span><span class="p">:</span> <span class="sa">b</span><span class="s2">"CMYK"</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_jpeg_options</span><span class="p">(</span><span class="n">image</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Resolution and colour profile; Pillow drops them unless they are given."""</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">_resolution</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="n">profile</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"icc_profile"</span><span class="p">)</span>
+    <span class="c1"># Made grey, a picture still has the profile of its earlier colours.</span>
+    <span class="k">if</span> <span class="n">profile</span> <span class="ow">and</span> <span class="n">profile</span><span class="p">[</span><span class="mi">16</span><span class="p">:</span><span class="mi">20</span><span class="p">]</span> <span class="o">==</span> <span class="n">_PROFILE_OF_MODE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">mode</span><span class="p">):</span>
+        <span class="n">options</span><span class="p">[</span><span class="s2">"icc_profile"</span><span class="p">]</span> <span class="o">=</span> <span class="n">profile</span>
+    <span class="k">return</span> <span class="n">options</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_pictures_in</span><span class="p">(</span><span class="n">image</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""How many pictures the file of ``image`` has, and if the shown one was changed.</span>
+
+<span class="sd">    Pillow goes back to the file to count them and forgets what the caller has</span>
+<span class="sd">    changed in the picture; that is put back.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">image</span><span class="p">)</span> <span class="ow">is</span> <span class="n">Image</span><span class="o">.</span><span class="n">Image</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">1</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="n">shown</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="s2">"n_frames"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">image</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="c1"># PNG and WebP know the number without going to the file.</span>
+            <span class="n">image</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">image</span><span class="o">.</span><span class="n">format</span> <span class="o">==</span> <span class="s2">"WEBP"</span><span class="p">:</span>  <span class="c1"># goes there only when it is loaded</span>
+                <span class="n">image</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+            <span class="n">image</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">EOFError</span><span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"The file of the picture is closed; if it holds more pictures, only the "</span>
+            <span class="s2">"current one is saved."</span>
+        <span class="p">)</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">changed</span> <span class="o">=</span> <span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">mode</span><span class="p">,</span> <span class="n">image</span><span class="o">.</span><span class="n">getpalette</span><span class="p">(),</span> <span class="n">image</span><span class="o">.</span><span class="n">tobytes</span><span class="p">())</span> <span class="o">!=</span> <span class="p">(</span>
+        <span class="n">shown</span><span class="o">.</span><span class="n">mode</span><span class="p">,</span>
+        <span class="n">shown</span><span class="o">.</span><span class="n">getpalette</span><span class="p">(),</span>
+        <span class="n">shown</span><span class="o">.</span><span class="n">tobytes</span><span class="p">(),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">changed</span><span class="p">:</span>
+        <span class="n">_put_back</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">shown</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">count</span><span class="p">,</span> <span class="n">changed</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_put_back</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">shown</span><span class="p">):</span>
+    <span class="n">image</span><span class="o">.</span><span class="n">paste</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">shown</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">"P"</span><span class="p">:</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">putpalette</span><span class="p">(</span><span class="n">shown</span><span class="o">.</span><span class="n">getpalette</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_tiff_pages</span><span class="p">(</span><span class="n">image</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""What to save: all pages, unless the caller has turned to a later page."""</span>
+    <span class="n">count</span><span class="p">,</span> <span class="n">changed</span> <span class="o">=</span> <span class="n">_pictures_in</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">image</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">image</span><span class="p">,</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">changed</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">image</span><span class="p">,</span> <span class="p">{</span><span class="s2">"save_all"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+    <span class="c1"># Saving all, Pillow would read the first page from the file again.</span>
+    <span class="n">first</span><span class="p">,</span> <span class="o">*</span><span class="n">others</span> <span class="o">=</span> <span class="n">_copies</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">first</span><span class="p">,</span> <span class="p">{</span><span class="s2">"save_all"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"append_images"</span><span class="p">:</span> <span class="n">others</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_copies</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">count</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""All pictures of ``image``, which shows its first one, maybe changed."""</span>
+    <span class="n">copies</span> <span class="o">=</span> <span class="p">[</span><span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()]</span>
+    <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span><span class="p">):</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="n">copies</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
+    <span class="n">image</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">_put_back</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">copies</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">copies</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_png</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spath</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An animated PNG stays one, unless the caller has turned to a later picture."""</span>
+    <span class="n">count</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_pictures_in</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="n">_png_options</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">image</span><span class="o">.</span><span class="n">format</span> <span class="o">!=</span> <span class="s2">"PNG"</span> <span class="ow">or</span> <span class="n">image</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">spath</span><span class="si">}</span><span class="s2">: only the current one of </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> pictures is saved."</span><span class="p">)</span>
+        <span class="n">write_picture</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">first</span><span class="p">,</span> <span class="o">*</span><span class="n">others</span> <span class="o">=</span> <span class="n">_copies</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+    <span class="c1"># It may begin with a picture that only programs without animation show.</span>
+    <span class="n">default</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_image"</span><span class="p">))</span>
+    <span class="n">moving</span> <span class="o">=</span> <span class="n">others</span> <span class="k">if</span> <span class="n">default</span> <span class="k">else</span> <span class="p">[</span><span class="n">first</span><span class="p">,</span> <span class="o">*</span><span class="n">others</span><span class="p">]</span>
+    <span class="n">write_picture</span><span class="p">(</span>
+        <span class="n">first</span><span class="p">,</span>
+        <span class="n">spath</span><span class="p">,</span>
+        <span class="n">save_all</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">append_images</span><span class="o">=</span><span class="n">others</span><span class="p">,</span>
+        <span class="n">default_image</span><span class="o">=</span><span class="n">default</span><span class="p">,</span>
+        <span class="n">duration</span><span class="o">=</span><span class="p">[</span><span class="n">picture</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"duration"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">picture</span> <span class="ow">in</span> <span class="n">moving</span><span class="p">],</span>
+        <span class="n">loop</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"loop"</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+        <span class="n">disposal</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>  <span class="c1"># Pillow has put each picture together already</span>
+        <span class="n">blend</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">options</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_gif</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spath</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Save all pictures, and leave the caller the one that was shown."""</span>
+    <span class="n">count</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_pictures_in</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">write_picture</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">page</span><span class="p">,</span> <span class="n">shown</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">tell</span><span class="p">(),</span> <span class="n">image</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">image</span><span class="o">.</span><span class="n">format</span> <span class="o">==</span> <span class="s2">"PNG"</span> <span class="ow">and</span> <span class="n">page</span><span class="p">:</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># Pillow goes back only from the last one</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">write_picture</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="n">save_all</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">image</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
+        <span class="n">_put_back</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">shown</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_of_other_pictures</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spath</span><span class="p">):</span>
+    <span class="n">count</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_pictures_in</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">spath</span><span class="si">}</span><span class="s2">: only the current one of </span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> pictures is saved."</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="save_image">
 <a class="viewcode-back" href="../../../api/scitex_io.html#scitex_io.save_image">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">save_image</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -377,7 +533,7 @@
             <span class="n">obj</span><span class="o">.</span><span class="n">write_image</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">spath</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"png"</span><span class="p">)</span>
         <span class="c1"># PIL image</span>
         <span class="k">elif</span> <span class="n">_is_pil_image</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-            <span class="n">write_picture</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
+            <span class="n">_write_png</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
         <span class="c1"># matplotlib</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">savefig_kwargs</span> <span class="o">=</span> <span class="n">_mpl_savefig_kwargs</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
@@ -392,7 +548,8 @@
     <span class="k">elif</span> <span class="n">ending</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".tiff"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">ending</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".tif"</span><span class="p">):</span>
         <span class="c1"># PIL image</span>
         <span class="k">if</span> <span class="n">_is_pil_image</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-            <span class="n">write_picture</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
+            <span class="n">first</span><span class="p">,</span> <span class="n">options</span> <span class="o">=</span> <span class="n">_tiff_pages</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
+            <span class="n">write_picture</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
         <span class="c1"># matplotlib</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
@@ -416,7 +573,8 @@
 
         <span class="c1"># PIL image</span>
         <span class="k">elif</span> <span class="n">_is_pil_image</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-            <span class="n">write_picture</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
+            <span class="n">_warn_of_other_pictures</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
+            <span class="n">write_picture</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="o">**</span><span class="n">_jpeg_options</span><span class="p">(</span><span class="n">obj</span><span class="p">))</span>
 
         <span class="c1"># matplotlib</span>
         <span class="k">else</span><span class="p">:</span>
@@ -435,7 +593,7 @@
     <span class="k">elif</span> <span class="n">ending</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".gif"</span><span class="p">):</span>
         <span class="c1"># PIL image</span>
         <span class="k">if</span> <span class="n">_is_pil_image</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-            <span class="n">write_picture</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">,</span> <span class="n">save_all</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">_write_gif</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath</span><span class="p">)</span>
         <span class="c1"># plotly - convert via PNG first</span>
         <span class="k">elif</span> <span class="n">_is_plotly_figure</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
             <span class="n">buf</span> <span class="o">=</span> <span class="n">_io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>

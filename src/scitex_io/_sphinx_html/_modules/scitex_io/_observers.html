@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io._observers &mdash; SciTeX IO v0.16.10</title>
+  <title>scitex_io._observers &mdash; SciTeX IO v0.17.0</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=9e32664a"></script>
+      <script src="../../_static/documentation_options.js?v=0c3dd48d"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -81,6 +81,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../earlier-data.html#lost-when-a-save-failed">Lost when a save failed</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../earlier-data.html#mended-in-0-16-5">Mended in 0.16.5</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../earlier-data.html#mended-in-0-16-6">Mended in 0.16.6</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../earlier-data.html#mended-in-0-17-0">Mended in 0.17.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../earlier-data.html#what-0-16-6-still-leaves">What 0.16.6 still leaves</a></li>
 </ul>
 </li>
@@ -95,6 +96,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../mcp.html">MCP Server</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mcp.html#on-a-scitex-host">On a SciTeX host</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../mcp.html#starting-the-server">Starting the Server</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../mcp.html#available-tools">Available Tools</a></li>
@@ -317,6 +319,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
 
@@ -347,9 +350,18 @@
 
 <span class="n">_post_save_hooks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">PostSaveHook</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="n">_post_load_hooks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">PostLoadHook</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">_registering</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
 <span class="c1"># Keyed by the hook object itself (not id(): ids of collected callables</span>
 <span class="c1"># are reused, which would hand a cached arity to an unrelated hook).</span>
 <span class="n">_accepts_info_cache</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Callable</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_register_once</span><span class="p">(</span><span class="n">hooks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Callable</span><span class="p">],</span> <span class="n">fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An observer may ask twice: once as it is imported in one thread, and once</span>
+<span class="sd">    for the first save in another. It still gets each file once."""</span>
+    <span class="k">with</span> <span class="n">_registering</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">fn</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">hooks</span><span class="p">:</span>
+            <span class="n">hooks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="register_post_save_hook">
@@ -357,10 +369,11 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">register_post_save_hook</span><span class="p">(</span><span class="n">fn</span><span class="p">:</span> <span class="n">PostSaveHook</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Register a function to run after every file a ``scitex_io.save`` writes.</span>
 
-<span class="sd">    Hooks fire in registration order. A raising hook does not break the</span>
+<span class="sd">    Hooks fire in registration order, and a function registered again runs</span>
+<span class="sd">    only once. A raising hook does not break the</span>
 <span class="sd">    host's I/O, but it is never silent: see :func:`observer_failures`.</span>
 <span class="sd">    """</span>
-    <span class="n">_post_save_hooks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span></div>
+    <span class="n">_register_once</span><span class="p">(</span><span class="n">_post_save_hooks</span><span class="p">,</span> <span class="n">fn</span><span class="p">)</span></div>
 
 
 
@@ -368,7 +381,7 @@
 <a class="viewcode-back" href="../../api/scitex_io.html#scitex_io.register_post_load_hook">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">register_post_load_hook</span><span class="p">(</span><span class="n">fn</span><span class="p">:</span> <span class="n">PostLoadHook</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Register a function to run after every file ``scitex_io.load`` reads."""</span>
-    <span class="n">_post_load_hooks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span></div>
+    <span class="n">_register_once</span><span class="p">(</span><span class="n">_post_load_hooks</span><span class="p">,</span> <span class="n">fn</span><span class="p">)</span></div>
 
 
 

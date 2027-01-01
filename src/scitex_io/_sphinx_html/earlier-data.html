@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Earlier data and failed saves &mdash; SciTeX IO v0.16.10</title>
+  <title>Earlier data and failed saves &mdash; SciTeX IO v0.17.0</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -15,7 +15,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=9e32664a"></script>
+      <script src="_static/documentation_options.js?v=0c3dd48d"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -84,6 +84,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#lost-when-a-save-failed">Lost when a save failed</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#mended-in-0-16-5">Mended in 0.16.5</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#mended-in-0-16-6">Mended in 0.16.6</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#mended-in-0-17-0">Mended in 0.17.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#what-0-16-6-still-leaves">What 0.16.6 still leaves</a></li>
 </ul>
 </li>
@@ -98,6 +99,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="mcp.html">MCP Server</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mcp.html#on-a-scitex-host">On a SciTeX host</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#starting-the-server">Starting the Server</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mcp.html#available-tools">Available Tools</a></li>
@@ -273,7 +275,7 @@
 <h1>Earlier data and failed saves<a class="headerlink" href="#earlier-data-and-failed-saves" title="Link to this heading"></a></h1>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>scitex-io <strong>0.1.0 to 0.16.3 can lose earlier data</strong>; 0.16.4 still can when several threads or programs save the same file or <code class="docutils literal notranslate"><span class="pre">.zarr</span></code> store; <strong>0.2.12 to 0.16.5 can when you save with</strong> <code class="docutils literal notranslate"><span class="pre">symlink_to=</span></code>. Please use 0.16.6 or later.</p>
+<p>scitex-io <strong>0.1.0 to 0.16.3 can lose earlier data</strong>; 0.16.4 still can when several threads or programs save the same file or <code class="docutils literal notranslate"><span class="pre">.zarr</span></code> store; <strong>0.2.12 to 0.16.5 can when you save with</strong> <code class="docutils literal notranslate"><span class="pre">symlink_to=</span></code>. Up to 0.16.9, an <code class="docutils literal notranslate"><span class="pre">.h5</span></code> save on a full disk can make Python crash at the next one. Please use 0.16.10 or later.</p>
 </div>
 <section id="lost-although-the-disk-was-fine">
 <h2>Lost although the disk was fine<a class="headerlink" href="#lost-although-the-disk-was-fine" title="Link to this heading"></a></h2>
@@ -382,6 +384,17 @@
 <li><p>Pictures are replaced in one step: whoever looks at one while it is saved again sees the earlier or the new one. Not so for figures of figrecipe and figures with their own <code class="docutils literal notranslate"><span class="pre">savefig</span></code>.</p></li>
 </ul>
 </section>
+<section id="mended-in-0-17-0">
+<h2>Mended in 0.17.0<a class="headerlink" href="#mended-in-0-17-0" title="Link to this heading"></a></h2>
+<p>Up to 0.16.10 these were saved with other values, without an error. If you have such files, compare them with the source.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">.xlsx</span></code>: text that begins with <code class="docutils literal notranslate"><span class="pre">=</span></code>, and text like <code class="docutils literal notranslate"><span class="pre">#DIV/0!</span></code>, was read back as a missing value.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.npz</span></code>, <code class="docutils literal notranslate"><span class="pre">.mat</span></code>, <code class="docutils literal notranslate"><span class="pre">.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">.zarr</span></code>, lists in <code class="docutils literal notranslate"><span class="pre">.npy</span></code>, and arrays inside <code class="docutils literal notranslate"><span class="pre">.parquet</span></code> and <code class="docutils literal notranslate"><span class="pre">.feather</span></code> tables: masked values came back as ordinary numbers.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">.feather</span></code>: integers above 2**53 beside a missing value were rounded.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.tiff</span></code>: of several pages, only one was saved.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.h5</span></code> with <code class="docutils literal notranslate"><span class="pre">key=&quot;a&quot;</span></code>: a name that begins with <code class="docutils literal notranslate"><span class="pre">/</span></code> and is not below <code class="docutils literal notranslate"><span class="pre">a</span></code> was not saved.</p></li>
+</ul>
+</section>
 <section id="what-0-16-6-still-leaves">
 <h2>What 0.16.6 still leaves<a class="headerlink" href="#what-0-16-6-still-leaves" title="Link to this heading"></a></h2>
 <ul class="simple">
@@ -390,7 +403,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">.zarr</span></code> stopped while new arrays are moved in: some of them are there, each of them whole.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bundle.unpack</span></code> into a folder that exists: broken off, some files are new and some are the earlier ones; none is cut short.</p></li>
 <li><p>CSV with <code class="docutils literal notranslate"><span class="pre">mode=&quot;a&quot;</span></code>: after a failure the last row can be cut short. Earlier rows are kept.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">.h5</span></code> on a full disk: h5py can crash Python itself. The earlier file is kept.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.h5</span></code> on a full disk: the next <code class="docutils literal notranslate"><span class="pre">.h5</span></code> save can crash Python. The earlier file is kept. Mended in 0.16.10.</p></li>
 <li><p>No earlier file: after a failure half a new file can stay.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">.PKL.GZ</span></code> in capital letters is refused with an error. The earlier file is kept.</p></li>
 <li><p>Program killed: the earlier file can stand in the same folder under a hidden name (<code class="docutils literal notranslate"><span class="pre">.&lt;random&gt;.old</span></code>), and an unfinished new one in a hidden folder.</p></li>
