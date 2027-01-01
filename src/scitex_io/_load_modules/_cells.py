@@ -18,8 +18,10 @@ Reads ``.xlsx`` (openpyxl) and the older ``.xls`` (xlrd) into the same shape.
 from __future__ import annotations
 
 import re
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 from typing import Any
@@ -174,26 +176,48 @@ def _read_xlsx(path: Path) -> dict[str, Sheet]:
 
     book = load_workbook(path, read_only=True, data_only=True)
     try:
-        return {
-            sheet.title: Sheet(
-                sheet.title,
-                [
-                    [
-                        Cell(
-                            r,
-                            c,
-                            getattr(cell, "value", None),
-                            getattr(cell, "number_format", "") or "",
-                        )
-                        for c, cell in enumerate(row)
-                    ]
-                    for r, row in enumerate(sheet.iter_rows())
-                ],
-            )
-            for sheet in book.worksheets
-        }
+        return {sheet.title: _read_xlsx_sheet(sheet) for sheet in book.worksheets}
     finally:
         book.close()
+
+
+def _read_xlsx_sheet(sheet) -> Sheet:
+    # The declared dimension may be stale. Use streamed cells to size the grid.
+    declared_width = sheet.max_column
+    sheet.reset_dimensions()
+    rows = [
+        [Cell(r, c, cell.value, cell.number_format or "") for c, cell in enumerate(row)]
+        for r, row in enumerate(sheet.iter_rows())
+    ]
+    width = max(map(len, rows), default=0)
+    if rows and width != declared_width:
+        width = max(width, _xlsx_merged_width(sheet))
+    for r, row in enumerate(rows):
+        row.extend(Cell(r, c) for c in range(len(row), width))
+    return Sheet(sheet.title, rows)
+
+
+def _xlsx_merged_width(sheet) -> int:
+    try:
+        from openpyxl.utils.cell import range_boundaries
+        from openpyxl.xml.constants import SHEET_MAIN_NS
+        from openpyxl.xml.functions import iterparse
+    except ImportError as error:
+        raise ImportError("reading .xlsx cells needs: pip install openpyxl") from error
+
+    # Read-only worksheets do not expose merge ranges through their cell stream.
+    merge_tag = f"{{{SHEET_MAIN_NS}}}mergeCell"
+    merges_tag = f"{{{SHEET_MAIN_NS}}}mergeCells"
+    width = 0
+    with sheet._get_source() as source:
+        for _, element in iterparse(source):
+            if element.tag == merge_tag:
+                _, _, last_column, _ = range_boundaries(element.attrib["ref"])
+                width = max(width, last_column)
+            elif element.tag == merges_tag:
+                break
+            element.clear()
+    return width
 
 
 def _read_xls(path: Path) -> dict[str, Sheet]:
@@ -202,14 +226,36 @@ def _read_xls(path: Path) -> dict[str, Sheet]:
     except ImportError as error:
         raise ImportError("reading .xls cells needs: pip install xlrd") from error
 
-    book = xlrd.open_workbook(path, formatting_info=True)
+    book = xlrd.open_workbook(path, formatting_info=True, logfile=sys.stderr)
 
     def read(sheet, r: int, c: int) -> Cell:
         cell = sheet.cell(r, c)
-        empty = cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK)
         style = book.xf_list[sheet.cell_xf_index(r, c)]
         shape = getattr(book.format_map.get(style.format_key), "format_str", "") or ""
-        return Cell(r, c, None if empty else cell.value, shape)
+        value = cell.value
+        if cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK):
+            value = None
+        elif cell.ctype == xlrd.XL_CELL_BOOLEAN:
+            value = bool(value)
+        elif cell.ctype == xlrd.XL_CELL_ERROR:
+            value = xlrd.error_text_from_code.get(value, f"#ERROR! ({value})")
+        elif cell.ctype == xlrd.XL_CELL_DATE:
+            try:
+                milliseconds = round(value * 86_400_000)
+                date_shape = re.sub(r'"[^"]*"|\\.|[_*].', "", shape).split(";", 1)[0]
+                if re.search(r"\[(?:hh?|mm?|ss?)\]", date_shape, re.IGNORECASE):
+                    value = timedelta(milliseconds=milliseconds)
+                else:
+                    date = xlrd.xldate_as_datetime(value, book.datemode)
+                    value = (
+                        date.time()
+                        if 0 <= value and milliseconds < 86_400_000
+                        else date
+                    )
+            except (OverflowError, ValueError):
+                # Keep date-formatted serials that Python cannot represent.
+                pass
+        return Cell(r, c, value, shape)
 
     return {
         sheet.name: Sheet(

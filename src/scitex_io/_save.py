@@ -265,15 +265,17 @@ def save(
                 resolved = resolve_notebook()
                 notebook_path = resolved.get("path")
                 if notebook_path:
-                    notebook_base = _os.path.splitext(_os.path.basename(notebook_path))[
-                        0
-                    ]
+                    notebook_base = _os.path.splitext(
+                        _os.path.basename(notebook_path)
+                    )[0]
                     sdir = _os.path.join(
                         _os.path.dirname(notebook_path), f"{notebook_base}_out"
                     )
                 else:
                     sdir = _os.path.join(_os.getcwd(), "notebook_out")
-                    _warn_notebook_path_unresolved_once(sdir, resolved.get("reason"))
+                    _warn_notebook_path_unresolved_once(
+                        sdir, resolved.get("reason")
+                    )
                 spath = _os.path.join(sdir, specified_path)
 
             elif env_type == "script":

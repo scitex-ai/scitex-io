@@ -28,7 +28,7 @@ def _load_eeg_data(
 
     This function supports various EEG file formats including BrainVision, EDF, BDF, GDF, CNT, EGI, and SET.
     It also handles special cases for .eeg files (BrainVision and Nihon Koden).
-    A BrainVision .vmrk file uses the sibling .vhdr header with the same stem.
+    A BrainVision .vmrk file is read through the .vhdr file of the same name beside it.
 
     Parameters:
     -----------
@@ -102,9 +102,8 @@ def _load_eeg_data(
 
         # Load the data based on the file extension
         if extension in ["vhdr", "vmrk"]:
-            header = (
-                os.path.splitext(lpath)[0] + ".vhdr" if extension == "vmrk" else lpath
-            )
+            # Load BrainVision data
+            header = os.path.splitext(lpath)[0] + ".vhdr" if extension == "vmrk" else lpath
             raw = mne_module.io.read_raw_brainvision(header, preload=True, **kwargs)
         elif extension == "edf":
             # Load European data format
@@ -129,15 +128,14 @@ def _load_eeg_data(
                 isfile(lpath.replace(".eeg", ext)) for ext in [".vhdr", ".vmrk"]
             )
             is_NihonKoden = any(
-                isfile(lpath.replace(".eeg", ext)) for ext in [".21e", ".pnt", ".log"]
+                isfile(lpath.replace(".eeg", ext))
+                for ext in [".21e", ".pnt", ".log"]
             )
 
             # Brain Vision
             if is_BrainVision:
                 lpath_v = lpath.replace(".eeg", ".vhdr")
-                raw = mne_module.io.read_raw_brainvision(
-                    lpath_v, preload=True, **kwargs
-                )
+                raw = mne_module.io.read_raw_brainvision(lpath_v, preload=True, **kwargs)
             # Nihon Koden
             if is_NihonKoden:
                 # raw = mne.io.read_raw_nihon(lpath, preload=True, **kwargs)

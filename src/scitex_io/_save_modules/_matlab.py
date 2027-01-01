@@ -7,6 +7,11 @@ from collections.abc import Mapping
 
 import numpy as np
 
+try:
+    import scipy.io
+except ImportError:  # optional: pip install scitex-io[all]
+    scipy = None
+
 _MATLAB_READ_METADATA = {"__header__", "__version__", "__globals__"}
 
 
@@ -62,7 +67,5 @@ def _save_matlab(obj, spath):
     -------
     None
     """
-    from scipy.io import savemat
-
     _validate_matlab_fields(obj)
-    savemat(spath, _matlab_payload(obj))
+    scipy.io.savemat(spath, _matlab_payload(obj))

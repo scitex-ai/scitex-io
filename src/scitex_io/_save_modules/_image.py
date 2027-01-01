@@ -10,12 +10,16 @@ __DIR__ = os.path.dirname(__FILE__)
 
 import io as _io
 
+import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
 from ._pillow import write_picture
 
 plotly = try_import_optional("plotly")
 Image = try_import_optional("PIL.Image")
+PngImagePlugin = try_import_optional("PIL.PngImagePlugin")
+
+logger = slogging.getLogger(__name__)
 
 
 def _is_plotly_figure(obj) -> bool:
@@ -96,6 +100,77 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
     return {k: v for k, v in kwargs.items() if k in _FIGRECIPE_SAVEFIG_KEYS}
 
 
+def _png_options(image):
+    """The texts of a PNG file; Pillow drops them unless they are given."""
+    if not hasattr(type(image), "text"):
+        return {}
+    shown = image.copy()
+    texts = image.text  # in an animation, Pillow reads it to the end for this
+    if image.tobytes() != shown.tobytes():
+        _put_back(image, shown)
+    if not texts:
+        return {}
+    info = PngImagePlugin.PngInfo()
+    for name, text in texts.items():
+        info.add_text(name, text)
+    return {"pnginfo": info}
+
+
+def _jpeg_options(image):
+    """Resolution and colour profile; Pillow drops them unless they are given."""
+    names = ("dpi", "icc_profile")
+    return {name: image.info[name] for name in names if image.info.get(name)}
+
+
+def _pictures_in(image):
+    """How many pictures the file of ``image`` has, and if the shown one was changed.
+
+    Pillow goes back to the file to count them and forgets what the caller has
+    changed in the picture; that is put back.
+    """
+    if type(image) is Image.Image:
+        return 1, False
+    shown = image.copy()
+    count = getattr(image, "n_frames", 1)
+    changed = (image.mode, image.getpalette(), image.tobytes()) != (
+        shown.mode,
+        shown.getpalette(),
+        shown.tobytes(),
+    )
+    if changed:
+        _put_back(image, shown)
+    return count, changed
+
+
+def _put_back(image, shown):
+    image.paste(shown)
+    if shown.mode == "P":
+        image.putpalette(shown.getpalette())
+
+
+def _tiff_pages(image):
+    """What to save: all pages, unless the caller has turned to a later page."""
+    count, changed = _pictures_in(image)
+    if count == 1 or image.tell() != 0:
+        return image, {}
+    if not changed:
+        return image, {"save_all": True}
+    # Saving all, Pillow would read the first page from the file again.
+    first, others = image.copy(), []
+    for index in range(1, count):
+        image.seek(index)
+        others.append(image.copy())
+    image.seek(0)
+    _put_back(image, first)
+    return first, {"save_all": True, "append_images": others}
+
+
+def _warn_of_other_pictures(image, spath):
+    count, _ = _pictures_in(image)
+    if count > 1:
+        logger.warning(f"{spath}: only the current one of {count} pictures is saved.")
+
+
 def save_image(obj, spath, **kwargs):
     # png
     ending = spath.lower()
@@ -105,7 +180,8 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="png")
         # PIL image
         elif _is_pil_image(obj):
-            write_picture(obj, spath)
+            _warn_of_other_pictures(obj, spath)
+            write_picture(obj, spath, **_png_options(obj))
         # matplotlib
         else:
             savefig_kwargs = _mpl_savefig_kwargs(kwargs)
@@ -120,7 +196,8 @@ def save_image(obj, spath, **kwargs):
     elif ending.endswith(".tiff") or ending.endswith(".tif"):
         # PIL image
         if _is_pil_image(obj):
-            write_picture(obj, spath)
+            first, options = _tiff_pages(obj)
+            write_picture(first, spath, **options)
         # matplotlib
         else:
             try:
@@ -144,7 +221,8 @@ def save_image(obj, spath, **kwargs):
 
         # PIL image
         elif _is_pil_image(obj):
-            write_picture(obj, spath)
+            _warn_of_other_pictures(obj, spath)
+            write_picture(obj, spath, **_jpeg_options(obj))
 
         # matplotlib
         else:

@@ -14,6 +14,24 @@ versions follow [Semantic Versioning](https://semver.org/).
   text. Who wants formulas writes `save(table, "file.xlsx", allow_formulas=True)`.
 - `read_cells` shows large numbers with all their decimals, and uses the part of an Excel number
   format that belongs to the number (positive, negative or zero), also for percent.
+- **Saved and loaded again, these came back wrong or not at all; mended:**
+  - `.h5`, `.zarr`: Python `bytes` stay `bytes` (they came back as text, without zero bytes at the
+    end, or not at all). Files saved earlier are read as before. In files saved now, 0.16.10 and
+    earlier see the bytes as numbers from 0 to 255.
+  - `.h5`: a single record with named fields. `.zarr`: arrays of byte strings.
+  - `.txt`, `.tex`: always written as UTF-8; line ends stay as they are in the text.
+    `load(path, strip=False, as_lines=False)` gives the text as it is in the file.
+  - `.json`: a table with rows but no columns. `.bib`: an entry without fields.
+  - `.cbm`: a CatBoost regressor or ranker predicts again after loading.
+  - `.tiff`: all pages are saved, not only the first. Turned to a later page, that page is saved.
+  - `.png`: the texts in the file; `.jpg`: its resolution and colour profile.
+- `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
+  and so does a load with `mat_dtype=True` that would drop imaginary parts.
+- `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
+- `.vmrk` is read through the `.vhdr` file beside it.
+- `read_cells`: all cells, also when the `.xlsx` file states a wrong size; in `.xls` files, dates,
+  times, true/false and error values like those in `.xlsx`.
+- Saving an animated picture as `.png` or `.jpg` warns that only the current picture is saved.
 
 ## [0.16.10] — 2027-01-01
 

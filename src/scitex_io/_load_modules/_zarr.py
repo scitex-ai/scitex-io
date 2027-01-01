@@ -106,6 +106,13 @@ def _load_zarr_group(group):
 
 def _load_zarr_dataset(dataset):
     """Load individual Zarr dataset."""
+    if (
+        dataset.ndim == 1
+        and dataset.dtype == "uint8"
+        and dataset.attrs.get("_scitex_binary") is True
+    ):
+        return dataset[:].tobytes()
+
     # Check if it's pickled data
     if hasattr(dataset, "attrs") and dataset.attrs.get("_type") == "pickled":
         pickled_bytes = dataset[:]
@@ -126,8 +133,8 @@ def _load_zarr_dataset(dataset):
     # Handle string data
     if dataset.dtype.kind == "U":  # Unicode string
         return str(data) if dataset.ndim == 0 else data
-    elif dataset.dtype.kind == "S":  # Byte string
-        return data.decode("utf-8") if hasattr(data, "decode") else str(data)
+    elif dataset.dtype.kind == "S" and hasattr(data, "decode"):
+        return data.decode("utf-8")  # one value: Python bytes as 0.16.10 saved them
 
     return data
 

@@ -1,66 +1,34 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-# Time-stamp: "2024-12-12 06:50:19 (ywatanabe)"
-# File: ./scitex_repo/src/scitex/io/_load_modules/_catboost.py
+"""Load CatBoost models with their prediction interface."""
 
-from typing import Union
+from __future__ import annotations
 
-try:
-    from catboost import CatBoostClassifier, CatBoostRegressor
-    CATBOOST_AVAILABLE = True
-except ImportError:
-    CATBOOST_AVAILABLE = False
-    # Create placeholder classes for testing
-    class CatBoostClassifier:
-        pass
-    class CatBoostRegressor:
-        pass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from catboost import CatBoost
 
 
-def _load_catboost(
-    lpath: str, **kwargs
-) -> Union["CatBoostClassifier", "CatBoostRegressor"]:
-    """
-    Loads a CatBoost model from a file.
+def _load_catboost(lpath: str, **kwargs) -> CatBoost:
+    """Load a .cbm model, forwarding options to CatBoost.load_model."""
+    try:
+        from catboost import CatBoost, CatBoostError, to_classifier, to_regressor
+    except ImportError as error:
+        raise ImportError(
+            "CatBoost is not installed. Please install with: pip install catboost"
+        ) from error
 
-    Parameters
-    ----------
-    lpath : str
-        Path to the CatBoost model file (.cbm extension)
-    **kwargs : dict
-        Additional keyword arguments passed to load_model method
-
-    Returns
-    -------
-    Union[CatBoostClassifier, CatBoostRegressor]
-        Loaded CatBoost model object
-
-    Raises
-    ------
-    ValueError
-        If file extension is not .cbm
-    FileNotFoundError
-        If model file does not exist
-    ImportError
-        If CatBoost is not installed
-
-    Examples
-    --------
-    >>> model = _load_catboost('model.cbm')
-    >>> predictions = model.predict(X_test)
-    """
-    if not CATBOOST_AVAILABLE:
-        raise ImportError("CatBoost is not installed. Please install with: pip install catboost")
-    
-    if not (lpath.lower().endswith(".cbm") or lpath.lower().endswith(".CBM")):
+    if Path(lpath).suffix.lower() != ".cbm":
         raise ValueError("File must have .cbm extension")
 
+    model = CatBoost().load_model(lpath, **kwargs)
+    # A classifier instance can load a regressor file, but its default
+    # prediction looks up class labels that the file does not contain.
+    if len(model.classes_):
+        return to_classifier(model)
     try:
-        model = CatBoostClassifier().load_model(lpath, **kwargs)
-    except:
-        model = CatBoostRegressor().load_model(lpath, **kwargs)
-
-    return model
-
-
-# EOF
+        return to_regressor(model)
+    except CatBoostError:
+        # Ranking and other objectives can still use the base predictor.
+        return model
