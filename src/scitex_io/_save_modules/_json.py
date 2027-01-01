@@ -60,26 +60,31 @@ def _convert_to_serializable(obj: Any, lost: list) -> Any:
     - etc.
     """
     # Handle DotDict
-    if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DotDict':
+    if hasattr(obj, "__class__") and obj.__class__.__name__ == "DotDict":
         return _convert_to_serializable(dict(obj), lost)
 
     # Handle pandas DataFrame
-    if hasattr(obj, '__class__') and obj.__class__.__name__ == 'DataFrame':
+    if hasattr(obj, "__class__") and obj.__class__.__name__ == "DataFrame":
         refuse_same_names(obj.columns, "columns")
-        names = {} if is_plain_index(obj.index) else _row_names(obj)
+        # A nonempty frame without columns needs its index to represent its rows.
+        if is_plain_index(obj.index) and (len(obj.columns) or len(obj.index) == 0):
+            return obj.to_dict("list")
+        names = _row_names(obj)
         return {**names, **obj.to_dict("list")}
 
-    if hasattr(obj, '__class__') and obj.__class__.__name__ == 'Series':
+    if hasattr(obj, "__class__") and obj.__class__.__name__ == "Series":
         if not is_plain_index(obj.index):
             lost.append(obj)
 
     # Handle numpy arrays
-    if hasattr(obj, 'tolist'):
+    if hasattr(obj, "tolist"):
         return obj.tolist()
 
     # Handle dict recursively
     if isinstance(obj, dict):
-        return {key: _convert_to_serializable(value, lost) for key, value in obj.items()}
+        return {
+            key: _convert_to_serializable(value, lost) for key, value in obj.items()
+        }
 
     # Handle list recursively
     if isinstance(obj, list):
