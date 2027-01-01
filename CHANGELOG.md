@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] — 2027-01-02
+
 ### New
 
 - `pip install 'scitex-io[formats]'` installs support for Excel (`.xlsx`),
