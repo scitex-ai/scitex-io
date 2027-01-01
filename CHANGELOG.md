@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.8] — 2027-01-01
+
+- A link (`symlink_to=`, `symlink_from_cwd=True`) is moved on in one step. Before, there was no link
+  for a moment, and a program that opened it then found no file.
+
 ## [0.16.7] — 2027-01-01
 
 - `symlink_to="./data"` makes the folder `./data` if there is none, and collects the links there.
