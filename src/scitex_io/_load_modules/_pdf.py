@@ -22,9 +22,10 @@ This module provides advanced PDF extraction for scientific papers, including:
 - Multiple extraction modes for different use cases
 """
 
-import scitex_logging as slogging
 import tempfile
 from typing import Any, Dict
+
+import scitex_logging as slogging
 
 # Expose the fitz / pypdf / pdfplumber module handles at this module's
 # top level so tests that `mock.patch("scitex_io._load_modules._pdf.fitz")`
@@ -92,7 +93,8 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
               scitex-cv[ocr] extra). Applies to mode='text' and 'full'.
               With mode='tables', image-only pages are rendered at
               ``ocr_dpi`` (default 300) and read by scitex_cv.read_tables
-              (requires scitex-cv[tables]>=0.5.0 and `scitex-cv models fetch`);
+              (requires pdfplumber, PyMuPDF, scitex-cv[tables]>=0.5.0 and
+              `scitex-cv models fetch`);
               each DataFrame's ``attrs`` holds page / bbox / method /
               warnings.
             - vlm: mode='tables' with ocr=True only. A ``png_bytes -> html``
@@ -161,15 +163,30 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
     elif mode == "sections":
         return _extract_sections(lpath, backend, clean_text)
     elif mode == "tables":
-        return _extract_tables(
-            lpath,
-            table_settings,
-            ocr=ocr,
-            vlm=kwargs.get("vlm"),
-            ocr_dpi=kwargs.get("ocr_dpi", 300),
-            ocr_engine=kwargs.get("ocr_engine", "auto"),
-            numeric=kwargs.get("numeric", False),
-        )
+        numeric = kwargs.get("numeric", False)
+        try:
+            return _extract_tables(
+                lpath,
+                table_settings,
+                ocr=ocr,
+                vlm=kwargs.get("vlm"),
+                ocr_dpi=kwargs.get("ocr_dpi", 300),
+                ocr_engine=kwargs.get("ocr_engine", "auto"),
+                numeric=numeric,
+            )
+        except ImportError as exc:
+            if ocr:
+                raise ImportError(
+                    f"{exc}\nPDF table OCR setup:\n"
+                    "  pip install pdfplumber PyMuPDF 'scitex-cv[tables]>=0.5.0'\n"
+                    "  scitex-cv models fetch"
+                ) from exc
+            if numeric:
+                raise ImportError(
+                    f"{exc}\nNumeric PDF table setup:\n"
+                    "  pip install pdfplumber 'scitex-cv[tables]>=0.5.0'"
+                ) from exc
+            raise
     elif mode == "images":
         save_as_jpg = kwargs.get("save_as_jpg", True)
         return _extract_images(lpath, output_dir, save_as_jpg)

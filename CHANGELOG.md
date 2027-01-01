@@ -27,6 +27,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   - `.png`: the texts in the file; `.jpg`: its resolution and colour profile.
 - `.mat`: names that SciPy leaves out without an error (`_a`, or `1a` inside a dict) now raise one,
   and so does a load with `mat_dtype=True` that would drop imaginary parts.
+- `.json`: two keys that have the same name in the file (`1` and `"1"`) raise an error; only the
+  last value could be read back. Arrays inside a tuple can be saved.
+- PDF tables: the error for a missing package names what to install.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.
 - `.vmrk` is read through the `.vhdr` file beside it.
 - `read_cells`: all cells, also when the `.xlsx` file states a wrong size; in `.xls` files, dates,
