@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Help page: before 0.16.6, `symlink_to="latest.zarr"` stayed on the first store saved with it.
+
 ## [0.16.6] — 2027-01-01
 
 **Please update if you save with `symlink_to=`.** Versions 0.2.12 to 0.16.5 can lose earlier results
