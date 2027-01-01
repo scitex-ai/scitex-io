@@ -18,6 +18,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   about 50 seconds before the error came. Now it comes at once.
 - Saving very many small entries to one `.h5` file takes longer: 2,000 entries 0.53 instead of
   0.36 seconds. Large arrays take as long as before.
+- Known risk: Ctrl-C while an `.h5` file is saved could, very rarely, still come out as an ordinary
+  error. A program that catches errors and goes on would then not stop: press Ctrl-C again. It
+  did not happen in 1,785 tries, and the earlier file is not touched.
 - Not tried: h5py versions other than 3.16.0, network drives, Windows.
 
 ## [0.16.9] — 2027-01-01
