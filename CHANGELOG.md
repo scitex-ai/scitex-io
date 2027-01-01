@@ -34,7 +34,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   last value could be read back. Arrays inside a tuple can be saved.
 - `.parquet`, `.feather`: integers above 2**53 beside a missing value stay exact (column type
   `Int64`). Where values, column names or rows would change without a word, saving raises an error:
-  text mixed with bytes, dates mixed with times, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
+  text mixed with bytes, dates mixed with times, masked arrays, lost nanoseconds, such integers in row names or nested values, the names `1` and `"1"`
   together, column names with which the file cannot be read again (such as periods), and for
   `.parquet` rows without columns. Names of several types are saved as text, with a warning.
   A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
