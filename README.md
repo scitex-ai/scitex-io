@@ -94,7 +94,7 @@ See the [runnable ZIP example](https://github.com/scitex-ai/scitex-io/blob/devel
 |----------|-----------|
 | Spreadsheet | `.csv`, `.tsv`, `.xlsx`, `.xls`, `.xlsm`, `.xlsb` |
 | Columnar | `.parquet`, `.feather` |
-| Scientific | `.npy`, `.npz`, `.mat`, `.hdf5`, `.h5`, `.zarr` |
+| Scientific | `.npy`, `.npz`, `.mat`, `.hdf5`, `.h5`, `.zarr`, `.nc` (load only, with `scitex-io[netcdf]`) |
 | Serialization | `.pkl`, `.pickle`, `.pkl.gz`, `.joblib` |
 | ML/DL | `.pth`, `.pt`, `.cbm` |
 | Config | `.json`, `.jsonl`, `.yaml`, `.yml`, `.xml` |

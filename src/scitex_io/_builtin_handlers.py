@@ -141,6 +141,7 @@ _LAZY_LOADERS: dict[str, tuple[str, str]] = {
     ".npy": ("scitex_io._load_modules._numpy", "_load_npy"),
     ".npz": ("scitex_io._load_modules._numpy", "_load_npy"),
     ".mat": ("scitex_io._load_modules._matlab", "_load_matlab"),
+    ".nc": ("scitex_io._load_modules._netcdf", "_load_netcdf"),
     ".hdf5": ("scitex_io._load_modules._hdf5", "_load_hdf5"),
     ".h5": ("scitex_io._load_modules._hdf5", "_load_hdf5"),
     ".zarr": ("scitex_io._load_modules._zarr", "_load_zarr"),
