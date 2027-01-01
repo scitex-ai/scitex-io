@@ -24,6 +24,8 @@ def _save_npy(obj, spath):
     None
     """
     refuse_masked(obj, ".npy")
+    if isinstance(obj, np.ma.MaskedArray):
+        obj = obj.data  # nothing is masked; NumPy cannot write the masked type
     # Given a name, NumPy adds ".npy" to one that ends in ".NPY".
     with open(spath, "wb") as file:
         np.save(file, obj)

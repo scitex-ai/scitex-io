@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scitex_dev import try_import_optional
 
-from ._lists import is_masked
+from ._lists import refuse_masked
 
 pa = try_import_optional("pyarrow")
 
@@ -42,8 +42,8 @@ def _as_numbers(values):
 
 def _changed(before, after):
     """Whether a number, a time or text in ``before`` came back as another one."""
-    if isinstance(before, np.ma.MaskedArray) and is_masked(before):
-        return True  # Arrow writes the number under the mask
+    if isinstance(before, np.ma.MaskedArray):
+        refuse_masked(before, ".parquet or .feather")
     if isinstance(before, (datetime.datetime, np.datetime64)):
         if pd.isna(before) or not isinstance(after, (datetime.date, np.datetime64)):
             return False
