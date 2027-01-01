@@ -286,7 +286,7 @@ def test_earlier_files_survive_a_full_disk(tmp_path, endings):
     earlier = [path.read_bytes() for path in paths]
     command = [sys.executable, "-c", _SAVES_WITHOUT_ROOM, *map(str, paths)]
     # Act
-    run = subprocess.run(command, capture_output=True, text=True)
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
     # Assert: no save ends without an error, and every file is the earlier one.
     # The YAML library prints the value it could not write, so look for our line.
     wrong = [line for line in run.stdout.splitlines() if "without room" in line]
@@ -326,7 +326,7 @@ def test_program_goes_on_after_h5_found_the_disk_full(tmp_path, key, size):
     _save({"earlier": np.arange(900.0)}, str(path))
     command = [sys.executable, "-c", _H5_AFTER_A_FULL_DISK, str(path), key, size]
     # Act: HDF5 itself ends the whole program at the next file
-    run = subprocess.run(command, capture_output=True, text=True)
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
     # Assert
     said = ["error 27"] * 3 + ["saved with room"]
     assert (run.returncode, run.stdout.splitlines()) == (0, said)
@@ -355,73 +355,96 @@ def test_program_goes_on_after_compressing_h5_found_the_disk_full(tmp_path):
     _save({"v": np.random.default_rng(0).random(20_000)}, str(path))
     command = [sys.executable, "-c", _COMPRESS_ON_A_FULL_DISK, str(path), str(target)]
     # Act
-    run = subprocess.run(command, capture_output=True, text=True)
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
     said = [line for line in run.stdout.splitlines() if line.startswith("error")]
     # Assert
     assert (run.returncode, said, target.exists()) == (0, ["error 27"] * 3, False)
 
 
-def _save_h5_stopped_in(path, method, event, number):
-    """Ctrl-C at the given call of a method HDF5 uses to reach the file."""
-    left = iter(range(number, -1, -1))
-
-    def watch(frame, now, _):
-        here = (now, frame.f_code.co_name) == (event, method)
-        if here and frame.f_code.co_filename.endswith("_hdf5.py") and not next(left, 1):
-            raise KeyboardInterrupt
-
-    sys.setprofile(watch)
-    try:
-        _save({"v": np.arange(9000.0), "w": "text"}, str(path))
-    finally:
-        sys.setprofile(None)
-
-
-@pytest.mark.parametrize("event", ["call", "return"])
-@pytest.mark.parametrize(
-    "method, number",
-    [("write", 0), ("write", 1), ("write", 4), ("seek", 0), ("seek", 4)]
-    + [("truncate", 0), ("tell", 0), ("readinto", 0)],
-)
-def test_ctrl_c_while_h5_is_written_stays_a_ctrl_c(tmp_path, method, event, number):
-    # Arrange
-    path = tmp_path / "x.h5"
-    _save({"earlier": 1}, str(path))
-    earlier, stopped = path.read_bytes(), None
-    # Act
-    try:
-        _save_h5_stopped_in(path, method, event, number)
-    except BaseException as error:
-        stopped = type(error)
-    # Assert
-    assert (stopped, path.read_bytes() == earlier) == (KeyboardInterrupt, True)
-
-
-_FIRST_H5_STOPPED = """
-import sys
+_CTRL_C_WHILE_H5_IS_WRITTEN = """
+import signal, sys
 import numpy as np
+import scitex_io as sio
 from scitex_io._save_modules import _hdf5
 
-def watch(frame, event, _):
-    code = frame.f_code
-    if event == "call" and (code.co_name, code.co_filename) == ("write", _hdf5.__file__):
-        raise KeyboardInterrupt
+path, event, way = sys.argv[1:]
+wrong, handler = [], signal.getsignal(signal.SIGINT)
+for method in ("write", "seek", "truncate", "tell", "readinto"):
+    for number in (0, 1, 4):
+        sio.save({"earlier": 1}, path, verbose=False, track=False)
+        earlier, calls, found = open(path, "rb").read(), [], None
 
-sys.setprofile(watch)
-try:
-    _hdf5._save_hdf5({"v": np.arange(9000.0)}, sys.argv[1])
-except BaseException as error:
-    print(type(error).__name__)
+        def watch(frame, now, _):
+            code = frame.f_code
+            if (now, code.co_name, code.co_filename) == (event, method, _hdf5.__file__):
+                calls.append(now)
+                if len(calls) == number + 1 and way == "debugger":
+                    raise KeyboardInterrupt
+                if len(calls) == number + 1:
+                    signal.raise_signal(signal.SIGINT)
+
+        sys.setprofile(watch)
+        try:
+            sio.save({"v": np.arange(9000.0), "w": "t"}, path, verbose=False, track=False)
+        except BaseException as error:
+            found = type(error)
+        sys.setprofile(None)
+        same = open(path, "rb").read() == earlier
+        if len(calls) > number and (found, same) != (KeyboardInterrupt, True):
+            wrong.append((method, number, str(found), same))
+print("wrong:", wrong, signal.getsignal(signal.SIGINT) is handler)
 """
 
 
-def test_ctrl_c_in_the_first_h5_save_of_a_program_stays_a_ctrl_c(tmp_path):
-    # Arrange: what Python looks up for the first time is a case of its own
-    command = [sys.executable, "-c", _FIRST_H5_STOPPED, str(tmp_path / "x.h5")]
+@pytest.mark.parametrize("way", ["signal", "debugger"])
+@pytest.mark.parametrize("event", ["call", "return"])
+def test_ctrl_c_while_h5_is_written_stays_a_ctrl_c(tmp_path, event, way):
+    # Arrange: a program of its own, since a fault here can make it hang
+    path = str(tmp_path / "x.h5")
+    command = [sys.executable, "-c", _CTRL_C_WHILE_H5_IS_WRITTEN, path, event, way]
     # Act
-    run = subprocess.run(command, capture_output=True, text=True)
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
     # Assert
-    assert run.stdout.split() == ["KeyboardInterrupt"]
+    said = run.stdout.splitlines()[-1:]
+    assert (run.returncode, said) == (0, ["wrong: [] True"])
+
+
+_CTRL_C_AT_ANY_MOMENT = """
+import os, random, signal, sys, threading, time
+import numpy as np
+from scitex_io._save_modules._hdf5 import _save_hdf5
+
+values, found = {"v": np.arange(60_000.0), "w": "t"}, set()
+_save_hdf5(values, sys.argv[1])
+start = time.perf_counter()
+_save_hdf5(values, sys.argv[1])
+took = time.perf_counter() - start
+for number in range(60):
+    moment = took * random.Random(number).random()
+    timer = threading.Timer(moment, os.kill, (os.getpid(), signal.SIGINT))
+    try:
+        timer.start()
+        try:
+            _save_hdf5(values, sys.argv[1])
+        finally:
+            timer.join()
+            time.sleep(0)
+    except BaseException as error:
+        found.add(type(error).__name__)
+_save_hdf5(values, sys.argv[1])
+print("found:", sorted(found))
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="os.kill ends a program there")
+def test_ctrl_c_at_any_moment_of_an_h5_save_stays_a_ctrl_c(tmp_path):
+    # Arrange
+    command = [sys.executable, "-c", _CTRL_C_AT_ANY_MOMENT, str(tmp_path / "x.h5")]
+    # Act
+    run = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    # Assert
+    said = run.stdout.splitlines()[-1:]
+    assert (run.returncode, said) == (0, ["found: ['KeyboardInterrupt']"])
 
 
 def test_failed_h5_save_after_a_ctrl_c_gives_its_own_error(tmp_path):

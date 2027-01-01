@@ -10,11 +10,13 @@ __DIR__ = os.path.dirname(__FILE__)
 
 import errno
 import fcntl
+import functools
 import io
 import pickle
 import shutil
-import sys
+import signal
 import tempfile
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -128,15 +130,77 @@ class SWMRFile:
 _NO_ROOM = {errno.ENOSPC, errno.EDQUOT, errno.EFBIG}
 
 
+class _SignalsLater:
+    """Ctrl-C and other signals wait while HDF5 is at work.
+
+    HDF5 calls ``_Disk`` back. An exception raised there, such as the
+    KeyboardInterrupt of a Ctrl-C, would go through HDF5 and h5py, which do not
+    stand it: it can be lost, come out as another error, or never end. So the
+    signals are noted, and delivered by ``deliver`` or at the end.
+    """
+
+    def __enter__(self):
+        self._handlers, self._came = {}, []
+        # Python runs handlers in the main thread only.
+        if threading.current_thread() is threading.main_thread():
+            try:
+                for number in signal.valid_signals():
+                    handler = signal.getsignal(number)
+                    if callable(handler):
+                        self._handlers[number] = handler
+                        signal.signal(number, self._note)
+            except BaseException:  # a signal that came just now
+                self._restore()
+                raise
+        return self
+
+    def _note(self, number, frame):
+        self._came.append((number, frame))
+
+    def _restore(self):
+        for number, handler in self._handlers.items():
+            if signal.getsignal(number) == self._note:
+                signal.signal(number, handler)
+
+    def deliver(self):
+        while self._came:
+            number, frame = self._came.pop(0)
+            self._handlers[number](number, frame)
+
+    def __exit__(self, *_):
+        self._restore()
+        self.deliver()
+
+
+def _error_kept(method):
+    """Keep what goes wrong in a method of ``_Disk``; then do it without the disk."""
+
+    @functools.wraps(method)
+    def kept(self, *args):
+        at, size = self._at, self._size
+        try:
+            return method(self, *args)
+        except BaseException as error:  # also what a debugger raises
+            if self.error is None:
+                # Its traceback would keep what h5py opened the file with until
+                # the program ends, which is too late: a segmentation fault.
+                self.error = error.with_traceback(None)
+        self._at, self._size = at, size
+        return method(self, *args)
+
+    return kept
+
+
 class _Disk(io.RawIOBase):
-    """The file HDF5 writes to. HDF5 is never told that the disk is full.
+    """The file HDF5 writes to. HDF5 is never told of an error, such as a full disk.
 
     After one failed write HDF5 ends the whole program (segmentation fault)
     at the next file it opens. So the first error is kept here, for ``check``,
     and everything HDF5 writes from then on is only remembered by its size.
     """
 
-    def __init__(self, path, mode):
+    def __init__(self, path, mode, signals):
+        self._signals = signals
         self._file = open(path, mode, buffering=0)
         self._at = 0
         self._size = os.path.getsize(path)
@@ -144,6 +208,7 @@ class _Disk(io.RawIOBase):
         self.error = None
 
     def check(self):
+        self._signals.deliver()
         if self.error is not None:
             raise self.error
 
@@ -152,13 +217,16 @@ class _Disk(io.RawIOBase):
 
     writable = seekable = readable
 
+    @_error_kept
     def seek(self, offset, whence=os.SEEK_SET):
         self._at = offset + {0: 0, 1: self._at, 2: self._size}[whence]
         return self._at
 
+    @_error_kept
     def tell(self):
         return self._at
 
+    @_error_kept
     def readinto(self, buffer):
         view = memoryview(buffer).cast("B")
         size = max(0, min(len(view), self._size - self._at))
@@ -179,14 +247,12 @@ class _Disk(io.RawIOBase):
         self._at += size
         return size
 
+    @_error_kept
     def write(self, data):
         view = memoryview(data).cast("B")
         done = 0
-        try:
-            while self.error is None and done < len(view):
-                done += os.pwrite(self._file.fileno(), view[done:], self._at + done)
-        except OSError as error:
-            self.error = error
+        while self.error is None and done < len(view):
+            done += os.pwrite(self._file.fileno(), view[done:], self._at + done)
         if self.error is not None and len(view) <= 65536:
             self._small.pop(self._at, None)
             self._small[self._at] = bytes(view)
@@ -194,13 +260,11 @@ class _Disk(io.RawIOBase):
         self._size = max(self._size, self._at)
         return len(view)
 
+    @_error_kept
     def truncate(self, size=None):
         self._size = self._at if size is None else size
         if self.error is None:
-            try:
-                self._file.truncate(self._size)
-            except OSError as error:
-                self.error = error
+            self._file.truncate(self._size)
         return self._size
 
     def close(self):
@@ -215,23 +279,14 @@ def _hdf5_on_disk(path, mode, libver="latest"):
 
     ``disk.check()`` after a flush raises what went wrong so far.
     """
-    before = sys.exception()  # what the caller deals with already, such as a Ctrl-C
-    for name in ("seek", "tell", "readinto", "write", "truncate", "flush"):
-        # Looked up for the first time while a Ctrl-C is on its way through
-        # h5py, a method is "not found", and the Ctrl-C is lost.
-        getattr(_Disk, name)
-    with _Disk(path, {"w": "w+b", "r+": "r+b"}[mode]) as disk:
+    with (
+        _SignalsLater() as signals,
+        _Disk(path, {"w": "w+b", "r+": "r+b"}[mode], signals) as disk,
+    ):
         try:
             with h5py.File(disk, mode, libver=libver) as file:
                 yield file, disk
-        except BaseException as error:
-            # Ctrl-C inside _Disk makes closing fail with a RuntimeError, which
-            # must not take its place: "except Exception" would go on.
-            stop = error
-            while stop is not before and isinstance(stop, Exception):
-                stop = stop.__context__
-            if stop is not None and stop is not before:
-                raise stop
+        except Exception:
             disk.check()  # rather than what came of it
             raise
         disk.check()
