@@ -1,0 +1,5 @@
+/* The theme keeps each table cell on one line, which pushes the last column out of view. */
+.wy-table-responsive table td,
+.wy-table-responsive table th {
+    white-space: normal;
+}

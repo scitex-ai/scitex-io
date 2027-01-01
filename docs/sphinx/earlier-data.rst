@@ -32,7 +32,7 @@ Also:
 
 .. list-table::
    :header-rows: 1
-   :widths: 45 35 20
+   :widths: 40 35 25
 
    * - What was done
      - What was lost
@@ -58,7 +58,7 @@ Lost when a save failed
 
 .. list-table::
    :header-rows: 1
-   :widths: 45 35 20
+   :widths: 40 35 25
 
    * - What was done
      - What was lost
@@ -100,7 +100,7 @@ Up to 0.16.10 these were saved with other values, without an error. If you have 
 - ``.npz``, ``.mat``, ``.h5``, ``.zarr``, lists in ``.npy``, and arrays inside ``.parquet`` and ``.feather`` tables: masked values came back as ordinary numbers.
 - ``.parquet``, ``.feather``: integers above 2**53 beside a missing value were rounded.
 - ``.tiff``: of several pages, only one was saved.
-- ``.h5`` with ``key="a"``: a name that begins with ``/`` and is not below ``a`` was not saved.
+- ``.h5`` with ``key="a"``: a name that begins with ``/`` and is not below ``a`` was not saved when the file existed already; in a new file it was put beside ``a``.
 
 What 0.16.6 still leaves
 ------------------------

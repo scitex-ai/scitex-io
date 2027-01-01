@@ -64,7 +64,8 @@ your values without a word, `save()` now raises an error and keeps the earlier f
   an error of pickle.
 - `.h5`: arrays of NumPy's `StringDType` stay text; they came back as bytes.
 - `.h5`: names and values that were changed without a word, mended:
-  - With `key="a"`, a name that begins with `/` and is not below `a` was lost; it raises an error.
+  - With `key="a"`, a name that begins with `/` and is not below `a` raises an error. It was lost
+    when the file existed already, and put beside `a` in a new file.
   - A zero byte in a name or `key` raises an error. HDF5 ended the name there, and `key="run\0x"`
     replaced the group `run`. `key="."` and `key="./a"` work.
   - Lists with integers that an array would round, or with `bytes` that end with a zero byte, come
