@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Raises an error or warns
+
+- Loading Zarr data stored as a pickle requires `allow_pickle=True`. Use that option only
+  for trusted stores. Regular numeric, text and byte arrays still load with the defaults.
+
+### Mended
+
+- Public `save` and `load` support `.zarr.zip`. Older ZIP stores named `.zarr` also load.
+- Failed Zarr ZIP saves close the temporary archive before cleaning it up.
 ## [0.17.0] — 2027-01-01
 
 Files that earlier versions saved are read as before. In more cases where a file format would change

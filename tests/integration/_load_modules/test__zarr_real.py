@@ -170,7 +170,6 @@ def test_load_zarr_nested_group_preserves_outer_attribute(tmp_path):
 
 def test_load_zarr_dataset_pickled_round_trip(tmp_path):
     # Arrange
-    # Arrange
     p = tmp_path / "f.zarr"
     root = zarr.open(str(p), mode="w")
     payload = {"hello": "world", "n": 42}
@@ -186,9 +185,7 @@ def test_load_zarr_dataset_pickled_round_trip(tmp_path):
     a.attrs["_type"] = "pickled"
 
     # Act
-    # Act
-    loaded = _load_zarr_dataset(root["obj"])
-    # Assert
+    loaded = _load_zarr_dataset(root["obj"], allow_pickle=True)
     # Assert
     assert loaded == payload
 

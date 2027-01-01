@@ -19,7 +19,9 @@ except ImportError:  # optional: pip install scitex-io[all]
     zarr = None
 
 
-def _load_zarr(lpath: str, key: Optional[str] = None, **kwargs) -> Any:
+def _load_zarr(
+    lpath: str, key: Optional[str] = None, *, allow_pickle: bool = False, **kwargs
+) -> Any:
     """
     Load data from Zarr store.
 
@@ -29,6 +31,8 @@ def _load_zarr(lpath: str, key: Optional[str] = None, **kwargs) -> Any:
         Path to Zarr store (directory, .zarr.zip, or consolidated)
     key : str, optional
         Key/group path within Zarr store
+    allow_pickle : bool, optional
+        Restore values saved as pickle. Enable only for a trusted store.
 
     Returns:
     --------
@@ -55,10 +59,10 @@ def _load_zarr(lpath: str, key: Optional[str] = None, **kwargs) -> Any:
                 root = zarr.open(lpath, mode="r")
         except ValueError as error:
             raise FileNotFoundError(f"Cannot open Zarr store: {lpath}") from error
-        return _read_zarr(root, key)
+        return _read_zarr(root, key, allow_pickle=allow_pickle)
 
 
-def _read_zarr(root, key):
+def _read_zarr(root, key, *, allow_pickle):
     # Navigate to target
     if key:
         if key not in root:
@@ -67,39 +71,21 @@ def _read_zarr(root, key):
     else:
         target = root
 
-    # Load data
-    if hasattr(target, "keys"):  # Group
-        result = {}
-
-        for item_key in target.keys():
-            item = target[item_key]
-
-            if hasattr(item, "keys"):  # Nested group
-                result[item_key] = _load_zarr_group(item)
-            else:  # Dataset
-                result[item_key] = _load_zarr_dataset(item)
-
-        # Load attributes
-        if hasattr(target, "attrs"):
-            for attr_key, attr_value in target.attrs.items():
-                result[f"_attr_{attr_key}"] = attr_value
-
-        return result
-
-    else:  # Dataset
-        return _load_zarr_dataset(target)
+    if hasattr(target, "keys"):
+        return _load_zarr_group(target, allow_pickle=allow_pickle)
+    return _load_zarr_dataset(target, allow_pickle=allow_pickle)
 
 
-def _load_zarr_group(group):
+def _load_zarr_group(group, *, allow_pickle=False):
     """Recursively load Zarr group."""
     result = {}
 
     for key in group.keys():
         item = group[key]
         if hasattr(item, "keys"):  # Nested group
-            result[key] = _load_zarr_group(item)
+            result[key] = _load_zarr_group(item, allow_pickle=allow_pickle)
         else:  # Dataset
-            result[key] = _load_zarr_dataset(item)
+            result[key] = _load_zarr_dataset(item, allow_pickle=allow_pickle)
 
     # Load attributes
     if hasattr(group, "attrs"):
@@ -109,7 +95,7 @@ def _load_zarr_group(group):
     return result
 
 
-def _load_zarr_dataset(dataset):
+def _load_zarr_dataset(dataset, *, allow_pickle=False):
     """Load individual Zarr dataset."""
     if (
         dataset.ndim == 1
@@ -120,6 +106,11 @@ def _load_zarr_dataset(dataset):
 
     # Check if it's pickled data
     if hasattr(dataset, "attrs") and dataset.attrs.get("_type") == "pickled":
+        if allow_pickle is not True:
+            raise ValueError(
+                f"Zarr dataset {dataset.name!r} contains a pickled value. "
+                "Pass allow_pickle=True only for a trusted store."
+            )
         pickled_bytes = dataset[:]
         return pickle.loads(pickled_bytes.tobytes())
 

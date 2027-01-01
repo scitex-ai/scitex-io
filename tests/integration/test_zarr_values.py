@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from scitex_io import load, save
+from scitex_io import ZarrExplorer, load, save
 
 pytest.importorskip("zarr")
 
@@ -43,6 +43,62 @@ def test_load_reads_an_existing_zarr_zip_archive(tmp_path, name):
 
 
 @pytest.mark.parametrize(
+    ("name", "store_type", "key"),
+    [
+        ("data.zarr", "directory", None),
+        ("data.zarr.zip", "zip", None),
+        ("older.zarr", "zip", "nested/x"),
+    ],
+)
+def test_zarr_pickle_requires_explicit_permission(tmp_path, name, store_type, key):
+    # Arrange
+    path = tmp_path / name
+    save({"x": [1, "a"]}, path, key="nested", store_type=store_type, verbose=False)
+
+    # Act
+    def read():
+        return load(path, key=key)
+
+    # Assert
+    with pytest.raises(ValueError, match="allow_pickle=True"):
+        read()
+
+
+def test_trusted_zarr_zip_loads_a_selected_pickled_value(tmp_path):
+    # Arrange
+    path = tmp_path / "data.zarr.zip"
+    save({"x": [1, "a"]}, path, key="nested", verbose=False)
+    # Act
+    result = load(path, key="nested/x", allow_pickle=True)
+    # Assert
+    assert result == [1, "a"]
+
+
+def test_zarr_explorer_requires_permission_for_pickled_values(path):
+    # Arrange
+    save({"x": [1, "a"]}, path, verbose=False)
+
+    # Act
+    def read():
+        with ZarrExplorer(str(path)) as explorer:
+            return explorer.load("x")
+
+    # Assert
+    with pytest.raises(ValueError, match="allow_pickle=True"):
+        read()
+
+
+def test_zarr_explorer_loads_a_trusted_pickled_value(path):
+    # Arrange
+    save({"x": [1, "a"]}, path, verbose=False)
+    # Act
+    with ZarrExplorer(str(path)) as explorer:
+        result = explorer.load("x", allow_pickle=True)
+    # Assert
+    assert result == [1, "a"]
+
+
+@pytest.mark.parametrize(
     "value",
     [
         [2**63 + 1, 1],
@@ -58,7 +114,7 @@ def test_what_an_array_would_change_comes_back_the_same(path, value):
     # Arrange
     save({"x": value}, path, verbose=False)
     # Act
-    result = load(path)["x"]
+    result = load(path, allow_pickle=True)["x"]
     # Assert
     assert result == value
 
@@ -77,7 +133,7 @@ def test_hidden_values_of_an_array_stay_hidden(path):
     # Arrange
     save({"x": np.ma.array([1, 2], mask=[False, True])}, path, verbose=False)
     # Act
-    result = load(path)["x"]
+    result = load(path, allow_pickle=True)["x"]
     # Assert
     assert result.tolist() == [1, None]
 
@@ -103,7 +159,7 @@ def test_records_with_hidden_values_stay_as_they_are(tmp_path, hidden):
     value["b"][1] = np.ma.masked if hidden else 4.5
     path = save({"x": value}, tmp_path / "records.zarr", verbose=False)
     # Act
-    result = load(path)["x"]
+    result = load(path, allow_pickle=True)["x"]
     # Assert
     assert result.tolist() == value.tolist()
 
@@ -113,6 +169,6 @@ def test_a_list_of_arrays_keeps_what_is_hidden(tmp_path):
     value = [np.ma.array([1, 2], mask=[False, True]), np.ma.array([3, 4])]
     path = save({"x": value}, tmp_path / "records.zarr", verbose=False)
     # Act
-    result = load(path)["x"]
+    result = load(path, allow_pickle=True)["x"]
     # Assert
     assert [item.tolist() for item in result] == [[1, None], [3, 4]]
