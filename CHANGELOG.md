@@ -9,7 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Pictures (`.png`, `.jpg`, `.tif`, `.gif`, `.svg`, `.pdf`) are replaced in one step, too: whoever
   looks at a figure while it is saved again sees the earlier or the new one. Before, there was no
-  file for a moment, or half a picture. Not so for figrecipe figures, which write several files.
+  file for a moment, or half a picture. Not so for figures of figrecipe
+  and figures with their own `savefig`, which may write more files beside the picture.
+- A picture can be saved without matplotlib; before, the search for separate legends failed.
 
 ## [0.16.5] — 2027-01-01
 

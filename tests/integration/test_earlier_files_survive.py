@@ -776,7 +776,31 @@ class RecipeAxis:
         self.figure = RecipeFigure()
 
 
-@pytest.mark.parametrize("make", [RecipeFigure, RecipeAxis])
+class OwnFigure(matplotlib.figure.Figure):
+    """A user's figure class that writes its recipe beside the picture."""
+
+    def savefig(self, path, **options):
+        super().savefig(path, **options)
+        Path(path).with_suffix(".yaml").write_text("recipe")
+
+
+def test_earlier_picture_survives_a_legend_that_fails(tmp_path):
+    # Arrange: the legend beside the picture cannot be written
+    path = tmp_path / "x.png"
+    path.write_bytes(b"earlier")
+    figure = _figure(1)
+    figure._separate_legend_params = [{"axis_id": "ax"}]
+    # Act
+    try:
+        sio.save(figure, str(path), verbose=False)
+        error = None
+    except KeyError as caught:
+        error = type(caught)
+    # Assert
+    assert (error, path.read_bytes()) == (KeyError, b"earlier")
+
+
+@pytest.mark.parametrize("make", [RecipeFigure, RecipeAxis, OwnFigure])
 def test_files_beside_a_picture_are_kept(tmp_path, make):
     # Arrange
     path = tmp_path / "x.png"

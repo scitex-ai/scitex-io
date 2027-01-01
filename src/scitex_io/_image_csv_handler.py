@@ -12,6 +12,7 @@ saves an image extension.
 
 import os as _os
 import warnings
+from contextlib import contextmanager
 
 from scitex_logging import getLogger as _getLogger
 
@@ -102,6 +103,9 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
     except ImportError:  # optional: pip install scitex-io[all]
         plt = None
 
+    if matplotlib is None or plt is None:
+        return  # no figure, so no legend
+
     fig = None
     if isinstance(obj, matplotlib.figure.Figure):
         fig = obj
@@ -140,7 +144,8 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
         legend_fig.tight_layout()
 
         legend_filename = f"{base_path}_{legend_params['axis_id']}_legend{ext}"
-        _save_picture(legend_fig, legend_filename, **kwargs)
+        with _place_for_picture(legend_fig, legend_filename) as place:
+            _get_save_image()(legend_fig, place, **kwargs)
         plt.close(legend_fig)
 
         if not dry_run and _os.path.exists(legend_filename):
@@ -151,24 +156,33 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
 def picture_is_one_file(obj, spath):
     """True if the picture can be written elsewhere first and then replace ``spath``.
 
-    A figrecipe figure writes its recipe and data beside the picture, under names
-    made from ``spath``. A folder, a pipe or a device is not replaced.
+    Only if matplotlib, Pillow or Plotly itself writes it. Other figures, such as
+    those of figrecipe, may write more files beside the picture, under names made
+    from ``spath``. A folder, a pipe or a device is not replaced.
     """
-    for figure in (obj, getattr(obj, "figure", None)):  # an axis is saved by its figure
-        if hasattr(figure, "save_recipe") and hasattr(figure, "savefig"):
-            return False
+    writes = (
+        getattr(obj, "savefig", None)
+        or getattr(getattr(obj, "figure", None), "savefig", None)
+        or getattr(obj, "write_image", None)
+        or getattr(obj, "save", None)
+    )
+    library = (getattr(writes, "__module__", None) or "").split(".")[0]
+    if library not in ("matplotlib", "PIL", "plotly"):
+        return False
     return _os.path.isfile(spath) or not _os.path.exists(spath)
 
 
-def _save_picture(obj, spath, **kwargs):
-    """Whoever looks at ``spath`` sees the earlier or the new picture, never a part."""
+@contextmanager
+def _place_for_picture(obj, spath):
+    """Give the path to write to. What is there takes the place of ``spath`` at the
+    end, so whoever looks sees the earlier or the new picture, never a part."""
     if not picture_is_one_file(obj, spath):
-        _get_save_image()(obj, spath, **kwargs)
+        yield spath
         return
     from ._path_modules._old_file import new_beside
 
     with new_beside(spath, follow_links=False) as new:
-        _get_save_image()(obj, new, **kwargs)
+        yield new
 
 
 def handle_image_with_csv(
@@ -197,11 +211,12 @@ def handle_image_with_csv(
     if dry_run:
         return
 
-    _save_picture(obj, spath, **kwargs)
-
-    _save_separate_legends(
-        obj, spath, symlink_from_cwd=symlink_from_cwd, dry_run=dry_run, **kwargs
-    )
+    # The legends come first: if one fails, the earlier picture stays.
+    with _place_for_picture(obj, spath) as place:
+        _get_save_image()(obj, place, **kwargs)
+        _save_separate_legends(
+            obj, spath, symlink_from_cwd=symlink_from_cwd, dry_run=dry_run, **kwargs
+        )
 
     if no_csv:
         return
