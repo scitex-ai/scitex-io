@@ -78,14 +78,27 @@ def _is_in_the_way(link_path, target):
 def _is_folder_for_links(path, target):
     """True for a folder, or a link to one, that is to hold the link.
 
-    If ``target`` is a folder itself, such as a ``.zarr`` store, a folder with the
+    Where nothing stands yet, a slash at the end means a folder, and so does a name
+    without an ending, such as ``./data``, for a file that has one. If ``target`` is a folder itself, such as a ``.zarr`` store, a folder with the
     same ending is an earlier save and not a place for links.
     """
+    path = str(path)
+    ending = _os.path.splitext(target)[1]
+    if not _os.path.lexists(path):
+        return path.endswith(_os.sep) or bool(
+            ending and not _os.path.splitext(path)[1]
+        )
     if not _os.path.isdir(path):
         return False
-    ending = _os.path.splitext(target)[1]
     earlier = _os.path.splitext(_os.path.realpath(path))[1]
     return not (_os.path.isdir(target) and ending == earlier)
+
+
+def _link_beside(symlink_to, target, ending):
+    """Where the link to a file beside ``target`` goes, such as its CSV file."""
+    if _is_folder_for_links(symlink_to, target):
+        return f"{symlink_to}{_os.sep}"
+    return _os.path.splitext(symlink_to)[0] + ending
 
 
 def _symlink(spath, spath_cwd, symlink_from_cwd, verbose, spath_final=None):

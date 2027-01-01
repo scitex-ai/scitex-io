@@ -8,7 +8,7 @@ import os
 
 from scitex_dev import try_import_optional
 
-Image = try_import_optional("PIL", "Image")
+Image = try_import_optional("PIL.Image")
 
 
 def write_picture(image, path, format=None, **options):

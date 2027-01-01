@@ -102,7 +102,7 @@ assert link.is_symlink() and link.resolve() == path.resolve()
 
 ### symlink_to
 
-Creates a symlink at a **specific path**, or in an existing folder. An earlier link is replaced; a real file stays (warning).
+Creates a symlink at a **specific path**, or in a folder (`./data`; made if missing). An earlier link is replaced; a real file stays (warning).
 
 ```python
 from pathlib import Path

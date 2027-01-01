@@ -252,6 +252,8 @@ Advanced Save Options
 
    # Symlink at a specific path
    save(fig, "fig1.png", symlink_to="/data/latest/fig1.png")
+   save(fig, "fig1.png", symlink_to="./data")            # a folder that collects links
+   save(fig, "fig1.png", symlink_to="./results_v1.2/")   # a dot in the name: end with a slash
 
    # Skip the CSV companion of figures that provide export_as_csv()
    save(fig, "plot.png", no_csv=True)

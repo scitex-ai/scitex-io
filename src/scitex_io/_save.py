@@ -163,7 +163,8 @@ def save(
         Drop a symlink at ``./<specified_path>`` pointing into the
         auto-routed location. Default ``False``.
     symlink_to : Union[str, Path], optional
-        Plant a symlink at this custom path pointing to the saved file.
+        Plant a symlink at this custom path pointing to the saved file. A folder
+        collects the links; ``./data`` (no ending) or ``x/`` is made if missing.
     dry_run : bool, optional
         Print the resolved path without writing. Default ``False``.
     no_csv : bool, optional
