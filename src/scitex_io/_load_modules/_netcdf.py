@@ -30,8 +30,13 @@ def _load_netcdf(lpath, **kwargs):
 def _missing_reader(lpath):
     """The package that reads this kind of netCDF file, if none is installed."""
     with open(lpath, "rb") as file:
-        classic = file.read(3) == b"CDF"
-    needed = ["scipy"] if classic else ["h5netcdf", "h5py"]
+        start = file.read(8)
+    if start.startswith(b"CDF"):
+        needed = ["scipy"]
+    elif start == b"\x89HDF\r\n\x1a\n":
+        needed = ["h5netcdf", "h5py"]
+    else:  # empty or another kind of file: no package helps
+        return None
     if find_spec("netCDF4") is not None:  # reads both kinds
         return None
     return next((name for name in needed if find_spec(name) is None), None)

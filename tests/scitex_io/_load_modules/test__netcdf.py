@@ -86,3 +86,18 @@ def test_a_missing_package_is_named_with_the_install_line(tmp_path, hidden, star
     told = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stderr
     # Assert
     assert f"needs {hidden}: pip install 'scitex-io[netcdf]'" in told
+
+
+@pytest.mark.parametrize("content", [b"", b"no netCDF at all"])
+def test_a_wrong_file_is_not_called_a_missing_package(tmp_path, content):
+    # Arrange
+    path = tmp_path / "weather.nc"
+    path.write_bytes(content)
+    message = ""
+    # Act
+    try:
+        load(path)
+    except Exception as error:
+        message = f"{type(error).__name__}: {error}"
+    # Assert
+    assert message and "needs h5netcdf" not in message
