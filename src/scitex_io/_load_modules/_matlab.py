@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-04-10 08:07:03 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_load_modules/_matlab.py
 # ----------------------------------------
 import os
 

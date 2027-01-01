@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-07-05 12:46:09 (ywatanabe)"
-# File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_H5Explorer.py
 # ----------------------------------------
 import os
 __FILE__ = __file__

@@ -63,7 +63,6 @@ if __name__ == "__main__":
 # #!/usr/bin/env python3
 # # -*- coding: utf-8 -*-
 # # Timestamp: "2025-10-01 20:31:51 (ywatanabe)"
-# # File: /ssh:sp:~/proj/scitex_repo/src/scitex/io/_save_modules/_excel.py
 # # ----------------------------------------
 # from __future__ import annotations
 # import os
