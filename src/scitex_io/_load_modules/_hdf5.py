@@ -25,7 +25,8 @@ def _load_hdf5(lpath, key=None, swmr=True, max_retries=10, **kwargs):
         try:
             with SWMRFile(lpath, "r", swmr=swmr) as h5_file:
                 if key:
-                    if key not in h5_file:
+                    # HDF5 would look for the part before a zero byte.
+                    if "\0" in str(key) or key not in h5_file:
                         return None
                     target = h5_file[key]
                 else:

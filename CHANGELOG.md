@@ -35,6 +35,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   together, column names with which the file cannot be read again (such as periods), and for
   `.parquet` rows without columns. Names of several types are saved as text, with a warning.
   A warning also says when `.parquet` gives categories back as plain values (numbers, for example).
+- `.h5`: names and values that were changed without a word, mended:
+  - With `key="a"`, a name that begins with `/` and is not below `a` was lost; it raises an error.
+  - A zero byte in a name or `key` raises an error. HDF5 ended the name there, and `key="run\0x"`
+    replaced the group `run`. `key="."` and `key="./a"` work.
+  - Lists with integers that an array would round, or with `bytes` that end with a zero byte, come
+    back as lists with the same values. A masked array keeps its mask.
 - PDF tables: the error for a missing package names what to install.
 - New: `.jsonl` (JSON Lines). A table is saved row by row.
 - `.csv`: `chunksize=` and `iterator=` work; a column named in `usecols=` or `names=` stays.

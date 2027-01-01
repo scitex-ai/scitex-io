@@ -320,6 +320,25 @@ def _require_hdf5_save():
         )
 
 
+def _path_in_file(path):
+    """``path`` as HDF5 understands it: ``/a//./b/`` is ``a/b``."""
+    if "\0" in path:
+        raise ValueError(f"Cannot save to HDF5: a zero byte ends the name {path!r}.")
+    return "/".join(part for part in path.split("/") if part not in ("", "."))
+
+
+def _name_under(key, name):
+    """The path of ``name`` below ``key``; one that begins with / starts at the top."""
+    path = _path_in_file(name)
+    if key and name.startswith("/"):
+        if not path.startswith(f"{key}/"):
+            raise ValueError(f"Cannot save to HDF5: {name!r} is outside of {key!r}.")
+        path = path[len(key) + 1 :]
+    if not path:
+        raise ValueError(f"Cannot save to HDF5: {name!r} is no name for a value.")
+    return path
+
+
 def _save_hdf5(
     obj,
     spath,
@@ -368,13 +387,13 @@ def _save_hdf5(
     _require_hdf5_save()
     if not isinstance(obj, dict):
         obj = {"data": obj}
-    names = [str(name) for name in obj]
+    whole_file = key is None
+    key = _path_in_file(key or "")
+    names = [_name_under(key, str(name)) for name in obj]
     if len(set(names)) < len(names):
         raise ValueError(
             f"Cannot save to HDF5: two keys have the same name as text: {names}"
         )
-    whole_file = key is None
-    key = "/".join(part for part in (key or "").split("/") if part)
 
     # Ensure directory exists
     spath = os.path.realpath(spath)
@@ -490,7 +509,9 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             return
 
         options = {}
-        if hasattr(data, "__array__"):
+        if np.ma.is_masked(data):
+            values = None  # HDF5 would show what the mask hides
+        elif hasattr(data, "__array__"):
             # NumPy arrays and array-like objects
             values = np.asarray(data)
             # Chunk and compress large arrays
@@ -504,6 +525,8 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
             try:
                 values = np.asarray(data)
             except Exception:  # such as lists of different lengths
+                values = None
+            if values is not None and _changes_as_array(data, values):
                 values = None
         else:
             values = data
@@ -525,12 +548,45 @@ def _save_dataset(group, name, data, compression, compression_opts, **kwargs):
         ) from e
 
 
+def _changes_as_array(data, values):
+    """Whether the list ``data`` has other values as the array ``values``.
+
+    Large integers beside a float are rounded, and ``bytes`` lose zero bytes at
+    their end.
+    """
+    if values.dtype.kind == "f":
+        if not (np.abs(values) >= 2**53).any():
+            return False
+        before = np.asarray(data, dtype=object).ravel()
+        return any(
+            isinstance(item, (int, np.integer)) and int(item) != int(value)
+            for item, value in zip(before, values.ravel())
+            if np.isfinite(value)
+        )
+    if values.dtype.kind == "S":
+        before = np.asarray(data, dtype=object).ravel()
+        return any(bytes(item).endswith(b"\0") for item in before)
+    return False
+
+
+def _names_end_early(dtype):
+    """Whether a field name has a zero byte, where HDF5 would end it."""
+    if dtype.subdtype:
+        dtype = dtype.base
+    return any(
+        "\0" in name or _names_end_early(dtype[name]) for name in dtype.names or ()
+    )
+
+
 def _has_hdf5_type(values):
     """Whether HDF5 can hold ``values`` without pickling."""
     if values is None or isinstance(values, (str, dict)):
         return False
+    dtype = np.asarray(values).dtype
+    if _names_end_early(dtype):
+        return False
     try:
-        h5py.h5t.py_create(np.asarray(values).dtype, logical=True)
+        h5py.h5t.py_create(dtype, logical=True)
     except TypeError:
         return False
     return True
