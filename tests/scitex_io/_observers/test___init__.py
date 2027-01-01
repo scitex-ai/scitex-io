@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
 
 import pytest
 
@@ -195,3 +196,31 @@ def test_load_through_symlink_records_the_link(symlink_load):
     ((_, info),) = seen
     # Assert
     assert (info["symlink"], info["requested"]) == (True, str(link))
+
+
+@pytest.mark.parametrize(
+    ("register", "registered"),
+    [
+        (register_post_save_hook, _post_save_hooks),
+        (register_post_load_hook, _post_load_hooks),
+    ],
+)
+def test_a_hook_registered_by_two_threads_is_there_once(hooks, register, registered):
+    # Arrange
+    def hook(*args):
+        pass
+
+    start = threading.Barrier(8)
+
+    def ask():
+        start.wait()
+        register(hook)
+
+    threads = [threading.Thread(target=ask) for _ in range(8)]
+    # Act
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    # Assert
+    assert registered == [hook]
