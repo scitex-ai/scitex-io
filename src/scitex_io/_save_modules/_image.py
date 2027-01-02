@@ -8,11 +8,13 @@ __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
+import glob
 import io as _io
 
 import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
+from .._path_modules._old_file import old_files_kept
 from ._pillow import write_picture
 
 plotly = try_import_optional("plotly")
@@ -98,6 +100,58 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
     if not _is_recording_figure(obj):
         return {}
     return {k: v for k, v in kwargs.items() if k in _FIGRECIPE_SAVEFIG_KEYS}
+
+
+def _files_of_recipe(spath):
+    """What figrecipe writes beside the picture: recipe, data, caption, hitmap, legends."""
+    stem = os.path.splitext(spath)[0]
+    names = [f"{stem}{rest}" for rest in (".yaml", ".csv", ".tex", "_data")]
+    for pattern in ("_hitmap.*", "_*legend*"):
+        names += glob.glob(f"{glob.escape(stem)}{pattern}")
+    return names
+
+
+def _savefig(obj, spath, **kwargs):
+    """Let the figure, or the figure of these axes, write itself to ``spath``."""
+    if not _is_recording_figure(obj):
+        try:
+            obj.savefig(spath, **kwargs)
+        except Exception:
+            obj.figure.savefig(spath, **kwargs)
+        return
+    recipe = f"{os.path.splitext(spath)[0]}.yaml"
+    earlier = _stamp(recipe)
+    try:
+        with old_files_kept(_files_of_recipe(spath)):
+            try:
+                obj.savefig(spath, **kwargs)
+            except ValueError as error:
+                # figrecipe checks reproducibility after writing the picture and recipe.
+                if (
+                    not str(error).startswith("Reproducibility validation failed")
+                    or _stamp(recipe) == earlier
+                    or not os.path.exists(spath)
+                ):
+                    raise
+                logger.warning(f"{spath} is saved with its recipe, but: {error}")
+    except OSError:
+        raise
+    except Exception as error:
+        logger.warning(
+            f"{spath} is saved as a plain picture, without a recipe: {error}. "
+            "A recipe or data beside it belong to an earlier picture."
+        )
+        plain = {k: v for k, v in kwargs.items() if k in _MPL_SAVEFIG_KEYS}
+        obj.figure.savefig(spath, **plain)
+
+
+def _stamp(path):
+    """Something that changes when the file is replaced; None without a file."""
+    try:
+        found = os.stat(path)
+    except OSError:
+        return None
+    return found.st_ino, found.st_mtime_ns
 
 
 def _resolution(image):
@@ -207,7 +261,9 @@ def _write_png(image, spath):
     options = _png_options(image)
     if count == 1 or image.format != "PNG" or image.tell() != 0:
         if count > 1:
-            logger.warning(f"{spath}: only the current one of {count} pictures is saved.")
+            logger.warning(
+                f"{spath}: only the current one of {count} pictures is saved."
+            )
         write_picture(image, spath, **options)
         return
     first, *others = _copies(image, count)
@@ -265,10 +321,7 @@ def save_image(obj, spath, **kwargs):
         else:
             savefig_kwargs = _mpl_savefig_kwargs(kwargs)
             savefig_kwargs.update(_figrecipe_savefig_kwargs(obj, kwargs))
-            try:
-                obj.savefig(spath, **savefig_kwargs)
-            except Exception:
-                obj.figure.savefig(spath, **savefig_kwargs)
+            _savefig(obj, spath, **savefig_kwargs)
         del obj
 
     # tiff
@@ -279,10 +332,7 @@ def save_image(obj, spath, **kwargs):
             write_picture(first, spath, **options)
         # matplotlib
         else:
-            try:
-                obj.savefig(spath, dpi=300, format="tiff")
-            except:
-                obj.figure.savefig(spath, dpi=300, format="tiff")
+            _savefig(obj, spath, dpi=300, format="tiff")
 
         del obj
 
@@ -349,10 +399,12 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="svg")
         # Matplotlib
         else:
-            try:
-                obj.savefig(spath, format="svg")
-            except AttributeError:
-                obj.figure.savefig(spath, format="svg")
+            files = _files_of_recipe(spath) if _is_recording_figure(obj) else []
+            with old_files_kept(files):
+                try:
+                    obj.savefig(spath, format="svg")
+                except AttributeError:
+                    obj.figure.savefig(spath, format="svg")
         del obj
 
     # PDF
@@ -371,10 +423,12 @@ def save_image(obj, spath, **kwargs):
                 write_picture(obj, spath, "PDF")
         # Matplotlib
         else:
-            try:
-                obj.savefig(spath, format="pdf")
-            except AttributeError:
-                obj.figure.savefig(spath, format="pdf")
+            files = _files_of_recipe(spath) if _is_recording_figure(obj) else []
+            with old_files_kept(files):
+                try:
+                    obj.savefig(spath, format="pdf")
+                except AttributeError:
+                    obj.figure.savefig(spath, format="pdf")
         del obj
 
 

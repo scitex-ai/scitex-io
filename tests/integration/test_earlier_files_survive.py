@@ -17,6 +17,7 @@ import pytest
 from PIL import Image
 
 import scitex_io as sio
+from scitex_io._path_modules._old_file import old_files_kept
 from scitex_io.bundle import _core as bundles
 
 matplotlib.use("Agg")
@@ -952,3 +953,134 @@ def test_file_saved_by_many_threads_is_never_seen_half_written(tmp_path, suffix)
     seen.add(_numbers_in(path))
     # Assert
     assert seen == {(20_000 if suffix == ".npy" else 3000, 1)}
+
+
+_RECIPE_FIGURE = """
+import figrecipe
+figure, axes = figrecipe.subplots()
+axes.plot(np.random.default_rng(0).random(int(sys.argv[2])), id="line")
+resource.setrlimit(resource.RLIMIT_FSIZE, (int(sys.argv[3]), -1))
+sio.save(figure, sys.argv[1], verbose=False)
+"""
+
+
+@pytest.mark.parametrize("suffix", [".png", ".svg"])
+def test_recipe_and_data_of_a_figure_survive_a_full_disk(tmp_path, suffix):
+    # Arrange: room for a copy of the earlier files, but not for the new numbers
+    pytest.importorskip("figrecipe")
+    path = tmp_path / f"x{suffix}"
+    script = _RECIPE_FIGURE.replace("sio.save", "sys.dont_write_bytecode = 1\nsio.save")
+    script = FULL_AT_20_KB.split("resource.setrlimit")[0] + script
+    first = [sys.executable, "-c", script, str(path), "900", "-1"]
+    subprocess.run(first, check=True, capture_output=True)
+    before = _tree(tmp_path)
+    room = str(max(map(len, before.values())) + 6000)
+    full = [*first[:4], "9000", room]
+    # Act
+    failed = subprocess.run(full, capture_output=True).returncode != 0
+    # Assert
+    assert (len(before) > 2, failed, _tree(tmp_path)) == (True, True, before)
+
+
+def _recorded(points):
+    figure, axes = pytest.importorskip("figrecipe").subplots()
+    axes.plot(np.arange(points), id="line")
+    return figure
+
+
+def test_new_recipe_stays_when_only_its_check_fails(tmp_path):
+    # Arrange: no reproduced picture can differ by less than nothing
+    path = str(tmp_path / "x.png")
+    sio.save(_recorded(3), path, verbose=False)
+    # Act
+    sio.save(_recorded(5), path, verbose=False, validate_mse_threshold=-1.0)
+    # Assert
+    rows = len(pd.read_csv(tmp_path / "x_data/line_x.csv", header=None))
+    written = "x_data" in (tmp_path / "x.yaml").read_text()
+    assert (rows in (5, 6), written, Path(path).exists()) == (True, True, True)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may write everywhere")
+def test_caption_recipe_and_data_come_back_when_the_caption_fails(tmp_path):
+    # Arrange: figrecipe writes the caption last, into the file that is there
+    path = str(tmp_path / "x.png")
+    sio.save(_recorded(3).set_caption("Earlier."), path, verbose=False)
+    (tmp_path / "x.tex").chmod(0o444)
+    before = _tree(tmp_path)
+    # Act
+    error = _error(sio.save, _recorded(5).set_caption("New."), path, verbose=False)
+    # Assert
+    assert ("x.tex" in before, error, _tree(tmp_path)) == (
+        True,
+        PermissionError,
+        before,
+    )
+
+
+def test_folder_and_file_come_back_after_an_error(tmp_path):
+    # Arrange: the data folder is a link to another place
+    (tmp_path / "far").mkdir()
+    (tmp_path / "x_data").symlink_to("far")
+    (tmp_path / "x_data/a.csv").write_text("earlier")
+    (tmp_path / "x.yaml").write_text("earlier")
+    before = {"x.yaml": b"earlier", "far/a.csv": b"earlier"}
+
+    def spoil():
+        with old_files_kept([tmp_path / "x_data", tmp_path / "x.yaml"]):
+            (tmp_path / "x_data/a.csv").write_text("half")
+            (tmp_path / "x_data/b.csv").write_text("new")
+            (tmp_path / "x.yaml").unlink()
+            raise TypeError
+
+    # Act
+    error = _error(spoil)
+    # Assert
+    assert (error, _tree(tmp_path), (tmp_path / "x_data").is_symlink()) == (
+        TypeError,
+        before,
+        True,
+    )
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may write everywhere")
+def test_copy_stays_when_the_earlier_folder_cannot_be_put_back(tmp_path):
+    # Arrange
+    data = tmp_path / "x_data"
+    data.mkdir()
+    (data / "a.csv").write_text("earlier")
+
+    def spoil():
+        with old_files_kept([data]):
+            (data / "a.csv").write_text("half")
+            data.chmod(0o555)  # nothing in it can be removed
+            raise OSError("disk full")
+
+    # Act
+    error = _error(spoil)
+    data.chmod(0o755)
+    # Assert
+    copies = [path.read_text() for path in tmp_path.glob(".*.old/x_data/a.csv")]
+    assert (error, copies) == (PermissionError, ["earlier"])
+
+
+def test_written_caption_is_restored_if_a_later_write_fails(tmp_path):
+    # Arrange
+    from scitex_io._save_modules._image import _files_of_recipe
+
+    picture = tmp_path / "x.png"
+    caption = picture.with_suffix(".tex")
+    caption.write_text("Earlier caption.", encoding="utf-8")
+
+    def save_then_fail():
+        with old_files_kept(_files_of_recipe(str(picture))):
+            caption.write_text("New caption.", encoding="utf-8")
+            (tmp_path / "missing" / "result.txt").write_text("New result.")
+
+    # Act
+    error = _error(save_then_fail)
+
+    # Assert
+    assert (error, caption.read_text(encoding="utf-8")) == (
+        FileNotFoundError,
+        "Earlier caption.",
+    )

@@ -125,6 +125,54 @@ def _exchange(new: str, path: str, old: str) -> None:
 
 
 @contextmanager
+def old_files_kept(paths) -> Iterator[None]:
+    """Give the earlier files and folders ``paths`` back if the block fails.
+
+    For a block that writes several files itself. They are copied first, into a
+    folder ``.<random name>.old`` beside them; without room for that, the block
+    does not begin. If the process is killed, that folder stays.
+    """
+    earlier = [os.path.abspath(path) for path in paths if os.path.exists(path)]
+    if not earlier:
+        yield
+        return
+    room = os.path.join(os.path.dirname(earlier[0]), f".{uuid.uuid4().hex}.old")
+    os.mkdir(room, 0o700)
+    remove = True
+    try:
+        for path in earlier:
+            copy = os.path.join(room, os.path.basename(path))
+            if os.path.isdir(path):
+                shutil.copytree(path, copy, symlinks=True)
+            else:
+                shutil.copy2(path, copy)
+        try:
+            yield
+        except BaseException:
+            remove = False
+            for path in earlier:
+                _take_back(os.path.join(room, os.path.basename(path)), path)
+            remove = True
+            raise
+    finally:
+        if remove:
+            shutil.rmtree(room, ignore_errors=True)
+        else:
+            logger.error(f"Earlier files are in {room}")
+
+
+def _take_back(copy: str, path: str) -> None:
+    """Put ``copy`` in the place of ``path``. A link stays one: its target gets it.
+
+    The target may be on another disk, and that one full: what failed goes first.
+    """
+    path = os.path.realpath(path)
+    if os.path.isdir(path):
+        shutil.rmtree(path)
+    shutil.move(copy, path)
+
+
+@contextmanager
 def new_beside(path, follow_links: bool = True) -> Iterator[str]:
     """Give a free path for a new file or folder that is to replace ``path``.
 
