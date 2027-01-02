@@ -1185,3 +1185,150 @@ def test_concurrent_successful_recorded_saves_keep_image_and_recipe_together(tmp
         picture.read_bytes(),
         picture.with_suffix(".yaml").read_bytes(),
     ) == (True, b"second", b"second")
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or os.geteuid() == 0, reason="requires POSIX directory permissions"
+)
+@pytest.mark.parametrize("failure_name", ["x.yaml", "x.png"])
+def test_recorded_publication_failure_restores_prior_files(tmp_path, failure_name):
+    # Arrange
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"old picture")
+    recipe = tmp_path / "x.yaml"
+    (tmp_path / "previous.yaml").write_bytes(b"old recipe")
+    recipe.symlink_to("previous.yaml")
+    (tmp_path / "x_data").mkdir()
+    (tmp_path / "x_data" / "values.csv").write_bytes(b"old values")
+    before = _tree(tmp_path)
+    prior_mode = stat.S_IMODE(tmp_path.stat().st_mode)
+
+    class Recording:
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            staged = Path(path)
+            staged.write_bytes(b"new picture")
+            staged.with_suffix(".yaml").write_bytes(b"new recipe")
+            staged.with_suffix(".tex").write_bytes(b"new caption")
+            staged.with_name("x_data").mkdir()
+            (staged.with_name("x_data") / "values.csv").write_bytes(b"new values")
+            staged.with_name("x_hitmap").mkdir()
+            (staged.with_name("x_hitmap") / "map.json").write_bytes(b"new map")
+
+    def change_directory_access(frame, event, function):
+        if (
+            function is os.replace
+            and frame.f_locals.get("destination") == tmp_path / failure_name
+        ):
+            if event == "c_call":
+                tmp_path.chmod(0o500)
+            elif event == "c_exception":
+                tmp_path.chmod(prior_mode)
+
+    # Act
+    sys.setprofile(change_directory_access)
+    try:
+        error = _error(sio.save, Recording(), str(picture), verbose=False, no_csv=True)
+    finally:
+        sys.setprofile(None)
+        tmp_path.chmod(prior_mode)
+
+    # Assert
+    assert (
+        error,
+        _tree(tmp_path),
+        recipe.is_symlink(),
+        (tmp_path / "x_hitmap").exists(),
+    ) == (PermissionError, before, True, False)
+
+
+def test_recorded_save_keeps_earlier_files_when_separate_legend_fails(tmp_path):
+    # Arrange
+    picture = tmp_path / "result.png"
+    picture.write_bytes(b"old picture")
+    picture.with_suffix(".yaml").write_bytes(b"old recipe")
+    before = _tree(tmp_path)
+
+    class Recording:
+        _fig_mpl = matplotlib.figure.Figure()
+        _fig_mpl._separate_legend_params = [{}]
+
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            output = Path(path)
+            output.write_bytes(b"new picture")
+            output.with_suffix(".yaml").write_bytes(b"new recipe")
+
+    # Act
+    error = _error(sio.save, Recording(), str(picture), verbose=False, no_csv=True)
+
+    # Assert
+    assert (error, _tree(tmp_path)) == (KeyError, before)
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or os.geteuid() == 0, reason="requires POSIX directory permissions"
+)
+@pytest.mark.parametrize("recipe_mode", [0o600, 0o400], ids=["writable", "read_only"])
+def test_recorded_publication_handles_a_read_only_destination(tmp_path, recipe_mode):
+    # Arrange
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"old picture")
+    recipe = picture.with_suffix(".yaml")
+    recipe.write_bytes(b"old recipe")
+    prior_mode = stat.S_IMODE(tmp_path.stat().st_mode)
+
+    class Recording:
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            staged = Path(path)
+            staged.write_bytes(b"new picture")
+            staged.with_suffix(".yaml").write_bytes(b"new recipe")
+
+    def make_destination_read_only(frame, event, function):
+        if (
+            event == "c_call"
+            and function is os.replace
+            and frame.f_locals.get("destination") == picture
+        ):
+            recipe.chmod(recipe_mode)
+            tmp_path.chmod(0o500)
+
+    def save_and_capture_error():
+        try:
+            sio.save(Recording(), str(picture), verbose=False, no_csv=True)
+        except PermissionError as error:
+            return error
+        return None
+
+    # Act
+    sys.setprofile(make_destination_read_only)
+    try:
+        error = save_and_capture_error()
+    finally:
+        sys.setprofile(None)
+        tmp_path.chmod(prior_mode)
+    backups = [
+        (
+            (backup / "x.png").read_bytes(),
+            (backup / "x.yaml").read_bytes(),
+            str(backup) in "\n".join(error.__notes__),
+        )
+        for backup in tmp_path.glob(".figrecipe-previous-*")
+        if (backup / "x.yaml").is_file()
+    ]
+    expected = {
+        0o600: (b"old recipe", []),
+        0o400: (b"new recipe", [(b"old picture", b"old recipe", True)]),
+    }
+
+    # Assert
+    assert (type(error), recipe.read_bytes(), backups) == (
+        PermissionError, *expected[recipe_mode]
+    )

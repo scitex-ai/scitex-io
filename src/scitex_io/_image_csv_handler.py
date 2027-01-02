@@ -13,6 +13,7 @@ saves an image extension.
 import os as _os
 import warnings
 from contextlib import contextmanager
+from functools import partial
 
 from scitex_logging import getLogger as _getLogger
 
@@ -214,12 +215,22 @@ def handle_image_with_csv(
     if dry_run:
         return
 
-    # The legends come first: if one fails, the earlier picture stays.
-    with _place_for_picture(obj, spath) as place:
-        _get_save_image()(obj, place, **kwargs)
-        _save_separate_legends(
-            obj, spath, symlink_from_cwd=symlink_from_cwd, dry_run=dry_run, **kwargs
-        )
+    from ._save_modules._image import stages_recipe
+
+    save_legends = partial(
+        _save_separate_legends,
+        obj,
+        symlink_from_cwd=symlink_from_cwd,
+        dry_run=dry_run,
+        **kwargs,
+    )
+    if stages_recipe(obj, spath):
+        _get_save_image()(obj, spath, before_publish=save_legends, **kwargs)
+    else:
+        # Save the legends before replacing the main picture.
+        with _place_for_picture(obj, spath) as place:
+            _get_save_image()(obj, place, **kwargs)
+            save_legends(spath)
 
     if no_csv:
         return

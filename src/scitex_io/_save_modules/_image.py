@@ -9,8 +9,9 @@ __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
 import io as _io
+import shutil
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
 import scitex_logging as slogging
 from scitex_dev import try_import_optional
@@ -114,7 +115,7 @@ def stages_recipe(obj, spath):
     }
 
 
-def _savefig(obj, spath, **kwargs):
+def _savefig(obj, spath, *, before_publish=None, **kwargs):
     """Let the figure, or the figure of these axes, write itself to ``spath``."""
     if not _is_recording_figure(obj):
         try:
@@ -124,7 +125,9 @@ def _savefig(obj, spath, **kwargs):
         return
     target = Path(spath)
     # Keep the original basename so references between staged sidecars are unchanged.
-    with TemporaryDirectory(prefix=".figrecipe-", dir=target.parent) as folder:
+    with TemporaryDirectory(
+        prefix=".figrecipe-", dir=target.parent, ignore_cleanup_errors=True
+    ) as folder:
         staged = Path(folder) / target.name
         validation_error = None
         try:
@@ -138,6 +141,8 @@ def _savefig(obj, spath, **kwargs):
             ):
                 raise
             validation_error = error
+        if before_publish is not None:
+            before_publish(str(staged))
         _publish_recipe_files(staged, target)
         if validation_error is not None:
             logger.warning(f"{spath} is saved with its recipe, but: {validation_error}")
@@ -146,8 +151,7 @@ def _savefig(obj, spath, **kwargs):
 def _publish_recipe_files(staged, target):
     """Move only this save's files, with the main picture published last.
 
-    Each file replaces its destination atomically. A later rename failure
-    may leave earlier moves in place.
+    Hold the publication lock through both the final moves and any rollback.
     """
     outputs = sorted(
         staged.parent.rglob("*"),
@@ -166,11 +170,88 @@ def _publish_recipe_files(staged, target):
                 raise NotADirectoryError(destination)
             if destination.exists() and destination.is_dir() != is_directory:
                 raise FileExistsError(f"Cannot change the file type of {destination}")
+        _replace_recipe_files(destinations, target.parent)
+
+
+def _replace_recipe_files(destinations, folder):
+    previous = Path(mkdtemp(prefix=".figrecipe-previous-", dir=folder))
+    keep_previous = False
+    try:
+        # Take every backup before changing any destination.
         for source, destination in destinations:
-            if source.is_dir() and not source.is_symlink():
-                destination.mkdir(exist_ok=True)
-            else:
-                os.replace(source, destination)
+            if not source.is_dir() or source.is_symlink():
+                if os.path.lexists(destination):
+                    backup = previous / destination.relative_to(folder)
+                    backup.parent.mkdir(parents=True, exist_ok=True)
+                    _backup_recipe_file(destination, backup)
+
+        moved = []
+        created_directories = []
+        try:
+            for source, destination in destinations:
+                if source.is_dir() and not source.is_symlink():
+                    if not destination.exists():
+                        destination.mkdir()
+                        created_directories.append(destination)
+                else:
+                    identity = source.lstat()
+                    os.replace(source, destination)
+                    moved.append((destination, identity))
+        except BaseException as error:
+            remaining = _restore_recipe_files(
+                moved, created_directories, previous, folder
+            )
+            if remaining:
+                keep_previous = True
+                details = "\n".join(str(path) for path in remaining)
+                message = (
+                    f"Could not restore:\n{details}\nEarlier files are in {previous}"
+                )
+                error.add_note(message)
+                logger.error(message)
+            raise
+    finally:
+        if not keep_previous:
+            shutil.rmtree(previous, ignore_errors=True)
+
+
+def _backup_recipe_file(destination, backup):
+    if destination.is_symlink():
+        backup.symlink_to(os.readlink(destination))
+        return
+    try:
+        os.link(destination, backup)
+    except OSError:
+        shutil.copy2(destination, backup)
+
+
+def _restore_recipe_files(moved, created_directories, previous, folder):
+    remaining = []
+    for path, identity in reversed(moved):
+        try:
+            if not os.path.samestat(identity, path.lstat()):
+                remaining.append(path)
+                continue
+            backup = previous / path.relative_to(folder)
+            if not os.path.lexists(backup):
+                path.unlink()
+                continue
+            try:
+                os.replace(backup, path)
+            except PermissionError:
+                # A folder may become read-only while its files remain writable.
+                # Keep the backup until every restoration finishes.
+                if backup.is_symlink() or path.is_symlink() or not path.is_file():
+                    raise
+                shutil.copy2(backup, path)
+        except OSError:
+            remaining.append(path)
+    for path in reversed(created_directories):
+        try:
+            path.rmdir()
+        except OSError:
+            remaining.append(path)
+    return remaining
 
 
 def _resolution(image):
@@ -326,9 +407,21 @@ def _warn_of_other_pictures(image, spath):
         logger.warning(f"{spath}: only the current one of {count} pictures is saved.")
 
 
-def save_image(obj, spath, **kwargs):
-    # png
+def save_image(obj, spath, *, before_publish=None, **kwargs):
     ending = spath.lower()
+    if stages_recipe(obj, spath):
+        extension = Path(ending).suffix
+        if extension == ".png":
+            options = _mpl_savefig_kwargs(kwargs)
+            options.update(_figrecipe_savefig_kwargs(obj, kwargs))
+        elif extension in (".tif", ".tiff"):
+            options = {"dpi": 300, "format": "tiff"}
+        else:
+            options = {"format": extension[1:]}
+        _savefig(obj, spath, before_publish=before_publish, **options)
+        return
+
+    # png
     if ending.endswith(".png"):
         # plotly
         if _is_plotly_figure(obj):
@@ -339,7 +432,6 @@ def save_image(obj, spath, **kwargs):
         # matplotlib
         else:
             savefig_kwargs = _mpl_savefig_kwargs(kwargs)
-            savefig_kwargs.update(_figrecipe_savefig_kwargs(obj, kwargs))
             _savefig(obj, spath, **savefig_kwargs)
         del obj
 
@@ -418,13 +510,10 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="svg")
         # Matplotlib
         else:
-            if _is_recording_figure(obj):
-                _savefig(obj, spath, format="svg")
-            else:
-                try:
-                    obj.savefig(spath, format="svg")
-                except AttributeError:
-                    obj.figure.savefig(spath, format="svg")
+            try:
+                obj.savefig(spath, format="svg")
+            except AttributeError:
+                obj.figure.savefig(spath, format="svg")
         del obj
 
     # PDF
@@ -443,13 +532,10 @@ def save_image(obj, spath, **kwargs):
                 write_picture(obj, spath, "PDF")
         # Matplotlib
         else:
-            if _is_recording_figure(obj):
-                _savefig(obj, spath, format="pdf")
-            else:
-                try:
-                    obj.savefig(spath, format="pdf")
-                except AttributeError:
-                    obj.figure.savefig(spath, format="pdf")
+            try:
+                obj.savefig(spath, format="pdf")
+            except AttributeError:
+                obj.figure.savefig(spath, format="pdf")
         del obj
 
 
