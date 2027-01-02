@@ -413,6 +413,9 @@ def save(
         # ``mode="a"`` only adds rows.
         is_csv = spath_final.lower().endswith(".csv")
         module = getattr(handler, "__module__", None)
+        exclusive_csv = module == "scitex_io._save_modules._csv" and str(
+            kwargs.get("mode", "w")
+        ).startswith("x")
         staged_recipe = False
         if handler is handle_image_with_csv:
             from ._save_modules._image import stages_recipe
@@ -428,6 +431,7 @@ def save(
                 and picture_is_one_file(obj, spath_final)
             )
             or (is_csv and str(kwargs.get("mode", "w")).startswith("a"))
+            or exclusive_csv
             or is_zarr  # Zarr stages new stores and updates to existing stores
         ):
             earlier = nullcontext()

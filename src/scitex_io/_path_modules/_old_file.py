@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import errno
 import filecmp
 import os
 import shutil
@@ -108,7 +109,6 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         os.unlink(aside)
 
 
-
 def _exchange(new: str, path: str, old: str) -> None:
     """Put ``new`` at ``path``; what stood there goes to ``old``."""
     if os.path.isfile(new) and not os.path.isdir(path):
@@ -124,8 +124,40 @@ def _exchange(new: str, path: str, old: str) -> None:
     os.rename(new, path)
 
 
+def _publish_exclusive(new: str, path: str) -> None:
+    """Publish a complete file without replacing an existing destination."""
+    try:
+        os.link(new, path)
+    except OSError as error:
+        if error.errno not in (errno.ENOTSUP, errno.ENOSYS, errno.EPERM):
+            raise
+        _copy_exclusive(new, path)
+
+
+def _copy_exclusive(new: str, path: str) -> None:
+    """Copy on filesystems without hard links and remove an incomplete copy."""
+    with open(new, "rb") as source:
+        target = open(path, "xb")
+        created = None
+        try:
+            with target:
+                created = os.fstat(target.fileno())
+                shutil.copyfileobj(source, target)
+        except BaseException:
+            try:
+                if created is not None and os.path.samestat(
+                    created, os.stat(path, follow_symlinks=False)
+                ):
+                    os.unlink(path)
+            except FileNotFoundError:
+                pass
+            raise
+
+
 @contextmanager
-def new_beside(path, follow_links: bool = True) -> Iterator[str]:
+def new_beside(
+    path, follow_links: bool = True, exclusive: bool = False
+) -> Iterator[str]:
     """Give a free path for a new file or folder that is to replace ``path``.
 
     When the block ends well, what it wrote takes the place of ``path``; when it
@@ -136,11 +168,14 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
     earlier one with ``.old`` after its name.
 
     If the folder of an existing file allows nothing new, the file is written
-    in place at the end.
+    in place at the end. With ``exclusive``, an existing path is refused and
+    publication is atomic on filesystems that support hard links.
     """
     path = os.path.realpath(path) if follow_links else os.path.abspath(path)
+    if exclusive and os.path.lexists(path):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), path)
     folder, name = os.path.split(path)
-    in_place = os.path.isfile(path) and not os.access(folder, os.W_OK)
+    in_place = not exclusive and os.path.isfile(path) and not os.access(folder, os.W_OK)
     if in_place:
         room = tempfile.mkdtemp()
     else:
@@ -151,7 +186,9 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
     done = False
     try:
         yield new
-        if in_place:
+        if exclusive:
+            _publish_exclusive(new, path)
+        elif in_place:
             with old_file_kept(path, in_place=True):
                 shutil.copyfile(new, path)
         else:
@@ -166,7 +203,9 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
         else:
             shutil.rmtree(room, ignore_errors=True)
             if os.path.exists(room):
-                logger.warning(f"{room} could not be removed; it is not needed any more.")
+                logger.warning(
+                    f"{room} could not be removed; it is not needed any more."
+                )
 
 
 # EOF

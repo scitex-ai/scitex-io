@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.1] — 2027-01-02
+
+### Mended
+
+- Exclusive CSV saves (`mode="x"`) stage the data before creation and keep
+  any existing destination intact. Failed writes clean up incomplete output.
+- Failed first saves to a Zarr directory leave no partial store. A failed
+  replacement preserves the existing file.
+
 ## [0.19.0] — 2027-01-02
 
 ### New
@@ -15,9 +24,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   figure. Ambiguous pairs return `unknown`. `mode="images"` also gives image positions in `bboxes`.
 
 ### Mended
-
-- Failed first saves to a Zarr directory leave no partial store. A failed
-  replacement preserves the existing file.
 
 - Saving an animated GIF keeps edits to the selected frame, including frames after the first.
 - Stage FigRecipe pictures, legends, and recipe files before publishing. If a final move
