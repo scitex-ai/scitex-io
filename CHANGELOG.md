@@ -12,7 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - HDF5-to-Zarr migration accepts relative destinations and checks that an
   overwrite does not replace an unrelated directory or a store containing an
   input. Migration and keyed Zarr saves also refuse to replace a store or group
-  that contains unrelated files.
+  that contains unrelated files or unreadable Zarr chunks or metadata.
+  Overwrite checks also refuse Zarr v2 data that requires Pickle decoding.
 
 ## [0.19.0] — 2027-01-02
 

@@ -5,6 +5,7 @@ Exercises real h5py -> zarr round-trips against real files in tmp_path.
 """
 
 import os
+import zipfile
 from contextlib import chdir
 from pathlib import Path
 
@@ -169,14 +170,119 @@ def test_zarr_key_replacement_refuses_foreign_files(tmp_path):
     assert (rejected, contents) == (True, "keep this")
 
 
+def _zarr_entry_for_layout(destination, key, layout):
+    zarr_format = 2 if layout in {"v2", "consolidated"} else 3
+    root = zarr.open_group(destination, mode="w", zarr_format=zarr_format)
+    group = root.create_group(key) if key else root
+    if layout == "consolidated":
+        return destination / group.path / ".zmetadata"
+    kwargs = {"data": np.arange(4), "chunks": (1,)}
+    if layout == "scalar":
+        kwargs = {"data": np.array(7)}
+    elif layout == "shard":
+        kwargs["shards"] = (2,)
+    group.create_array("old", **kwargs)
+    chunk_key = {"v2": "3", "v3": "c/3", "scalar": "c", "shard": "c/1"}[layout]
+    entry = destination / group.path / "old" / chunk_key
+    entry.read_bytes()  # Confirm that Zarr wrote this file.
+    return entry
+
+
+@pytest.mark.parametrize("layout", ["v2", "v3", "scalar", "shard", "consolidated"])
+def test_migration_preserves_undecodable_entries(tmp_path, layout):
+    # Arrange
+    from scitex_io.utils._compat import SciTeXIOError
+
+    source = _build_h5(tmp_path / "source.h5")
+    destination = tmp_path / "old.zarr"
+    foreign = _zarr_entry_for_layout(destination, "", layout)
+    payload = b"unrelated bytes"
+    foreign.write_bytes(payload)
+
+    # Act
+    try:
+        migrate_h5_to_zarr(source, destination, overwrite=True, show_progress=False)
+    except SciTeXIOError as error:
+        rejected = "Cannot overwrite Zarr" in str(error)
+    else:
+        rejected = False
+
+    # Assert
+    contents = foreign.read_bytes() if foreign.is_file() else None
+    assert (rejected, contents) == (True, payload)
+
+
+@pytest.mark.parametrize("layout", ["v2", "v3", "scalar", "shard", "consolidated"])
+def test_keyed_zarr_save_preserves_undecodable_entries(tmp_path, layout):
+    # Arrange
+    from scitex_io import save
+
+    destination = tmp_path / "old.zarr"
+    foreign = _zarr_entry_for_layout(destination, "run", layout)
+    payload = b"unrelated bytes"
+    foreign.write_bytes(payload)
+
+    # Act
+    try:
+        save(
+            {"new": np.arange(3)},
+            destination,
+            key="run",
+            compressor=None,
+            verbose=False,
+        )
+    except ValueError as error:
+        rejected = "Cannot overwrite Zarr" in str(error)
+    else:
+        rejected = False
+
+    # Assert
+    contents = foreign.read_bytes() if foreign.is_file() else None
+    assert (rejected, contents) == (True, payload)
+
+
+def test_keyed_zarr_zip_save_preserves_undecodable_entries(tmp_path):
+    # Arrange
+    from scitex_io import save
+
+    store = tmp_path / "old.zarr"
+    foreign = _zarr_entry_for_layout(store, "run", "v3")
+    foreign.write_bytes(b"unrelated bytes")
+    destination = tmp_path / "old.zarr.zip"
+    with zipfile.ZipFile(destination, "w") as archive:
+        for entry in store.rglob("*"):
+            if entry.is_file():
+                archive.write(entry, entry.relative_to(store))
+    original = destination.read_bytes()
+
+    # Act
+    try:
+        save({"new": np.arange(3)}, destination, key="run", verbose=False)
+    except ValueError as error:
+        rejected = "Cannot overwrite Zarr" in str(error)
+    else:
+        rejected = False
+
+    # Assert
+    assert (rejected, destination.read_bytes()) == (True, original)
+
+
+def _build_clean_zarr(destination, zarr_format):
+    old = zarr.open_group(destination, mode="w", zarr_format=zarr_format)
+    old.create_array("scalar", data=np.array(8))
+    old.create_array("old_data", data=np.arange(24).reshape(4, 6), chunks=(2, 2))
+    if zarr_format == 2:
+        zarr.consolidate_metadata(destination)
+    else:
+        old.create_array("sharded", data=np.arange(5), chunks=(2,), shards=(4,))
+
+
 @pytest.mark.parametrize("zarr_format", [2, 3])
 def test_migrate_replaces_clean_stores_of_both_formats(tmp_path, zarr_format):
     # Arrange
     source = _build_h5(tmp_path / "source.h5")
     destination = tmp_path / "old.zarr"
-    old = zarr.open_group(destination, mode="w", zarr_format=zarr_format)
-    old.create_array("scalar", data=np.array(8))
-    old.create_array("old_data", data=np.arange(24).reshape(4, 6), chunks=(2, 2))
+    _build_clean_zarr(destination, zarr_format)
     # Act
     migrate_h5_to_zarr(source, destination, overwrite=True, show_progress=False)
     # Assert
