@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### New
+
+- `load("paper.pdf", mode="figures")` returns the page, position and caption of each detected
+  figure. Ambiguous pairs return `unknown`. `mode="images"` also gives image positions in `bboxes`.
+
+### Mended
+
+- Saving an animated GIF keeps edits to the selected frame, including frames after the first.
+
 ## [0.18.0] — 2027-01-02
 
 ### New

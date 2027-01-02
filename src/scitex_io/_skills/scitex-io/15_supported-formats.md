@@ -93,10 +93,13 @@ assert sio.load(mapping) == {"ctrl": 3, "drug": 1}
 | `.gif` | — | Figure/PIL.Image | Animated GIF |
 | `.svg` | — | Figure | Vector |
 | `.pdf` | dict (`full_text`, `pages`, `tables`, ...) | Figure/PIL.Image | `mode="text"` returns a str |
+| `.pdf` | `mode="figures"`: figure page, `bbox`, caption and result | — | PyMuPDF and a text layer. Heuristic pairing uses the first caption paragraph. Results: `paired`, `no caption` or `unknown` when ambiguous. |
+| `.pdf` | `mode="images"`: extracted images with `page` and `bboxes` | — | PyMuPDF. PDF figure and image page numbers start at 1. |
 
 Figure = matplotlib or plotly (plotly not for `.tif`). Arrays: convert with
 `np.array(img)` after load and `PIL.Image.fromarray(arr)` before save. Data
 files written next to a figure: [10_save-and-load](10_save-and-load.md#no_csv).
+PDF figure boxes use points from the top left corner of the page.
 
 ### PDF tables, including scanned pages
 
