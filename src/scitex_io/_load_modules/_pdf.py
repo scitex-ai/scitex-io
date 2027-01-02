@@ -54,6 +54,7 @@ from ._pdf_content_extractors import (
     _extract_sections,
     _extract_tables,
 )
+from ._pdf_figures import _pair_figures
 from ._pdf_text_extractors import _extract_pages, _extract_text
 
 logger = slogging.getLogger(__name__)
@@ -81,7 +82,9 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
             - 'text': Plain text extraction only
             - 'sections': Section-aware text extraction
             - 'tables': Extract tables as DataFrames
-            - 'images': Extract images with metadata
+            - 'images': Extract images with metadata, page and place
+            - 'figures': Figures with their captions; "unknown" where more than
+              one caption could belong to a figure (requires PyMuPDF)
             - 'metadata': PDF metadata only
             - 'pages': Page-by-page extraction
         **kwargs: Additional arguments
@@ -118,6 +121,7 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
         - 'sections': Dict[str, str]
         - 'tables': Dict[int, List[pd.DataFrame]]
         - 'images': List[Dict] with image metadata
+        - 'figures': List[Dict] with page, bbox, kind, caption and result
         - 'metadata': Dict with PDF metadata
         - 'pages': List[Dict] with page content
         - 'full'/'scientific': DotDict with comprehensive extraction
@@ -193,6 +197,8 @@ def _load_pdf(lpath: str, mode: str = "full", **kwargs) -> Any:
     elif mode == "images":
         save_as_jpg = kwargs.get("save_as_jpg", True)
         return _extract_images(lpath, output_dir, save_as_jpg)
+    elif mode == "figures":
+        return _pair_figures(lpath)
     elif mode == "metadata":
         return _extract_metadata(lpath, backend)
     elif mode == "pages":

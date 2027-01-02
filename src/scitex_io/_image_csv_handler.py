@@ -93,9 +93,9 @@ def _get_figure_with_data(obj):
 
 
 def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **kwargs):
-    """Save separate legend files if ax.legend('separate') was used."""
+    """Save separate legends and return their names and sizes."""
     if dry_run:
-        return
+        return []
 
     try:
         import matplotlib.figure
@@ -107,7 +107,7 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
         plt = None
 
     if matplotlib is None or plt is None:
-        return  # no figure, so no legend
+        return []  # no figure, so no legend
 
     fig = None
     if isinstance(obj, matplotlib.figure.Figure):
@@ -121,13 +121,14 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
             fig = obj.figure._fig_mpl
 
     if fig is None:
-        return
+        return []
 
     if not hasattr(fig, "_separate_legend_params"):
-        return
+        return []
 
     base_path = _os.path.splitext(spath)[0]
     ext = _os.path.splitext(spath)[1]
+    legends = []
 
     for legend_params in fig._separate_legend_params:
         legend_fig = plt.figure(figsize=legend_params["figsize"])
@@ -151,9 +152,10 @@ def _save_separate_legends(obj, spath, symlink_from_cwd=False, dry_run=False, **
             _get_save_image()(legend_fig, place, **kwargs)
         plt.close(legend_fig)
 
-        if not dry_run and _os.path.exists(legend_filename):
+        if _os.path.exists(legend_filename):
             file_size = readable_bytes(getsize(legend_filename))
-            logger.success(f"Saved legend to: {legend_filename} ({file_size})")
+            legends.append((_os.path.basename(legend_filename), file_size))
+    return legends
 
 
 def picture_is_one_file(obj, spath):
@@ -214,12 +216,24 @@ def handle_image_with_csv(
     if dry_run:
         return
 
-    # The legends come first: if one fails, the earlier picture stays.
-    with _place_for_picture(obj, spath) as place:
-        _get_save_image()(obj, place, **kwargs)
-        _save_separate_legends(
-            obj, spath, symlink_from_cwd=symlink_from_cwd, dry_run=dry_run, **kwargs
-        )
+    from ._save_modules._image import stages_recipe
+
+    legends = []
+
+    def save_legends(path):
+        legends.extend(_save_separate_legends(obj, path, **kwargs))
+
+    if stages_recipe(obj, spath):
+        _get_save_image()(obj, spath, before_publish=save_legends, **kwargs)
+    else:
+        # Save the legends before replacing the main picture.
+        with _place_for_picture(obj, spath) as place:
+            _get_save_image()(obj, place, **kwargs)
+            save_legends(spath)
+
+    for name, file_size in legends:
+        destination = _os.path.join(_os.path.dirname(spath), name)
+        logger.success(f"Saved legend to: {destination} ({file_size})")
 
     if no_csv:
         return
@@ -345,9 +359,7 @@ def _export_sigmaplot_csv(
         )
 
     if symlink_to and _symlink_to_fn:
-        csv_sigmaplot_symlink_to = _link_beside(
-            symlink_to, spath, "_for_sigmaplot.csv"
-        )
+        csv_sigmaplot_symlink_to = _link_beside(symlink_to, spath, "_for_sigmaplot.csv")
         _symlink_to_fn(csv_sigmaplot_path, csv_sigmaplot_symlink_to, True)
 
     if symlink_from_cwd and _symlink_fn:
