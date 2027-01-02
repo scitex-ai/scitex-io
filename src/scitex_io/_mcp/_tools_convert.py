@@ -28,7 +28,8 @@ def io_migrate_h5_to_zarr(
     compressor : str, optional
         `zstd`, `lz4`, `gzip`, `blosc`, or null for none.
     overwrite : bool
-        If True, an existing store at that path is deleted first.
+        If True, replace an existing Zarr store after conversion and verification.
+        A directory containing unrelated files is refused.
     """
     from scitex_io import migrate_h5_to_zarr
 
@@ -63,7 +64,8 @@ def io_migrate_h5_to_zarr_batch(
     compressor : str, optional
         `zstd`, `lz4`, `gzip`, `blosc`, or null for none.
     overwrite : bool
-        If True, existing stores at those paths are deleted first.
+        If True, replace existing Zarr stores after conversion and verification.
+        Directories containing unrelated files are refused.
     """
     from scitex_io import migrate_h5_to_zarr_batch
 

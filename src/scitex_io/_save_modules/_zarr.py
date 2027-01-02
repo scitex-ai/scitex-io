@@ -10,6 +10,7 @@ import time
 import uuid
 import zipfile
 from contextlib import contextmanager
+from pathlib import Path
 
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
@@ -270,16 +271,33 @@ def _save_zarr(
             shutil.rmtree(room, ignore_errors=True)
     else:
         # An earlier group of this name is replaced when the new one is complete.
-        group = root
+        from .._path_modules._zarr_directory import check_zarr_directory
+
         with _one_at_a_time(spath):
+            group = root
+            parent = Path(spath)
             for part in parts[:-1]:
+                parent /= part
+                if parent.is_symlink():
+                    raise ValueError(
+                        f"Cannot save through a Zarr group symlink: {parent}"
+                    )
                 group = group[part] if part in group else group.create_group(part)
-        with new_beside(os.path.join(spath, *parts)) as new_path:
-            write_datasets(
-                zarr.open_group(
-                    new_path, mode="w", zarr_format=root.metadata.zarr_format
+            destination = parent / parts[-1]
+            if destination.is_symlink() or destination.exists():
+                check_zarr_directory(destination, zarr.open)
+            with new_beside(
+                destination,
+                follow_links=False,
+                check_replaced=lambda prior: check_zarr_directory(
+                    Path(prior), zarr.open
+                ),
+            ) as new_path:
+                write_datasets(
+                    zarr.open_group(
+                        new_path, mode="w", zarr_format=root.metadata.zarr_format
+                    )
                 )
-            )
 
     # The list of a consolidated store does not know what was just written.
     if getattr(root.metadata, "consolidated_metadata", None) is not None:

@@ -109,9 +109,9 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         os.unlink(aside)
 
 
-def _exchange(new: str, path: str, old: str) -> None:
+def _exchange(new: str, path: str, old: str, check_replaced=None) -> None:
     """Put ``new`` at ``path``; what stood there goes to ``old``."""
-    if os.path.isfile(new) and not os.path.isdir(path):
+    if check_replaced is None and os.path.isfile(new) and not os.path.isdir(path):
         # One step, also when others are saving the same file at this moment.
         if os.path.isfile(path):
             shutil.copymode(path, new)
@@ -121,6 +121,8 @@ def _exchange(new: str, path: str, old: str) -> None:
         shutil.copymode(path, new)
     if os.path.lexists(path):
         os.rename(path, old)
+        if check_replaced is not None:
+            check_replaced(old)
     os.rename(new, path)
 
 
@@ -156,7 +158,7 @@ def _copy_exclusive(new: str, path: str) -> None:
 
 @contextmanager
 def new_beside(
-    path, follow_links: bool = True, exclusive: bool = False
+    path, follow_links: bool = True, exclusive: bool = False, *, check_replaced=None
 ) -> Iterator[str]:
     """Give a free path for a new file or folder that is to replace ``path``.
 
@@ -192,7 +194,7 @@ def new_beside(
             with old_file_kept(path, in_place=True):
                 shutil.copyfile(new, path)
         else:
-            _exchange(new, path, old)
+            _exchange(new, path, old, check_replaced)
         done = True
     finally:
         # The earlier one is removed only when the new one stands in its place.
