@@ -7,6 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.2] — 2027-01-02
+
+### Mended
+
+- If you convert HDF5 to Zarr with `overwrite=True`, or save to a named key in
+  an existing Zarr store with `save(..., key=...)`, you could lose other files
+  inside the destination folder being replaced. Earlier versions could also
+  replace unreadable Zarr data. Update to 0.19.2 before either operation.
+- Both operations now leave the destination intact if it contains unrelated
+  files, unreadable metadata or chunks, or data that requires Pickle decoding.
+  The checks run again just before replacement. HDF5 conversion also accepts
+  relative destination paths and refuses to replace a folder containing the
+  original HDF5 file.
+
 ## [0.19.1] — 2027-01-02
 
 ### Mended

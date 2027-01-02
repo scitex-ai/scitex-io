@@ -18,6 +18,7 @@ try:
     import zarr
 except ImportError:  # optional: pip install scitex-io[all]
     zarr = None
+import scitex_logging as slogging
 from tqdm import tqdm
 
 from ._compat import (
@@ -25,7 +26,6 @@ from ._compat import (
     PathNotFoundError,
     SciTeXIOError,
     check_file_exists,
-    check_path,
 )
 from ._h5_helpers import (
     copy_h5_attributes,
@@ -33,8 +33,6 @@ from ._h5_helpers import (
     migrate_group,
     validate_migration,
 )
-
-import scitex_logging as slogging
 
 log = slogging.getLogger(__name__)
 
@@ -62,7 +60,8 @@ def migrate_h5_to_zarr(
     chunks : bool or tuple, optional
         Chunking strategy. True for auto, False for no chunks, or specific shape
     overwrite : bool, optional
-        Whether to overwrite existing Zarr store
+        Whether to overwrite an existing Zarr group or empty directory.
+        Symbolic links and unrelated destinations are refused.
     show_progress : bool, optional
         Whether to show migration progress
     validate : bool, optional
@@ -85,23 +84,14 @@ def migrate_h5_to_zarr(
         if not h5_path.exists():
             raise PathNotFoundError(str(h5_path))
 
-    if zarr_path is None:
-        zarr_path = h5_path.with_suffix(".zarr")
-    else:
-        zarr_path = Path(zarr_path)
-        if not zarr_path.is_absolute():
-            check_path(str(zarr_path))
-
-    if zarr_path.exists() and not overwrite:
-        raise SciTeXIOError(
-            f"Zarr store already exists: {zarr_path}",
-            suggestion="Use overwrite=True to replace existing store",
-        )
+    zarr_path = h5_path.with_suffix(".zarr") if zarr_path is None else Path(zarr_path)
+    destination = _resolve_parent(zarr_path)
+    source_entry = _resolve_parent(h5_path)
 
     compressor_obj = get_zarr_compressor(compressor)
 
     if show_progress:
-        log.info(f"Migrating HDF5 to Zarr:")
+        log.info("Migrating HDF5 to Zarr:")
         log.info(f" Source: {h5_path}")
         log.info(f" Target: {zarr_path}")
         log.info(f" Compressor: {compressor}")
@@ -109,22 +99,31 @@ def migrate_h5_to_zarr(
     try:
         with h5py.File(str(h5_path), "r") as h5_file:
             from .._path_modules._old_file import new_beside
+            from .._path_modules._publication_lock import publication_lock
 
-            # An earlier store is replaced when the new one is complete.
-            with new_beside(zarr_path) as new_path:
-                zarr_store = zarr.open(new_path, mode="w")
-                copy_h5_attributes(h5_file, zarr_store)
-                migrate_group(
-                    h5_file, zarr_store, compressor_obj, chunks, show_progress
-                )
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with publication_lock(destination.parent):
+                _check_destination(destination, source_entry, overwrite)
+                with new_beside(
+                    destination,
+                    follow_links=False,
+                    check_replaced=lambda prior: _check_zarr_replacement(
+                        Path(prior), overwrite
+                    ),
+                ) as new_path:
+                    zarr_store = zarr.open(new_path, mode="w")
+                    copy_h5_attributes(h5_file, zarr_store)
+                    migrate_group(
+                        h5_file, zarr_store, compressor_obj, chunks, show_progress
+                    )
 
-                if show_progress:
-                    log.info("Migration complete!")
-
-                if validate:
                     if show_progress:
-                        log.info("Validating migration...")
-                    validate_migration(h5_file, zarr_store, show_progress)
+                        log.info("Migration complete!")
+
+                    if validate:
+                        if show_progress:
+                            log.info("Validating migration...")
+                        validate_migration(h5_file, zarr_store, show_progress)
 
     except OSError as e:
         if "Unable to open file" in str(e) or "bad symbol table" in str(e):
@@ -136,9 +135,11 @@ def migrate_h5_to_zarr(
             )
         else:
             raise SciTeXIOError(
-                f"Failed to open HDF5 file: {h5_path}",
+                f"Could not convert {h5_path} to {zarr_path}: {e}",
                 context={"error": str(e)},
             )
+    except SciTeXIOError:
+        raise
     except Exception as e:
         raise SciTeXIOError(
             f"Migration failed: {str(e)}",
@@ -147,6 +148,47 @@ def migrate_h5_to_zarr(
         )
 
     return str(zarr_path)
+
+
+def _resolve_parent(path):
+    """Resolve the parent while preserving a final symbolic link."""
+    return Path(os.path.abspath(path.parent.resolve() / path.name))
+
+
+def _check_destination(destination, source_entry, overwrite):
+    if destination.is_symlink():
+        raise SciTeXIOError(f"Cannot migrate to a symbolic link: {destination}")
+    if not destination.exists():
+        return
+    if not overwrite:
+        raise SciTeXIOError(
+            f"Zarr store already exists: {destination}",
+            suggestion="Use overwrite=True to replace existing store",
+        )
+    if Path.cwd().is_relative_to(destination):
+        raise SciTeXIOError(
+            f"Cannot overwrite the working directory or its ancestor: {destination}"
+        )
+    if source_entry.is_relative_to(
+        destination
+    ) or source_entry.resolve().is_relative_to(destination):
+        raise SciTeXIOError(
+            f"Cannot overwrite a destination containing the input HDF5: {destination}"
+        )
+    _check_zarr_replacement(destination, overwrite)
+
+
+def _check_zarr_replacement(directory, overwrite):
+    if not overwrite:
+        raise SciTeXIOError(
+            "A destination appeared during migration; the earlier store was kept"
+        )
+    from .._path_modules._zarr_directory import check_zarr_directory
+
+    try:
+        check_zarr_directory(directory, zarr.open_group)
+    except ValueError as error:
+        raise SciTeXIOError(str(error)) from error
 
 
 def migrate_h5_to_zarr_batch(
@@ -186,19 +228,29 @@ def migrate_h5_to_zarr_batch(
     h5_paths = [Path(p) for p in h5_paths]
     if h5_paths and zarr is None:
         raise ImportError(
-            "HDF5-to-Zarr batch migration requires zarr; "
-            "install scitex-io[scientific]."
+            "HDF5-to-Zarr batch migration requires zarr; install scitex-io[scientific]."
         )
 
-    zarr_paths = []
-    for h5_path in h5_paths:
-        if output_dir is None:
-            zarr_path = h5_path.with_suffix(".zarr")
-        else:
-            output_dir_path = Path(output_dir)
-            output_dir_path.mkdir(parents=True, exist_ok=True)
-            zarr_path = output_dir_path / h5_path.with_suffix(".zarr").name
-        zarr_paths.append(zarr_path)
+    output_root = Path(output_dir) if output_dir is not None else None
+    zarr_paths = [
+        path.with_suffix(".zarr")
+        if output_root is None
+        else output_root / path.with_suffix(".zarr").name
+        for path in h5_paths
+    ]
+    destinations = {_resolve_parent(path) for path in zarr_paths}
+    if len(destinations) != len(zarr_paths):
+        raise SciTeXIOError("Multiple HDF5 inputs would write to the same Zarr store")
+    source_entries = [_resolve_parent(path) for path in h5_paths]
+    sources = [*source_entries, *(path.resolve() for path in source_entries)]
+    if overlap := destinations.intersection(
+        location for source in sources for location in (source, *source.parents)
+    ):
+        raise SciTeXIOError(
+            f"A Zarr destination contains a batch input HDF5: {min(overlap)}"
+        )
+    if zarr_paths and output_root is not None:
+        output_root.mkdir(parents=True, exist_ok=True)
 
     log.info(f"Migrating {len(h5_paths)} HDF5 files to Zarr format...")
 
