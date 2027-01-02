@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Mended
 
+- Failed first saves to a Zarr directory leave no partial store. A failed
+  replacement preserves the existing file.
+
 - Saving an animated GIF keeps edits to the selected frame, including frames after the first.
 
 ## [0.18.0] — 2027-01-02

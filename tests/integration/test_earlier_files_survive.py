@@ -427,14 +427,24 @@ def test_figure_archive_with_one_panel_keeps_the_panel_folder(tmp_path):
     assert sorted(_tree(result)) == ["A.plot/spec.json"]
 
 
-def test_file_comes_back_when_a_folder_was_begun_in_its_place(tmp_path):
+def test_failed_zarr_first_write_leaves_no_store(tmp_path):
     # Arrange
     path = tmp_path / "store.zarr"
-    path.write_text("a file")
     # Act
     error = _error(sio.save, {"x": Unsavable()}, str(path), verbose=False)
     # Assert
-    assert (error, _tree(tmp_path)) == (TypeError, {"store.zarr": b"a file"})
+    assert (error, list(tmp_path.iterdir())) == (TypeError, [])
+
+
+def test_failed_zarr_replacement_keeps_the_existing_file(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    path.write_text("a file")
+    before = _tree(tmp_path), path.stat().st_ino
+    # Act
+    error = _error(sio.save, {"x": Unsavable()}, str(path), verbose=False)
+    # Assert
+    assert (error, _tree(tmp_path), path.stat().st_ino) == (TypeError, *before)
 
 
 def _error_when_first_moved(then, call, *args, **kwargs):
