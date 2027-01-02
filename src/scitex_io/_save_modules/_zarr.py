@@ -10,6 +10,7 @@ import time
 import uuid
 import zipfile
 from contextlib import contextmanager
+from pathlib import Path
 
 __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
@@ -18,6 +19,7 @@ __DIR__ = os.path.dirname(__FILE__)
 from typing import Any, Optional
 
 import numpy as np
+
 try:
     import zarr
 except ImportError:  # optional: pip install scitex-io[all]
@@ -48,9 +50,7 @@ _OWN_FILES = {"zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata"}
 def _require_zarr_save(spath, compressor, store_type):
     """Resolve required Zarr components without creating a codec or store."""
     if zarr is None:
-        raise ImportError(
-            "Zarr saving requires zarr; install scitex-io[scientific]."
-        )
+        raise ImportError("Zarr saving requires zarr; install scitex-io[scientific].")
     if isinstance(compressor, str) and (GzipCodec is None or ZstdCodec is None):
         raise ImportError(
             "Zarr string compression requires GzipCodec and ZstdCodec; "
@@ -167,7 +167,6 @@ def _save_zarr(
         }
         compressor = compressor_map.get(compressor.lower(), [ZstdCodec(level=3)])
 
-
     # Save datasets. Zarr v3 deprecated `Group.create_dataset` in favour
     # of `Group.create_array`. Use create_array with explicit shape/
     # dtype derived from the input array — that's the new contract.
@@ -181,7 +180,9 @@ def _save_zarr(
                 arr = np.array(data)
                 ds = _create(target_group, dataset_name, arr, compressors=None)
                 ds[...] = arr
-            elif isinstance(data, (int, float, bool)) and np.array(data).dtype != object:
+            elif (
+                isinstance(data, (int, float, bool)) and np.array(data).dtype != object
+            ):
                 # Scalar — wrap in 0-d array.
                 arr = np.array(data)
                 ds = _create(target_group, dataset_name, arr)
@@ -256,16 +257,27 @@ def _save_zarr(
             shutil.rmtree(room, ignore_errors=True)
     else:
         # An earlier group of this name is replaced when the new one is complete.
-        group = root
+        from .._path_modules._zarr_directory import check_zarr_directory
+
         with _one_at_a_time(spath):
+            group = root
+            parent = Path(spath)
             for part in parts[:-1]:
+                parent /= part
+                if parent.is_symlink():
+                    raise ValueError(
+                        f"Cannot save through a Zarr group symlink: {parent}"
+                    )
                 group = group[part] if part in group else group.create_group(part)
-        with new_beside(os.path.join(spath, *parts)) as new_path:
-            write_datasets(
-                zarr.open_group(
-                    new_path, mode="w", zarr_format=root.metadata.zarr_format
+            destination = parent / parts[-1]
+            if destination.is_symlink() or destination.exists():
+                check_zarr_directory(destination, zarr.open)
+            with new_beside(destination, follow_links=False) as new_path:
+                write_datasets(
+                    zarr.open_group(
+                        new_path, mode="w", zarr_format=root.metadata.zarr_format
+                    )
                 )
-            )
 
     # The list of a consolidated store does not know what was just written.
     if getattr(root.metadata, "consolidated_metadata", None) is not None:
@@ -275,12 +287,15 @@ def _save_zarr(
     if store_type == "directory" and consolidate_metadata:
         try:
             zarr.consolidate_metadata(spath)
-            log.info(f"✅ Saved to Zarr (consolidated): {spath}" + (f"/{key}" if key else ""))
+            log.info(
+                f"✅ Saved to Zarr (consolidated): {spath}" + (f"/{key}" if key else "")
+            )
         except:
             log.info(f"✅ Saved to Zarr: {spath}" + (f"/{key}" if key else ""))
     else:
-        log.info(f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else ""))
-
+        log.info(
+            f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else "")
+        )
 
 
 _mine = threading.local()  # folders that this thread has locked

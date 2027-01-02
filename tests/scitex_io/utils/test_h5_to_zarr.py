@@ -127,6 +127,63 @@ def test_migrate_refuses_a_dangling_output_symlink(tmp_path):
     )
 
 
+@pytest.mark.parametrize("extra", ["notes.txt", "group_a/notes.txt", "flat/c/999/0"])
+def test_migrate_refuses_foreign_files_inside_a_zarr_store(tmp_path, extra):
+    # Arrange
+    from scitex_io.utils._compat import SciTeXIOError
+
+    source = _build_h5(tmp_path / "source.h5")
+    destination = Path(migrate_h5_to_zarr(source, show_progress=False))
+    foreign = destination / extra
+    foreign.parent.mkdir(parents=True, exist_ok=True)
+    foreign.write_bytes(b"keep this")
+    # Act
+    try:
+        migrate_h5_to_zarr(source, destination, overwrite=True, show_progress=False)
+    except SciTeXIOError:
+        rejected = True
+    else:
+        rejected = False
+    # Assert
+    contents = foreign.read_bytes() if foreign.is_file() else None
+    assert (rejected, contents) == (True, b"keep this")
+
+
+def test_zarr_key_replacement_refuses_foreign_files(tmp_path):
+    # Arrange
+    from scitex_io import save
+
+    destination = tmp_path / "store.zarr"
+    save({"old": np.arange(3)}, destination, key="run", verbose=False)
+    foreign = destination / "run" / "notes.txt"
+    foreign.write_text("keep this")
+    # Act
+    try:
+        save({"new": np.arange(3)}, destination, key="run", verbose=False)
+    except ValueError:
+        rejected = True
+    else:
+        rejected = False
+    # Assert
+    contents = foreign.read_text() if foreign.is_file() else None
+    assert (rejected, contents) == (True, "keep this")
+
+
+@pytest.mark.parametrize("zarr_format", [2, 3])
+def test_migrate_replaces_clean_stores_of_both_formats(tmp_path, zarr_format):
+    # Arrange
+    source = _build_h5(tmp_path / "source.h5")
+    destination = tmp_path / "old.zarr"
+    old = zarr.open_group(destination, mode="w", zarr_format=zarr_format)
+    old.create_array("scalar", data=np.array(8))
+    old.create_array("old_data", data=np.arange(24).reshape(4, 6), chunks=(2, 2))
+    # Act
+    migrate_h5_to_zarr(source, destination, overwrite=True, show_progress=False)
+    # Assert
+    _assert_roundtrip(source, destination)
+    assert set(zarr.open_group(destination, mode="r").keys()) == {"flat", "group_a"}
+
+
 def test_migrate_batch_refuses_duplicate_output_stems(tmp_path):
     # Arrange
     from scitex_io.utils._compat import SciTeXIOError

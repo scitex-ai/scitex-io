@@ -169,17 +169,12 @@ def _check_destination(destination, source_entry, overwrite):
         raise SciTeXIOError(
             f"Cannot overwrite a destination containing the input HDF5: {destination}"
         )
-    if not destination.is_dir():
-        raise SciTeXIOError(
-            f"Cannot overwrite a non-directory destination: {destination}"
-        )
-    if any(destination.iterdir()):
-        try:
-            zarr.open_group(destination, mode="r")
-        except (ValueError, OSError) as error:
-            raise SciTeXIOError(
-                f"Cannot overwrite a directory that is not a Zarr group: {destination}"
-            ) from error
+    from .._path_modules._zarr_directory import check_zarr_directory
+
+    try:
+        check_zarr_directory(destination, zarr.open_group)
+    except ValueError as error:
+        raise SciTeXIOError(str(error)) from error
 
 
 def migrate_h5_to_zarr_batch(
