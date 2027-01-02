@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import h5py
@@ -17,7 +18,6 @@ import pytest
 from PIL import Image
 
 import scitex_io as sio
-from scitex_io._path_modules._old_file import old_files_kept
 from scitex_io.bundle import _core as bundles
 
 matplotlib.use("Agg")
@@ -1000,6 +1000,20 @@ def test_new_recipe_stays_when_only_its_check_fails(tmp_path):
     assert (rows in (5, 6), written, Path(path).exists()) == (True, True, True)
 
 
+def test_recorded_resave_keeps_unrelated_data_in_the_recipe_folder(tmp_path):
+    # Arrange
+    picture = tmp_path / "x.png"
+    sio.save(_recorded(3), str(picture), verbose=False)
+    notes = tmp_path / "x_data" / "notes.txt"
+    notes.write_text("Keep these notes.")
+
+    # Act
+    sio.save(_recorded(5), str(picture), verbose=False)
+
+    # Assert
+    assert notes.read_text() == "Keep these notes."
+
+
 @pytest.mark.skipif(os.geteuid() == 0, reason="root may write everywhere")
 def test_caption_recipe_and_data_come_back_when_the_caption_fails(tmp_path):
     # Arrange: figrecipe writes the caption last, into the file that is there
@@ -1014,75 +1028,6 @@ def test_caption_recipe_and_data_come_back_when_the_caption_fails(tmp_path):
         True,
         PermissionError,
         before,
-    )
-
-
-def test_folder_and_file_come_back_after_an_error(tmp_path):
-    # Arrange: the data folder is a link to another place
-    (tmp_path / "far").mkdir()
-    (tmp_path / "x_data").symlink_to("far")
-    (tmp_path / "x_data/a.csv").write_text("earlier")
-    (tmp_path / "x.yaml").write_text("earlier")
-    before = {"x.yaml": b"earlier", "far/a.csv": b"earlier"}
-
-    def spoil():
-        with old_files_kept([tmp_path / "x_data", tmp_path / "x.yaml"]):
-            (tmp_path / "x_data/a.csv").write_text("half")
-            (tmp_path / "x_data/b.csv").write_text("new")
-            (tmp_path / "x.yaml").unlink()
-            raise TypeError
-
-    # Act
-    error = _error(spoil)
-    # Assert
-    assert (error, _tree(tmp_path), (tmp_path / "x_data").is_symlink()) == (
-        TypeError,
-        before,
-        True,
-    )
-
-
-@pytest.mark.skipif(os.geteuid() == 0, reason="root may write everywhere")
-def test_copy_stays_when_the_earlier_folder_cannot_be_put_back(tmp_path):
-    # Arrange
-    data = tmp_path / "x_data"
-    data.mkdir()
-    (data / "a.csv").write_text("earlier")
-
-    def spoil():
-        with old_files_kept([data]):
-            (data / "a.csv").write_text("half")
-            data.chmod(0o555)  # nothing in it can be removed
-            raise OSError("disk full")
-
-    # Act
-    error = _error(spoil)
-    data.chmod(0o755)
-    # Assert
-    copies = [path.read_text() for path in tmp_path.glob(".*.old/x_data/a.csv")]
-    assert (error, copies) == (PermissionError, ["earlier"])
-
-
-def test_written_caption_is_restored_if_a_later_write_fails(tmp_path):
-    # Arrange
-    from scitex_io._save_modules._image import _files_of_recipe
-
-    picture = tmp_path / "x.png"
-    caption = picture.with_suffix(".tex")
-    caption.write_text("Earlier caption.", encoding="utf-8")
-
-    def save_then_fail():
-        with old_files_kept(_files_of_recipe(str(picture))):
-            caption.write_text("New caption.", encoding="utf-8")
-            (tmp_path / "missing" / "result.txt").write_text("New result.")
-
-    # Act
-    error = _error(save_then_fail)
-
-    # Assert
-    assert (error, caption.read_text(encoding="utf-8")) == (
-        FileNotFoundError,
-        "Earlier caption.",
     )
 
 
@@ -1141,3 +1086,51 @@ def test_failed_recorded_save_never_falls_back_to_a_plain_picture(tmp_path):
     )
     # Assert
     assert (error, _tree(tmp_path)) == (ValueError, before)
+
+
+@pytest.mark.parametrize("earlier", [{}, {"result.png": b"earlier picture"}])
+def test_failed_recorded_save_keeps_another_writers_completed_figure(tmp_path, earlier):
+    # Arrange
+    picture = tmp_path / "result.png"
+    for name, content in earlier.items():
+        (tmp_path / name).write_bytes(content)
+    failing_save_started = threading.Event()
+    successful_save_finished = threading.Event()
+
+    class Recording:
+        def __init__(self, fails=False):
+            self.fails = fails
+
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            if self.fails:
+                unfinished = Path(path)
+                unfinished.write_bytes(b"unfinished picture")
+                unfinished.with_suffix(".yaml").write_text("unfinished recipe")
+                failing_save_started.set()
+                successful_save_finished.wait(10)
+                raise OSError("write stopped")
+            output = Path(path)
+            output.write_bytes(b"finished picture")
+            output.with_suffix(".yaml").write_text("finished recipe")
+
+    def save(recording):
+        return _error(sio.save, recording, str(picture), verbose=False, no_csv=True)
+
+    # Act
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        failed = pool.submit(save, Recording(fails=True))
+        failing_save_started.wait(10)
+        try:
+            succeeded = pool.submit(save, Recording()).result(timeout=10)
+        finally:
+            successful_save_finished.set()
+        failure = failed.result(timeout=10)
+    # Assert
+    assert (failure, succeeded, _tree(tmp_path)) == (
+        OSError,
+        None,
+        {"result.png": b"finished picture", "result.yaml": b"finished recipe"},
+    )

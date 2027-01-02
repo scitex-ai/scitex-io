@@ -415,6 +415,11 @@ def save(
         # ``mode="a"`` only adds rows.
         is_csv = spath_final.lower().endswith(".csv")
         module = getattr(handler, "__module__", None)
+        staged_recipe = False
+        if handler is handle_image_with_csv:
+            from ._save_modules._image import stages_recipe
+
+            staged_recipe = stages_recipe(obj, spath_final)
         is_zarr = module == "scitex_io._save_modules._zarr"
         store_type = kwargs.get("store_type", "auto")
         is_zip = store_type == "zip" or (
@@ -422,6 +427,7 @@ def save(
         )
         if (
             module == "scitex_io._save_modules._hdf5"
+            or staged_recipe
             or _writes_one_whole_file(handler, spath_final, kwargs)
             or (
                 handler is handle_image_with_csv

@@ -9,9 +9,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- If a FigRecipe save fails while writing, restore the previous picture and its sidecar files,
-  remove outputs created by the failed save, and report the error. If the reproducibility
-  check fails after writing the new picture and recipe, keep both and emit a warning.
+- Stage FigRecipe pictures and their sidecars before publishing them. Failed renders leave
+  existing and concurrent saves in place. If only the reproducibility check fails, keep
+  the completed picture and recipe and emit a warning.
 
 ## [0.18.0] — 2027-01-02
 

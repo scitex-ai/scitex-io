@@ -8,13 +8,13 @@ __FILE__ = __file__
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
 
-import glob
 import io as _io
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
-from .._path_modules._old_file import old_files_kept
 from ._pillow import write_picture
 
 plotly = try_import_optional("plotly")
@@ -102,24 +102,15 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
     return {k: v for k, v in kwargs.items() if k in _FIGRECIPE_SAVEFIG_KEYS}
 
 
-def _files_of_recipe(spath):
-    """The picture and the sidecars with fixed names."""
-    stem, extension = os.path.splitext(spath)
-    return [
-        spath,
-        *(f"{stem}{suffix}" for suffix in (".yaml", ".csv", ".tex", "_data")),
-        f"{stem}-not-reproduced{extension}",
-    ]
-
-
-def _recipe_extras(spath):
-    """Sidecars whose names depend on the contents of the figure."""
-    stem = os.path.splitext(spath)[0]
-    return [
-        name
-        for pattern in ("_hitmap.*", "_*legend*")
-        for name in glob.glob(f"{glob.escape(stem)}{pattern}")
-    ]
+def stages_recipe(obj, spath):
+    """Whether the image writer stages the picture and its recipe together."""
+    return _is_recording_figure(obj) and Path(spath).suffix.lower() in {
+        ".png",
+        ".svg",
+        ".pdf",
+        ".tiff",
+        ".tif",
+    }
 
 
 def _savefig(obj, spath, **kwargs):
@@ -130,31 +121,53 @@ def _savefig(obj, spath, **kwargs):
         except Exception:
             obj.figure.savefig(spath, **kwargs)
         return
-    recipe = f"{os.path.splitext(spath)[0]}.yaml"
-    earlier = _stamp(recipe)
-    with old_files_kept(
-        _files_of_recipe(spath), discover=lambda: _recipe_extras(spath)
-    ):
+    target = Path(spath)
+    # Keep the original basename so references between staged sidecars are unchanged.
+    with TemporaryDirectory(prefix=".figrecipe-", dir=target.parent) as folder:
+        staged = Path(folder) / target.name
+        validation_error = None
         try:
-            obj.savefig(spath, **kwargs)
+            obj.savefig(str(staged), **kwargs)
         except ValueError as error:
             # FigRecipe checks reproducibility after writing the picture and recipe.
             if (
                 not str(error).startswith("Reproducibility validation failed")
-                or _stamp(recipe) == earlier
-                or not os.path.exists(spath)
+                or not staged.with_suffix(".yaml").is_file()
+                or not staged.is_file()
             ):
                 raise
-            logger.warning(f"{spath} is saved with its recipe, but: {error}")
+            validation_error = error
+        _publish_recipe_files(staged, target)
+        if validation_error is not None:
+            logger.warning(f"{spath} is saved with its recipe, but: {validation_error}")
 
 
-def _stamp(path):
-    """Something that changes when the file is replaced; None without a file."""
-    try:
-        found = os.stat(path)
-    except OSError:
-        return None
-    return found.st_ino, found.st_mtime_ns
+def _publish_recipe_files(staged, target):
+    """Move only this save's files, with the main picture published last.
+
+    Each file replaces its destination atomically. The family is not a
+    filesystem transaction: a rename failure may leave earlier moves in place.
+    """
+    outputs = sorted(
+        staged.parent.rglob("*"),
+        key=lambda path: (path == staged, len(path.parts), path),
+    )
+    destinations = [
+        (source, target.parent / source.relative_to(staged.parent)) for source in outputs
+    ]
+    for source, destination in destinations:
+        is_directory = source.is_dir() and not source.is_symlink()
+        if destination.exists() and not os.access(destination, os.W_OK):
+            raise PermissionError(f"Cannot overwrite {destination}")
+        if is_directory and destination.is_symlink():
+            raise NotADirectoryError(destination)
+        if destination.exists() and destination.is_dir() != is_directory:
+            raise FileExistsError(f"Cannot change the file type of {destination}")
+    for source, destination in destinations:
+        if source.is_dir() and not source.is_symlink():
+            destination.mkdir(exist_ok=True)
+        else:
+            os.replace(source, destination)
 
 
 def _resolution(image):
