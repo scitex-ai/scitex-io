@@ -316,14 +316,18 @@ def _pictures_in(image):
             "current one is saved."
         )
         count = 1
-    changed = (image.mode, image.getpalette(), image.tobytes()) != (
+    changed = _pixels_changed(image, shown)
+    if changed:
+        _put_back(image, shown)
+    return count, changed
+
+
+def _pixels_changed(image, shown):
+    return (image.mode, image.getpalette(), image.tobytes()) != (
         shown.mode,
         shown.getpalette(),
         shown.tobytes(),
     )
-    if changed:
-        _put_back(image, shown)
-    return count, changed
 
 
 def _put_back(image, shown):
@@ -395,6 +399,21 @@ def _write_gif(image, spath):
         image.seek(count - 1)  # Pillow goes back only from the last one
         image.load()
     try:
+        if image.format == "GIF" and page:
+            image.seek(0)
+            image.seek(page)
+            if _pixels_changed(image, shown):
+                # The GIF encoder restarts at frame zero and rereads later frames.
+                frames = []
+                for index in range(count):
+                    image.seek(index)
+                    frames.append(shown if index == page else image.copy())
+                first, *others = frames
+                # These are composited snapshots. Clear a frame before drawing the next.
+                write_picture(
+                    first, spath, save_all=True, append_images=others, disposal=2
+                )
+                return
         write_picture(image, spath, save_all=True)
     finally:
         image.seek(page)

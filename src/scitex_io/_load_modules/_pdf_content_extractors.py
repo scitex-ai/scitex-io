@@ -280,7 +280,9 @@ def _extract_images(
         save_as_jpg: If True, convert all images to JPG format (default: True)
 
     Returns:
-        List of dicts containing image metadata and paths
+        List of dicts containing image metadata and paths. ``page`` counts from 1;
+        ``bboxes`` holds (x0, y0, x1, y1) in points from the top left of the page
+        for each place where the image is shown, none if it is not shown.
     """
     if not FITZ_AVAILABLE:
         raise ImportError(
@@ -305,6 +307,7 @@ def _extract_images(
                 image_info = {
                     "page": page_num + 1,
                     "index": img_index,
+                    "bboxes": [tuple(box) for box in page.get_image_rects(xref)],
                     "width": base_image["width"],
                     "height": base_image["height"],
                     "colorspace": base_image["colorspace"],

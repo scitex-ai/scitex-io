@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supported Formats &mdash; SciTeX IO v0.17.0</title>
+  <title>Supported Formats &mdash; SciTeX IO v0.19.0</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -16,7 +16,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=0c3dd48d"></script>
+      <script src="_static/documentation_options.js?v=e201715b"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -327,7 +327,7 @@ automatically from the file extension.</p>
 <td><p>h5py</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>Zarr</strong></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">.zarr</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.zarr</span></code>, <code class="docutils literal notranslate"><span class="pre">.zarr.zip</span></code></p></td>
 <td><p>Yes</p></td>
 <td><p>Yes</p></td>
 <td><p>zarr</p></td>
@@ -488,8 +488,10 @@ SciPy would discard imaginary components.</p>
 <ul class="simple">
 <li><p><strong>Override</strong> a built-in format (e.g., use a custom CSV parser)</p></li>
 <li><p><strong>Extend</strong> with new formats (e.g., <code class="docutils literal notranslate"><span class="pre">.arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">.orc</span></code>, custom binary)</p></li>
-<li><p><strong>Swap</strong> backends without changing calling code</p></li>
 </ul>
+<p>Zarr stores that contain pickled values require <code class="docutils literal notranslate"><span class="pre">load(path,</span> <span class="pre">allow_pickle=True)</span></code>
+(or <code class="docutils literal notranslate"><span class="pre">explorer.load(key,</span> <span class="pre">allow_pickle=True)</span></code>). Enable this only for trusted stores.
+- <strong>Swap</strong> backends without changing calling code</p>
 </section>
 <section id="optional-dependencies">
 <h2>Optional Dependencies<a class="headerlink" href="#optional-dependencies" title="Link to this heading"></a></h2>
