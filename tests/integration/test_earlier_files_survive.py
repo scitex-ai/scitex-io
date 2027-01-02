@@ -378,7 +378,10 @@ def test_file_behind_a_link_is_the_one_replaced(tmp_path):
     # Act
     bundles.pack(source, link)
     # Assert
-    assert (link.is_symlink(), zipfile.is_zipfile(tmp_path / "real.zip")) == (True, True)
+    assert (link.is_symlink(), zipfile.is_zipfile(tmp_path / "real.zip")) == (
+        True,
+        True,
+    )
 
 
 @pytest.mark.parametrize("name", ["x.plot", "old", "new"])
@@ -924,7 +927,9 @@ def _numbers_in(path):
     loaded = sio.load(path, cache=False)
     if path.endswith((".txt", ".tex")):
         loaded = Path(path).read_text().split()
-    values = loaded["v"] if path.endswith((".json", ".yaml", ".pkl", ".csv")) else loaded
+    values = (
+        loaded["v"] if path.endswith((".json", ".yaml", ".pkl", ".csv")) else loaded
+    )
     return len(values), len(set(values))
 
 
@@ -1188,7 +1193,8 @@ def test_concurrent_successful_recorded_saves_keep_image_and_recipe_together(tmp
 
 
 @pytest.mark.skipif(
-    os.name != "posix" or os.geteuid() == 0, reason="requires POSIX directory permissions"
+    os.name != "posix" or os.geteuid() == 0,
+    reason="requires POSIX directory permissions",
 )
 @pytest.mark.parametrize("failure_name", ["x.yaml", "x.png"])
 def test_recorded_publication_failure_restores_prior_files(tmp_path, failure_name):
@@ -1244,6 +1250,85 @@ def test_recorded_publication_failure_restores_prior_files(tmp_path, failure_nam
     ) == (PermissionError, before, True, False)
 
 
+@pytest.fixture
+def recording_with_legend():
+    figure = matplotlib.figure.Figure()
+    axis = figure.subplots()
+    (line,) = axis.plot([0, 1])
+    figure._separate_legend_params = [
+        dict(
+            figsize=(2, 1),
+            handles=[line],
+            labels=["line"],
+            frameon=False,
+            fancybox=False,
+            shadow=False,
+            kwargs={},
+            axis_id="ax",
+        )
+    ]
+
+    class Recording:
+        _fig_mpl = figure
+
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            figure.savefig(path)
+            Path(path).with_suffix(".yaml").write_text("title: test\n")
+
+    return Recording()
+
+
+def _logged_legend_paths(caplog):
+    return [
+        record.message.split(" (", 1)[0]
+        for record in caplog.records
+        if record.message.startswith("Saved legend to:")
+    ]
+
+
+def test_recorded_legend_reports_its_final_path(
+    tmp_path, caplog, recording_with_legend
+):
+    # Arrange
+    picture = tmp_path / "result.png"
+    legend = tmp_path / "result_ax_legend.png"
+
+    # Act
+    with caplog.at_level("INFO"):
+        sio.save(recording_with_legend, str(picture), verbose=False, no_csv=True)
+
+    # Assert
+    assert (legend.is_file(), _logged_legend_paths(caplog)) == (
+        True,
+        [f"Saved legend to: {legend}"],
+    )
+
+
+def test_recorded_legend_reports_no_success_if_placement_fails(
+    tmp_path, caplog, recording_with_legend
+):
+    # Arrange
+    picture = tmp_path / "result.png"
+    picture.mkdir()
+    legend = tmp_path / "result_ax_legend.png"
+
+    # Act
+    with caplog.at_level("INFO"):
+        error = _error(
+            sio.save, recording_with_legend, str(picture), verbose=False, no_csv=True
+        )
+
+    # Assert
+    assert (error, legend.exists(), _logged_legend_paths(caplog)) == (
+        FileExistsError,
+        False,
+        [],
+    )
+
+
 def test_recorded_save_keeps_earlier_files_when_separate_legend_fails(tmp_path):
     # Arrange
     picture = tmp_path / "result.png"
@@ -1271,7 +1356,8 @@ def test_recorded_save_keeps_earlier_files_when_separate_legend_fails(tmp_path):
 
 
 @pytest.mark.skipif(
-    os.name != "posix" or os.geteuid() == 0, reason="requires POSIX directory permissions"
+    os.name != "posix" or os.geteuid() == 0,
+    reason="requires POSIX directory permissions",
 )
 @pytest.mark.parametrize("recipe_mode", [0o600, 0o400], ids=["writable", "read_only"])
 def test_recorded_publication_handles_a_read_only_destination(tmp_path, recipe_mode):
@@ -1330,5 +1416,6 @@ def test_recorded_publication_handles_a_read_only_destination(tmp_path, recipe_m
 
     # Assert
     assert (type(error), recipe.read_bytes(), backups) == (
-        PermissionError, *expected[recipe_mode]
+        PermissionError,
+        *expected[recipe_mode],
     )
