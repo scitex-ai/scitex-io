@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io._save &mdash; SciTeX IO v0.17.0</title>
+  <title>scitex_io._save &mdash; SciTeX IO v0.19.0</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -15,7 +15,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=0c3dd48d"></script>
+      <script src="../../_static/documentation_options.js?v=e201715b"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -689,6 +689,11 @@
         <span class="c1"># ``mode="a"`` only adds rows.</span>
         <span class="n">is_csv</span> <span class="o">=</span> <span class="n">spath_final</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".csv"</span><span class="p">)</span>
         <span class="n">module</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">handler</span><span class="p">,</span> <span class="s2">"__module__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">staged_recipe</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">handler</span> <span class="ow">is</span> <span class="n">handle_image_with_csv</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">._save_modules._image</span><span class="w"> </span><span class="kn">import</span> <span class="n">stages_recipe</span>
+
+            <span class="n">staged_recipe</span> <span class="o">=</span> <span class="n">stages_recipe</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">spath_final</span><span class="p">)</span>
         <span class="n">is_zarr</span> <span class="o">=</span> <span class="n">module</span> <span class="o">==</span> <span class="s2">"scitex_io._save_modules._zarr"</span>
         <span class="n">store_type</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"store_type"</span><span class="p">,</span> <span class="s2">"auto"</span><span class="p">)</span>
         <span class="n">is_zip</span> <span class="o">=</span> <span class="n">store_type</span> <span class="o">==</span> <span class="s2">"zip"</span> <span class="ow">or</span> <span class="p">(</span>
@@ -696,6 +701,7 @@
         <span class="p">)</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="n">module</span> <span class="o">==</span> <span class="s2">"scitex_io._save_modules._hdf5"</span>
+            <span class="ow">or</span> <span class="n">staged_recipe</span>
             <span class="ow">or</span> <span class="n">_writes_one_whole_file</span><span class="p">(</span><span class="n">handler</span><span class="p">,</span> <span class="n">spath_final</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
             <span class="ow">or</span> <span class="p">(</span>
                 <span class="n">handler</span> <span class="ow">is</span> <span class="n">handle_image_with_csv</span>

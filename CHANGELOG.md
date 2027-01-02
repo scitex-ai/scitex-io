@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] — 2027-01-02
+
 ### New
 
 - `load("paper.pdf", mode="figures")` returns the page, position and caption of each detected
@@ -15,6 +17,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Mended
 
 - Saving an animated GIF keeps edits to the selected frame, including frames after the first.
+- Stage FigRecipe pictures, legends, and recipe files before publishing. If a final move
+  fails, restore the files that already moved and preserve backups if restoration is blocked.
+  Concurrent saves publish one at a time. A failed reproducibility check keeps the completed
+  picture and recipe and emits a warning.
 
 ## [0.18.0] — 2027-01-02
 
