@@ -422,10 +422,6 @@ def save(
 
             staged_recipe = stages_recipe(obj, spath_final)
         is_zarr = module == "scitex_io._save_modules._zarr"
-        store_type = kwargs.get("store_type", "auto")
-        is_zip = store_type == "zip" or (
-            store_type == "auto" and spath_final.lower().endswith(".zip")
-        )
         if (
             module == "scitex_io._save_modules._hdf5"
             or staged_recipe
@@ -436,12 +432,12 @@ def save(
             )
             or (is_csv and str(kwargs.get("mode", "w")).startswith("a"))
             or exclusive_csv
-            or (is_zarr and is_zip)  # replaced when the new archive is whole
+            or is_zarr  # Zarr stages new stores and updates to existing stores
         ):
             earlier = nullcontext()
         else:
             adds = bool(kwargs.get("append"))  # such as entries to a .bib file
-            in_place = is_csv or is_zarr or adds
+            in_place = is_csv or adds
             earlier = old_file_kept(spath_final, in_place=in_place)
 
         with capture_writes(spath_final) as capture:

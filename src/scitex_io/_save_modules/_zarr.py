@@ -18,6 +18,7 @@ __DIR__ = os.path.dirname(__FILE__)
 from typing import Any, Optional
 
 import numpy as np
+
 try:
     import zarr
 except ImportError:  # optional: pip install scitex-io[all]
@@ -48,9 +49,7 @@ _OWN_FILES = {"zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata"}
 def _require_zarr_save(spath, compressor, store_type):
     """Resolve required Zarr components without creating a codec or store."""
     if zarr is None:
-        raise ImportError(
-            "Zarr saving requires zarr; install scitex-io[scientific]."
-        )
+        raise ImportError("Zarr saving requires zarr; install scitex-io[scientific].")
     if isinstance(compressor, str) and (GzipCodec is None or ZstdCodec is None):
         raise ImportError(
             "Zarr string compression requires GzipCodec and ZstdCodec; "
@@ -80,6 +79,7 @@ def _save_zarr(
     store_type="auto",
     consolidate_metadata=False,
     _zip_store=None,
+    _building_directory=False,
     **kwargs,
 ):
     """
@@ -146,13 +146,26 @@ def _save_zarr(
     if store_type == "zip":
         root = zarr.open(_zip_store, mode="w")
     else:
-        # Directory store
-        # Remove file if it exists (tempfile creates files, but zarr needs directories)
-        if os.path.exists(spath) and not os.path.isdir(spath):
-            os.remove(spath)
-
-        # Open or create the store. One that cannot be opened is not replaced.
         with _one_at_a_time(spath):
+            if not _building_directory and not os.path.isdir(spath):
+                with new_beside(spath, follow_links=False) as staged_path:
+                    _save_zarr(
+                        obj,
+                        staged_path,
+                        key=key,
+                        compressor=compressor,
+                        chunks=chunks,
+                        store_type="directory",
+                        consolidate_metadata=consolidate_metadata,
+                        _building_directory=True,
+                        **kwargs,
+                    )
+                log.info(
+                    f"✅ Saved to Zarr (directory): {spath}"
+                    + (f"/{key}" if key else "")
+                )
+                return
+            # An earlier directory that cannot be opened is left in place.
             root = zarr.open(spath, mode="a")
 
     # Handle compressor configuration — zarr v3 accepts a list of
@@ -167,7 +180,6 @@ def _save_zarr(
         }
         compressor = compressor_map.get(compressor.lower(), [ZstdCodec(level=3)])
 
-
     # Save datasets. Zarr v3 deprecated `Group.create_dataset` in favour
     # of `Group.create_array`. Use create_array with explicit shape/
     # dtype derived from the input array — that's the new contract.
@@ -181,7 +193,9 @@ def _save_zarr(
                 arr = np.array(data)
                 ds = _create(target_group, dataset_name, arr, compressors=None)
                 ds[...] = arr
-            elif isinstance(data, (int, float, bool)) and np.array(data).dtype != object:
+            elif (
+                isinstance(data, (int, float, bool)) and np.array(data).dtype != object
+            ):
                 # Scalar — wrap in 0-d array.
                 arr = np.array(data)
                 ds = _create(target_group, dataset_name, arr)
@@ -272,15 +286,16 @@ def _save_zarr(
         zarr.consolidate_metadata(root.store)
 
     # Consolidate metadata if requested (directory stores only)
-    if store_type == "directory" and consolidate_metadata:
+    label = "directory"
+    if consolidate_metadata:
         try:
             zarr.consolidate_metadata(spath)
-            log.info(f"✅ Saved to Zarr (consolidated): {spath}" + (f"/{key}" if key else ""))
-        except:
-            log.info(f"✅ Saved to Zarr: {spath}" + (f"/{key}" if key else ""))
-    else:
-        log.info(f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else ""))
-
+        except Exception:
+            log.debug(f"Could not consolidate Zarr metadata at {spath}")
+        else:
+            label = "consolidated"
+    if not _building_directory:
+        log.info(f"✅ Saved to Zarr ({label}): {spath}" + (f"/{key}" if key else ""))
 
 
 _mine = threading.local()  # folders that this thread has locked

@@ -21,6 +21,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Mended
 
+- Failed first saves to a Zarr directory leave no partial store. A failed
+  replacement preserves the existing file.
+
 - Saving an animated GIF keeps edits to the selected frame, including frames after the first.
 - Stage FigRecipe pictures, legends, and recipe files before publishing. If a final move
   fails, restore the files that already moved and preserve backups if restoration is blocked.
