@@ -104,7 +104,13 @@ def migrate_h5_to_zarr(
             destination.parent.mkdir(parents=True, exist_ok=True)
             with publication_lock(destination.parent):
                 _check_destination(destination, source_entry, overwrite)
-                with new_beside(destination, follow_links=False) as new_path:
+                with new_beside(
+                    destination,
+                    follow_links=False,
+                    check_replaced=lambda prior: _check_zarr_replacement(
+                        Path(prior), overwrite
+                    ),
+                ) as new_path:
                     zarr_store = zarr.open(new_path, mode="w")
                     copy_h5_attributes(h5_file, zarr_store)
                     migrate_group(
@@ -169,10 +175,18 @@ def _check_destination(destination, source_entry, overwrite):
         raise SciTeXIOError(
             f"Cannot overwrite a destination containing the input HDF5: {destination}"
         )
+    _check_zarr_replacement(destination, overwrite)
+
+
+def _check_zarr_replacement(directory, overwrite):
+    if not overwrite:
+        raise SciTeXIOError(
+            "A destination appeared during migration; the earlier store was kept"
+        )
     from .._path_modules._zarr_directory import check_zarr_directory
 
     try:
-        check_zarr_directory(destination, zarr.open_group)
+        check_zarr_directory(directory, zarr.open_group)
     except ValueError as error:
         raise SciTeXIOError(str(error)) from error
 

@@ -272,7 +272,13 @@ def _save_zarr(
             destination = parent / parts[-1]
             if destination.is_symlink() or destination.exists():
                 check_zarr_directory(destination, zarr.open)
-            with new_beside(destination, follow_links=False) as new_path:
+            with new_beside(
+                destination,
+                follow_links=False,
+                check_replaced=lambda prior: check_zarr_directory(
+                    Path(prior), zarr.open
+                ),
+            ) as new_path:
                 write_datasets(
                     zarr.open_group(
                         new_path, mode="w", zarr_format=root.metadata.zarr_format

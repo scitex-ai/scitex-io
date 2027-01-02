@@ -108,10 +108,9 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         os.unlink(aside)
 
 
-
-def _exchange(new: str, path: str, old: str) -> None:
+def _exchange(new: str, path: str, old: str, check_replaced=None) -> None:
     """Put ``new`` at ``path``; what stood there goes to ``old``."""
-    if os.path.isfile(new) and not os.path.isdir(path):
+    if check_replaced is None and os.path.isfile(new) and not os.path.isdir(path):
         # One step, also when others are saving the same file at this moment.
         if os.path.isfile(path):
             shutil.copymode(path, new)
@@ -121,11 +120,15 @@ def _exchange(new: str, path: str, old: str) -> None:
         shutil.copymode(path, new)
     if os.path.lexists(path):
         os.rename(path, old)
+        if check_replaced is not None:
+            check_replaced(old)
     os.rename(new, path)
 
 
 @contextmanager
-def new_beside(path, follow_links: bool = True) -> Iterator[str]:
+def new_beside(
+    path, follow_links: bool = True, *, check_replaced=None
+) -> Iterator[str]:
     """Give a free path for a new file or folder that is to replace ``path``.
 
     When the block ends well, what it wrote takes the place of ``path``; when it
@@ -137,6 +140,9 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
 
     If the folder of an existing file allows nothing new, the file is written
     in place at the end.
+
+    For a staged directory, check_replaced validates the old entry after it
+    moves aside. An exception restores that entry and discards the staged one.
     """
     path = os.path.realpath(path) if follow_links else os.path.abspath(path)
     folder, name = os.path.split(path)
@@ -155,7 +161,7 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
             with old_file_kept(path, in_place=True):
                 shutil.copyfile(new, path)
         else:
-            _exchange(new, path, old)
+            _exchange(new, path, old, check_replaced)
         done = True
     finally:
         # The earlier one is removed only when the new one stands in its place.
@@ -166,7 +172,9 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
         else:
             shutil.rmtree(room, ignore_errors=True)
             if os.path.exists(room):
-                logger.warning(f"{room} could not be removed; it is not needed any more.")
+                logger.warning(
+                    f"{room} could not be removed; it is not needed any more."
+                )
 
 
 # EOF
