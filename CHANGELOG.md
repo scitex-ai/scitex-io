@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Mended
+
+- HDF5-to-Zarr migration accepts relative destinations and checks that an
+  overwrite does not replace an unrelated directory or a store containing an input.
+
 ## [0.19.0] — 2027-01-02
 
 ### New
