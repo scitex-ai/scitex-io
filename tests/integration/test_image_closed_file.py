@@ -59,6 +59,62 @@ def test_a_gif_still_holds_all_pictures(tmp_path, moving):
     assert count == 3
 
 
+def test_saving_an_edited_gif_keeps_the_later_picture_and_timing(tmp_path):
+    # Arrange
+    source = tmp_path / "source.gif"
+    first, *others = [Image.new("RGB", (4, 4), colour) for colour in _COLOURS]
+    durations = [100, 200, 300]
+    first.save(source, save_all=True, append_images=others, duration=durations, loop=2)
+    edited = (1, 2, 3)
+    with Image.open(source) as image:
+        image.seek(1)
+        image.load()
+        image.putpixel((0, 0), edited)
+        # Act
+        path = save(image, tmp_path / "copy.gif", verbose=False)
+        shown = (image.tell(), image.convert("RGB").getpixel((0, 0)))
+    with Image.open(path) as copy:
+        loop = copy.info.get("loop")
+        frames = []
+        for index in range(copy.n_frames):
+            copy.seek(index)
+            frames.append((copy.convert("RGB").getpixel((0, 0)), copy.info["duration"]))
+    # Assert
+    assert (shown, loop, frames) == (
+        (1, edited),
+        2,
+        list(zip((_COLOURS[0], edited, _COLOURS[2]), durations)),
+    )
+
+
+@pytest.mark.parametrize("disposal", [2, 3])
+def test_editing_a_gif_keeps_transparent_areas_of_each_frame(tmp_path, disposal):
+    # Arrange
+    source = tmp_path / "clear.gif"
+    frames = [Image.new("RGBA", (4, 4)) for _ in _COLOURS]
+    for index, (frame, colour) in enumerate(zip(frames, _COLOURS)):
+        frame.putpixel((index, 0), (*colour, 255))
+    frames[0].save(source, save_all=True, append_images=frames[1:], disposal=disposal)
+    with Image.open(source) as image:
+        image.seek(1)
+        image.putpixel((1, 0), (1, 2, 3, 255))
+        # Act
+        path = save(image, tmp_path / "copy.gif", verbose=False)
+    with Image.open(path) as copy:
+        visible = []
+        for index in range(copy.n_frames):
+            copy.seek(index)
+            row = copy.convert("RGBA")
+            pixels = [row.getpixel((x, 0)) for x in range(4)]
+            visible.append([(x, pixel) for x, pixel in enumerate(pixels) if pixel[3]])
+    # Assert
+    assert visible == [
+        [(0, (*_COLOURS[0], 255))],
+        [(1, (1, 2, 3, 255))],
+        [(2, (*_COLOURS[2], 255))],
+    ]
+
+
 def test_one_number_as_resolution_does_not_stop_a_jpeg(tmp_path):
     # Arrange
     image = Image.new("RGB", (4, 4))

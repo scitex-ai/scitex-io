@@ -77,7 +77,7 @@ def _select_backend(mode: str, requested: str) -> str:
             )
             return "fitz" if FITZ_AVAILABLE else "pypdf2"
 
-    elif mode in ["images", "scientific", "full"]:
+    elif mode in ["images", "figures", "scientific", "full"]:
         if FITZ_AVAILABLE:
             return "fitz"
         else:
