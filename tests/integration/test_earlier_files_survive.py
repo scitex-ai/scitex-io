@@ -1084,3 +1084,60 @@ def test_written_caption_is_restored_if_a_later_write_fails(tmp_path):
         FileNotFoundError,
         "Earlier caption.",
     )
+
+
+@pytest.mark.parametrize(
+    "earlier_files", [{}, {"result.png": b"earlier picture"}], ids=["new", "existing"]
+)
+def test_failed_recorded_save_leaves_no_new_outputs(tmp_path, earlier_files):
+    # Arrange
+    picture = tmp_path / "result.png"
+    for name, content in earlier_files.items():
+        (tmp_path / name).write_bytes(content)
+    before = _tree(tmp_path)
+
+    class BrokenRecording:
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            output = Path(path)
+            output.write_bytes(b"unfinished picture")
+            output.with_suffix(".tex").write_text("new caption")
+            output.with_name("result_hitmap.json").write_text("{}")
+            raise OSError("write stopped")
+
+    # Act
+    error = _error(
+        sio.save, BrokenRecording(), str(picture), verbose=False, no_csv=True
+    )
+    # Assert
+    assert (error, _tree(tmp_path)) == (OSError, before)
+
+
+def test_failed_recorded_save_never_falls_back_to_a_plain_picture(tmp_path):
+    # Arrange
+    picture = tmp_path / "result.png"
+    picture.write_bytes(b"earlier picture")
+    picture.with_suffix(".yaml").write_text("earlier recipe")
+    before = _tree(tmp_path)
+
+    class BrokenRecording:
+        class figure:
+            @staticmethod
+            def savefig(path, **kwargs):
+                Path(path).write_bytes(b"plain picture")
+
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            Path(path).write_bytes(b"unfinished picture")
+            raise ValueError("invalid recipe")
+
+    # Act
+    error = _error(
+        sio.save, BrokenRecording(), str(picture), verbose=False, no_csv=True
+    )
+    # Assert
+    assert (error, _tree(tmp_path)) == (ValueError, before)

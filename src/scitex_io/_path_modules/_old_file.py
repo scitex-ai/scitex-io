@@ -108,7 +108,6 @@ def old_file_kept(path: str, in_place: bool = False) -> Iterator[None]:
         os.unlink(aside)
 
 
-
 def _exchange(new: str, path: str, old: str) -> None:
     """Put ``new`` at ``path``; what stood there goes to ``old``."""
     if os.path.isfile(new) and not os.path.isdir(path):
@@ -125,19 +124,23 @@ def _exchange(new: str, path: str, old: str) -> None:
 
 
 @contextmanager
-def old_files_kept(paths) -> Iterator[None]:
+def old_files_kept(paths, *, discover=tuple) -> Iterator[None]:
     """Give the earlier files and folders ``paths`` back if the block fails.
 
     For a block that writes several files itself. They are copied first, into a
     folder ``.<random name>.old`` beside them; without room for that, the block
-    does not begin. If the process is killed, that folder stays.
+    does not begin. If the process is killed, that folder stays. On failure,
+    remove new outputs at the named paths or returned by ``discover()``.
     """
-    earlier = [os.path.abspath(path) for path in paths if os.path.exists(path)]
-    if not earlier:
-        yield
-        return
-    room = os.path.join(os.path.dirname(earlier[0]), f".{uuid.uuid4().hex}.old")
-    os.mkdir(room, 0o700)
+    named = tuple(map(os.path.abspath, paths))
+    outputs = dict.fromkeys((*named, *map(os.path.abspath, discover())))
+    present = {path for path in outputs if os.path.lexists(path)}
+    earlier = [path for path in outputs if os.path.exists(path)]
+    dangling_targets = {os.path.realpath(path) for path in present.difference(earlier)}
+    room = None
+    if earlier:
+        room = os.path.join(os.path.dirname(earlier[0]), f".{uuid.uuid4().hex}.old")
+        os.mkdir(room, 0o700)
     remove = True
     try:
         for path in earlier:
@@ -152,12 +155,18 @@ def old_files_kept(paths) -> Iterator[None]:
             remove = False
             for path in earlier:
                 _take_back(os.path.join(room, os.path.basename(path)), path)
+            new = set(named).union(map(os.path.abspath, discover()), dangling_targets)
+            for path in sorted(new - present):
+                if os.path.isdir(path) and not os.path.islink(path):
+                    shutil.rmtree(path)
+                elif os.path.lexists(path):
+                    os.unlink(path)
             remove = True
             raise
     finally:
-        if remove:
+        if room is not None and remove:
             shutil.rmtree(room, ignore_errors=True)
-        else:
+        elif room is not None:
             logger.error(f"Earlier files are in {room}")
 
 
@@ -214,7 +223,9 @@ def new_beside(path, follow_links: bool = True) -> Iterator[str]:
         else:
             shutil.rmtree(room, ignore_errors=True)
             if os.path.exists(room):
-                logger.warning(f"{room} could not be removed; it is not needed any more.")
+                logger.warning(
+                    f"{room} could not be removed; it is not needed any more."
+                )
 
 
 # EOF

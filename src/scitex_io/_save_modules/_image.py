@@ -103,12 +103,23 @@ def _figrecipe_savefig_kwargs(obj, kwargs):
 
 
 def _files_of_recipe(spath):
-    """What figrecipe writes beside the picture: recipe, data, caption, hitmap, legends."""
+    """The picture and the sidecars with fixed names."""
+    stem, extension = os.path.splitext(spath)
+    return [
+        spath,
+        *(f"{stem}{suffix}" for suffix in (".yaml", ".csv", ".tex", "_data")),
+        f"{stem}-not-reproduced{extension}",
+    ]
+
+
+def _recipe_extras(spath):
+    """Sidecars whose names depend on the contents of the figure."""
     stem = os.path.splitext(spath)[0]
-    names = [f"{stem}{rest}" for rest in (".yaml", ".csv", ".tex", "_data")]
-    for pattern in ("_hitmap.*", "_*legend*"):
-        names += glob.glob(f"{glob.escape(stem)}{pattern}")
-    return names
+    return [
+        name
+        for pattern in ("_hitmap.*", "_*legend*")
+        for name in glob.glob(f"{glob.escape(stem)}{pattern}")
+    ]
 
 
 def _savefig(obj, spath, **kwargs):
@@ -121,28 +132,20 @@ def _savefig(obj, spath, **kwargs):
         return
     recipe = f"{os.path.splitext(spath)[0]}.yaml"
     earlier = _stamp(recipe)
-    try:
-        with old_files_kept(_files_of_recipe(spath)):
-            try:
-                obj.savefig(spath, **kwargs)
-            except ValueError as error:
-                # figrecipe checks reproducibility after writing the picture and recipe.
-                if (
-                    not str(error).startswith("Reproducibility validation failed")
-                    or _stamp(recipe) == earlier
-                    or not os.path.exists(spath)
-                ):
-                    raise
-                logger.warning(f"{spath} is saved with its recipe, but: {error}")
-    except OSError:
-        raise
-    except Exception as error:
-        logger.warning(
-            f"{spath} is saved as a plain picture, without a recipe: {error}. "
-            "A recipe or data beside it belong to an earlier picture."
-        )
-        plain = {k: v for k, v in kwargs.items() if k in _MPL_SAVEFIG_KEYS}
-        obj.figure.savefig(spath, **plain)
+    with old_files_kept(
+        _files_of_recipe(spath), discover=lambda: _recipe_extras(spath)
+    ):
+        try:
+            obj.savefig(spath, **kwargs)
+        except ValueError as error:
+            # FigRecipe checks reproducibility after writing the picture and recipe.
+            if (
+                not str(error).startswith("Reproducibility validation failed")
+                or _stamp(recipe) == earlier
+                or not os.path.exists(spath)
+            ):
+                raise
+            logger.warning(f"{spath} is saved with its recipe, but: {error}")
 
 
 def _stamp(path):
@@ -399,8 +402,9 @@ def save_image(obj, spath, **kwargs):
             obj.write_image(file=spath, format="svg")
         # Matplotlib
         else:
-            files = _files_of_recipe(spath) if _is_recording_figure(obj) else []
-            with old_files_kept(files):
+            if _is_recording_figure(obj):
+                _savefig(obj, spath, format="svg")
+            else:
                 try:
                     obj.savefig(spath, format="svg")
                 except AttributeError:
@@ -423,8 +427,9 @@ def save_image(obj, spath, **kwargs):
                 write_picture(obj, spath, "PDF")
         # Matplotlib
         else:
-            files = _files_of_recipe(spath) if _is_recording_figure(obj) else []
-            with old_files_kept(files):
+            if _is_recording_figure(obj):
+                _savefig(obj, spath, format="pdf")
+            else:
                 try:
                     obj.savefig(spath, format="pdf")
                 except AttributeError:
