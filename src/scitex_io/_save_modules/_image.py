@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 import scitex_logging as slogging
 from scitex_dev import try_import_optional
 
+from .._path_modules._publication_lock import publication_lock
 from ._pillow import write_picture
 
 plotly = try_import_optional("plotly")
@@ -145,29 +146,31 @@ def _savefig(obj, spath, **kwargs):
 def _publish_recipe_files(staged, target):
     """Move only this save's files, with the main picture published last.
 
-    Each file replaces its destination atomically. The family is not a
-    filesystem transaction: a rename failure may leave earlier moves in place.
+    Each file replaces its destination atomically. A later rename failure
+    may leave earlier moves in place.
     """
     outputs = sorted(
         staged.parent.rglob("*"),
         key=lambda path: (path == staged, len(path.parts), path),
     )
     destinations = [
-        (source, target.parent / source.relative_to(staged.parent)) for source in outputs
+        (source, target.parent / source.relative_to(staged.parent))
+        for source in outputs
     ]
-    for source, destination in destinations:
-        is_directory = source.is_dir() and not source.is_symlink()
-        if destination.exists() and not os.access(destination, os.W_OK):
-            raise PermissionError(f"Cannot overwrite {destination}")
-        if is_directory and destination.is_symlink():
-            raise NotADirectoryError(destination)
-        if destination.exists() and destination.is_dir() != is_directory:
-            raise FileExistsError(f"Cannot change the file type of {destination}")
-    for source, destination in destinations:
-        if source.is_dir() and not source.is_symlink():
-            destination.mkdir(exist_ok=True)
-        else:
-            os.replace(source, destination)
+    with publication_lock(target.parent):
+        for source, destination in destinations:
+            is_directory = source.is_dir() and not source.is_symlink()
+            if destination.exists() and not os.access(destination, os.W_OK):
+                raise PermissionError(f"Cannot overwrite {destination}")
+            if is_directory and destination.is_symlink():
+                raise NotADirectoryError(destination)
+            if destination.exists() and destination.is_dir() != is_directory:
+                raise FileExistsError(f"Cannot change the file type of {destination}")
+        for source, destination in destinations:
+            if source.is_dir() and not source.is_symlink():
+                destination.mkdir(exist_ok=True)
+            else:
+                os.replace(source, destination)
 
 
 def _resolution(image):

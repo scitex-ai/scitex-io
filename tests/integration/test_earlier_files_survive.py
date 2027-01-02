@@ -1134,3 +1134,54 @@ def test_failed_recorded_save_keeps_another_writers_completed_figure(tmp_path, e
         None,
         {"result.png": b"finished picture", "result.yaml": b"finished recipe"},
     )
+
+
+def test_concurrent_successful_recorded_saves_keep_image_and_recipe_together(tmp_path):
+    # Arrange
+    picture = tmp_path / "result.png"
+    first_is_publishing_image = threading.Event()
+    second_finished = threading.Event()
+
+    class Recording:
+        def __init__(self, label):
+            self.label = label
+
+        def save_recipe(self):
+            raise AssertionError("savefig owns the write")
+
+        def savefig(self, path, **kwargs):
+            output = Path(path)
+            output.write_bytes(self.label)
+            output.with_suffix(".yaml").write_bytes(self.label)
+
+    def pause_before_image(frame, event, function):
+        if (
+            event == "c_call"
+            and function is os.replace
+            and frame.f_locals.get("destination") == picture
+        ):
+            first_is_publishing_image.set()
+            second_finished.wait(2)
+
+    def first():
+        sys.setprofile(pause_before_image)
+        try:
+            sio.save(Recording(b"first"), str(picture), verbose=False, no_csv=True)
+        finally:
+            sys.setprofile(None)
+
+    # Act
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        future = pool.submit(first)
+        interleaved = first_is_publishing_image.wait(10)
+        try:
+            sio.save(Recording(b"second"), str(picture), verbose=False, no_csv=True)
+        finally:
+            second_finished.set()
+        future.result(timeout=10)
+    # Assert
+    assert (
+        interleaved,
+        picture.read_bytes(),
+        picture.with_suffix(".yaml").read_bytes(),
+    ) == (True, b"second", b"second")

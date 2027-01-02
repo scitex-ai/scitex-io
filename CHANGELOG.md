@@ -10,8 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Stage FigRecipe pictures and their sidecars before publishing them. Failed renders leave
-  existing and concurrent saves in place. If only the reproducibility check fails, keep
-  the completed picture and recipe and emit a warning.
+  existing saves in place. Concurrent saves finish publishing one at a time, keeping
+  each picture with its recipe. If only the reproducibility check fails, keep both and
+  emit a warning.
 
 ## [0.18.0] — 2027-01-02
 
