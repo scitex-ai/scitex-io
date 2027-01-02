@@ -80,6 +80,7 @@ def _save_zarr(
     store_type="auto",
     consolidate_metadata=False,
     _zip_store=None,
+    _building_directory=False,
     **kwargs,
 ):
     """
@@ -146,13 +147,26 @@ def _save_zarr(
     if store_type == "zip":
         root = zarr.open(_zip_store, mode="w")
     else:
-        # Directory store
-        # Remove file if it exists (tempfile creates files, but zarr needs directories)
-        if os.path.exists(spath) and not os.path.isdir(spath):
-            os.remove(spath)
-
-        # Open or create the store. One that cannot be opened is not replaced.
         with _one_at_a_time(spath):
+            if not _building_directory and not os.path.isdir(spath):
+                with new_beside(spath, follow_links=False) as staged_path:
+                    _save_zarr(
+                        obj,
+                        staged_path,
+                        key=key,
+                        compressor=compressor,
+                        chunks=chunks,
+                        store_type="directory",
+                        consolidate_metadata=consolidate_metadata,
+                        _building_directory=True,
+                        **kwargs,
+                    )
+                log.info(
+                    f"✅ Saved to Zarr (directory): {spath}"
+                    + (f"/{key}" if key else "")
+                )
+                return
+            # An earlier directory that cannot be opened is left in place.
             root = zarr.open(spath, mode="a")
 
     # Handle compressor configuration — zarr v3 accepts a list of
@@ -290,18 +304,16 @@ def _save_zarr(
         zarr.consolidate_metadata(root.store)
 
     # Consolidate metadata if requested (directory stores only)
-    if store_type == "directory" and consolidate_metadata:
+    label = "directory"
+    if consolidate_metadata:
         try:
             zarr.consolidate_metadata(spath)
-            log.info(
-                f"✅ Saved to Zarr (consolidated): {spath}" + (f"/{key}" if key else "")
-            )
-        except:
-            log.info(f"✅ Saved to Zarr: {spath}" + (f"/{key}" if key else ""))
-    else:
-        log.info(
-            f"✅ Saved to Zarr ({store_type}): {spath}" + (f"/{key}" if key else "")
-        )
+        except Exception:
+            log.debug(f"Could not consolidate Zarr metadata at {spath}")
+        else:
+            label = "consolidated"
+    if not _building_directory:
+        log.info(f"✅ Saved to Zarr ({label}): {spath}" + (f"/{key}" if key else ""))
 
 
 _mine = threading.local()  # folders that this thread has locked

@@ -7,13 +7,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.2] — 2027-01-02
+
 ### Mended
 
-- HDF5-to-Zarr migration accepts relative destinations and checks that an
-  overwrite does not replace an unrelated directory or a store containing an
-  input. Migration and keyed Zarr saves also refuse to replace a store or group
-  that contains unrelated files or unreadable Zarr chunks or metadata.
-  Overwrite checks also refuse Zarr v2 data that requires Pickle decoding.
+- If you convert HDF5 to Zarr with `overwrite=True`, or save to a named key in
+  an existing Zarr store with `save(..., key=...)`, you could lose other files
+  inside the destination folder being replaced. Earlier versions could also
+  replace unreadable Zarr data. Update to 0.19.2 before either operation.
+- Both operations now leave the destination intact if it contains unrelated
+  files, unreadable metadata or chunks, or data that requires Pickle decoding.
+  The checks run again just before replacement. HDF5 conversion also accepts
+  relative destination paths and refuses to replace a folder containing the
+  original HDF5 file.
+
+## [0.19.1] — 2027-01-02
+
+### Mended
+
+- Exclusive CSV saves (`mode="x"`) stage the data before creation and keep
+  any existing destination intact. Failed writes clean up incomplete output.
+- Failed first saves to a Zarr directory leave no partial store. A failed
+  replacement preserves the existing file.
 
 ## [0.19.0] — 2027-01-02
 

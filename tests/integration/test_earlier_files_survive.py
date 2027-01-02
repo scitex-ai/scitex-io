@@ -431,14 +431,24 @@ def test_figure_archive_with_one_panel_keeps_the_panel_folder(tmp_path):
     assert sorted(_tree(result)) == ["A.plot/spec.json"]
 
 
-def test_file_comes_back_when_a_folder_was_begun_in_its_place(tmp_path):
+def test_failed_zarr_first_write_leaves_no_store(tmp_path):
     # Arrange
     path = tmp_path / "store.zarr"
-    path.write_text("a file")
     # Act
     error = _error(sio.save, {"x": Unsavable()}, str(path), verbose=False)
     # Assert
-    assert (error, _tree(tmp_path)) == (TypeError, {"store.zarr": b"a file"})
+    assert (error, list(tmp_path.iterdir())) == (TypeError, [])
+
+
+def test_failed_zarr_replacement_keeps_the_existing_file(tmp_path):
+    # Arrange
+    path = tmp_path / "store.zarr"
+    path.write_text("a file")
+    before = _tree(tmp_path), path.stat().st_ino
+    # Act
+    error = _error(sio.save, {"x": Unsavable()}, str(path), verbose=False)
+    # Assert
+    assert (error, _tree(tmp_path), path.stat().st_ino) == (TypeError, *before)
 
 
 def _error_when_first_moved(then, call, *args, **kwargs):
@@ -670,6 +680,72 @@ def test_rows_added_to_a_csv_keep_the_earlier_ones(tmp_path, suffix):
     sio.save(TABLE, str(path), mode="a", header=False, verbose=False)
     # Assert
     assert len(pd.read_csv(path)) == 4
+
+
+def test_failed_exclusive_csv_save_leaves_no_file(tmp_path):
+    # Arrange
+    path = tmp_path / "new.csv"
+    call = 'sio.save({"value": ["x" * 30_000]}, sys.argv[1], mode="x", verbose=False)'
+    # Act
+    failed = _run_with_little_room(call, path)
+    # Assert
+    assert (failed, list(tmp_path.iterdir())) == (True, [])
+
+
+def test_exclusive_csv_save_does_not_replace_an_existing_file(tmp_path):
+    # Arrange
+    path = tmp_path / "existing.csv"
+    path.write_text("earlier\n")
+    earlier_inode = path.stat().st_ino
+    # Act
+    error = _error(sio.save, TABLE, str(path), mode="x", verbose=False)
+    # Assert
+    assert (error, path.read_text(), path.stat().st_ino) == (
+        FileExistsError,
+        "earlier\n",
+        earlier_inode,
+    )
+
+
+def test_exclusive_csv_save_preserves_a_link_and_creates_its_target(tmp_path):
+    # Arrange
+    path = tmp_path / "new.csv"
+    missing = tmp_path / "missing.csv"
+    path.symlink_to(missing)
+    # Act
+    sio.save(TABLE, str(path), mode="x", verbose=False)
+    # Assert
+    assert (path.readlink(), pd.read_csv(missing).equals(TABLE)) == (missing, True)
+
+
+def test_failed_exclusive_copy_leaves_no_destination(tmp_path):
+    # Arrange
+    staged = tmp_path / "staged.csv"
+    staged.write_bytes(b"x" * 30_000)
+    before = _tree(tmp_path)
+    call = "from scitex_io._path_modules._old_file import _copy_exclusive\n"
+    call += "_copy_exclusive(sys.argv[1], sys.argv[2])"
+    # Act
+    failed = _run_with_little_room(call, staged, tmp_path / "new.csv")
+    # Assert
+    assert (failed, _tree(tmp_path)) == (True, before)
+
+
+def test_exclusive_copy_keeps_an_existing_destination(tmp_path):
+    # Arrange
+    from scitex_io._path_modules._old_file import _copy_exclusive
+
+    staged, destination = tmp_path / "staged.csv", tmp_path / "existing.csv"
+    staged.write_bytes(b"replacement\n")
+    destination.write_bytes(b"earlier\n")
+    before = _tree(tmp_path), destination.stat().st_ino
+    # Act
+    error = _error(_copy_exclusive, staged, destination)
+    # Assert
+    assert (error, _tree(tmp_path), destination.stat().st_ino) == (
+        FileExistsError,
+        *before,
+    )
 
 
 class Paper:

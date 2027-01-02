@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_io.utils.h5_to_zarr &mdash; SciTeX IO v0.19.0</title>
+  <title>scitex_io.utils.h5_to_zarr &mdash; SciTeX IO v0.19.2</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -15,7 +15,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=e201715b"></script>
+      <script src="../../../_static/documentation_options.js?v=587b3f23"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -290,6 +290,7 @@
     <span class="kn">import</span><span class="w"> </span><span class="nn">zarr</span>
 <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>  <span class="c1"># optional: pip install scitex-io[all]</span>
     <span class="n">zarr</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">scitex_logging</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">slogging</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._compat</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -297,7 +298,6 @@
     <span class="n">PathNotFoundError</span><span class="p">,</span>
     <span class="n">SciTeXIOError</span><span class="p">,</span>
     <span class="n">check_file_exists</span><span class="p">,</span>
-    <span class="n">check_path</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._h5_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">copy_h5_attributes</span><span class="p">,</span>
@@ -305,8 +305,6 @@
     <span class="n">migrate_group</span><span class="p">,</span>
     <span class="n">validate_migration</span><span class="p">,</span>
 <span class="p">)</span>
-
-<span class="kn">import</span><span class="w"> </span><span class="nn">scitex_logging</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">slogging</span>
 
 <span class="n">log</span> <span class="o">=</span> <span class="n">slogging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
@@ -336,7 +334,8 @@
 <span class="sd">    chunks : bool or tuple, optional</span>
 <span class="sd">        Chunking strategy. True for auto, False for no chunks, or specific shape</span>
 <span class="sd">    overwrite : bool, optional</span>
-<span class="sd">        Whether to overwrite existing Zarr store</span>
+<span class="sd">        Whether to overwrite an existing Zarr group or empty directory.</span>
+<span class="sd">        Symbolic links and unrelated destinations are refused.</span>
 <span class="sd">    show_progress : bool, optional</span>
 <span class="sd">        Whether to show migration progress</span>
 <span class="sd">    validate : bool, optional</span>
@@ -359,23 +358,14 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="n">h5_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
             <span class="k">raise</span> <span class="n">PathNotFoundError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">h5_path</span><span class="p">))</span>
 
-    <span class="k">if</span> <span class="n">zarr_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">zarr_path</span> <span class="o">=</span> <span class="n">h5_path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".zarr"</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">zarr_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">zarr_path</span><span class="o">.</span><span class="n">is_absolute</span><span class="p">():</span>
-            <span class="n">check_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">))</span>
-
-    <span class="k">if</span> <span class="n">zarr_path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">overwrite</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"Zarr store already exists: </span><span class="si">{</span><span class="n">zarr_path</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="n">suggestion</span><span class="o">=</span><span class="s2">"Use overwrite=True to replace existing store"</span><span class="p">,</span>
-        <span class="p">)</span>
+    <span class="n">zarr_path</span> <span class="o">=</span> <span class="n">h5_path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".zarr"</span><span class="p">)</span> <span class="k">if</span> <span class="n">zarr_path</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span>
+    <span class="n">destination</span> <span class="o">=</span> <span class="n">_resolve_parent</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span>
+    <span class="n">source_entry</span> <span class="o">=</span> <span class="n">_resolve_parent</span><span class="p">(</span><span class="n">h5_path</span><span class="p">)</span>
 
     <span class="n">compressor_obj</span> <span class="o">=</span> <span class="n">get_zarr_compressor</span><span class="p">(</span><span class="n">compressor</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Migrating HDF5 to Zarr:"</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Migrating HDF5 to Zarr:"</span><span class="p">)</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">" Source: </span><span class="si">{</span><span class="n">h5_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">" Target: </span><span class="si">{</span><span class="n">zarr_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">" Compressor: </span><span class="si">{</span><span class="n">compressor</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -383,22 +373,31 @@
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">h5_path</span><span class="p">),</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5_file</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">.._path_modules._old_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">new_beside</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.._path_modules._publication_lock</span><span class="w"> </span><span class="kn">import</span> <span class="n">publication_lock</span>
 
-            <span class="c1"># An earlier store is replaced when the new one is complete.</span>
-            <span class="k">with</span> <span class="n">new_beside</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">new_path</span><span class="p">:</span>
-                <span class="n">zarr_store</span> <span class="o">=</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">new_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">)</span>
-                <span class="n">copy_h5_attributes</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">)</span>
-                <span class="n">migrate_group</span><span class="p">(</span>
-                    <span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">compressor_obj</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">show_progress</span>
-                <span class="p">)</span>
+            <span class="n">destination</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">with</span> <span class="n">publication_lock</span><span class="p">(</span><span class="n">destination</span><span class="o">.</span><span class="n">parent</span><span class="p">):</span>
+                <span class="n">_check_destination</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="n">source_entry</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">)</span>
+                <span class="k">with</span> <span class="n">new_beside</span><span class="p">(</span>
+                    <span class="n">destination</span><span class="p">,</span>
+                    <span class="n">follow_links</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                    <span class="n">check_replaced</span><span class="o">=</span><span class="k">lambda</span> <span class="n">prior</span><span class="p">:</span> <span class="n">_check_zarr_replacement</span><span class="p">(</span>
+                        <span class="n">Path</span><span class="p">(</span><span class="n">prior</span><span class="p">),</span> <span class="n">overwrite</span>
+                    <span class="p">),</span>
+                <span class="p">)</span> <span class="k">as</span> <span class="n">new_path</span><span class="p">:</span>
+                    <span class="n">zarr_store</span> <span class="o">=</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">new_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">)</span>
+                    <span class="n">copy_h5_attributes</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">)</span>
+                    <span class="n">migrate_group</span><span class="p">(</span>
+                        <span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">compressor_obj</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">show_progress</span>
+                    <span class="p">)</span>
 
-                <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
-                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Migration complete!"</span><span class="p">)</span>
-
-                <span class="k">if</span> <span class="n">validate</span><span class="p">:</span>
                     <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
-                        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Validating migration..."</span><span class="p">)</span>
-                    <span class="n">validate_migration</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">show_progress</span><span class="p">)</span>
+                        <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Migration complete!"</span><span class="p">)</span>
+
+                    <span class="k">if</span> <span class="n">validate</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">show_progress</span><span class="p">:</span>
+                            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Validating migration..."</span><span class="p">)</span>
+                        <span class="n">validate_migration</span><span class="p">(</span><span class="n">h5_file</span><span class="p">,</span> <span class="n">zarr_store</span><span class="p">,</span> <span class="n">show_progress</span><span class="p">)</span>
 
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="k">if</span> <span class="s2">"Unable to open file"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"bad symbol table"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
@@ -410,9 +409,11 @@
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Failed to open HDF5 file: </span><span class="si">{</span><span class="n">h5_path</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="sa">f</span><span class="s2">"Could not convert </span><span class="si">{</span><span class="n">h5_path</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">zarr_path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                 <span class="n">context</span><span class="o">=</span><span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)},</span>
             <span class="p">)</span>
+    <span class="k">except</span> <span class="n">SciTeXIOError</span><span class="p">:</span>
+        <span class="k">raise</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"Migration failed: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
@@ -422,6 +423,47 @@
 
     <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolve_parent</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Resolve the parent while preserving a final symbolic link."""</span>
+    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="o">/</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_destination</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="n">source_entry</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">destination</span><span class="o">.</span><span class="n">is_symlink</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Cannot migrate to a symbolic link: </span><span class="si">{</span><span class="n">destination</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">destination</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">overwrite</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Zarr store already exists: </span><span class="si">{</span><span class="n">destination</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">suggestion</span><span class="o">=</span><span class="s2">"Use overwrite=True to replace existing store"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">()</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">destination</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Cannot overwrite the working directory or its ancestor: </span><span class="si">{</span><span class="n">destination</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">source_entry</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span>
+        <span class="n">destination</span>
+    <span class="p">)</span> <span class="ow">or</span> <span class="n">source_entry</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">destination</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Cannot overwrite a destination containing the input HDF5: </span><span class="si">{</span><span class="n">destination</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">_check_zarr_replacement</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_zarr_replacement</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">overwrite</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">overwrite</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
+            <span class="s2">"A destination appeared during migration; the earlier store was kept"</span>
+        <span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._path_modules._zarr_directory</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_zarr_directory</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">check_zarr_directory</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open_group</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
 
 
 <div class="viewcode-block" id="migrate_h5_to_zarr_batch">
@@ -463,19 +505,29 @@
     <span class="n">h5_paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">h5_paths</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">h5_paths</span> <span class="ow">and</span> <span class="n">zarr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
-            <span class="s2">"HDF5-to-Zarr batch migration requires zarr; "</span>
-            <span class="s2">"install scitex-io[scientific]."</span>
+            <span class="s2">"HDF5-to-Zarr batch migration requires zarr; install scitex-io[scientific]."</span>
         <span class="p">)</span>
 
-    <span class="n">zarr_paths</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">h5_path</span> <span class="ow">in</span> <span class="n">h5_paths</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">output_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">zarr_path</span> <span class="o">=</span> <span class="n">h5_path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".zarr"</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">output_dir_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
-            <span class="n">output_dir_path</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-            <span class="n">zarr_path</span> <span class="o">=</span> <span class="n">output_dir_path</span> <span class="o">/</span> <span class="n">h5_path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".zarr"</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
-        <span class="n">zarr_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span>
+    <span class="n">output_root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span> <span class="k">if</span> <span class="n">output_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">zarr_paths</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".zarr"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">output_root</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="n">output_root</span> <span class="o">/</span> <span class="n">path</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".zarr"</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">h5_paths</span>
+    <span class="p">]</span>
+    <span class="n">destinations</span> <span class="o">=</span> <span class="p">{</span><span class="n">_resolve_parent</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">zarr_paths</span><span class="p">}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">destinations</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">zarr_paths</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span><span class="s2">"Multiple HDF5 inputs would write to the same Zarr store"</span><span class="p">)</span>
+    <span class="n">source_entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">_resolve_parent</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">h5_paths</span><span class="p">]</span>
+    <span class="n">sources</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">source_entries</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">source_entries</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">overlap</span> <span class="o">:=</span> <span class="n">destinations</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span>
+        <span class="n">location</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">sources</span> <span class="k">for</span> <span class="n">location</span> <span class="ow">in</span> <span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="n">source</span><span class="o">.</span><span class="n">parents</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="n">SciTeXIOError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"A Zarr destination contains a batch input HDF5: </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">zarr_paths</span> <span class="ow">and</span> <span class="n">output_root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">output_root</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Migrating </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">h5_paths</span><span class="p">)</span><span class="si">}</span><span class="s2"> HDF5 files to Zarr format..."</span><span class="p">)</span>
 
