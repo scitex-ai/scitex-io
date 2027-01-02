@@ -141,8 +141,22 @@ def _preflight_save_handler(handler, spath, kwargs, *, obj):
 _ONE_FILE_SAVERS = {
     f"{__package__}._save_modules._{name}"
     for name in (
-        "bibtex", "catboost", "csv", "excel", "feather", "html", "joblib", "json",
-        "matlab", "numpy", "parquet", "pickle", "tex", "text", "torch", "yaml",
+        "bibtex",
+        "catboost",
+        "csv",
+        "excel",
+        "feather",
+        "html",
+        "joblib",
+        "json",
+        "matlab",
+        "numpy",
+        "parquet",
+        "pickle",
+        "tex",
+        "text",
+        "torch",
+        "yaml",
     )
 }
 
@@ -159,9 +173,11 @@ def _writes_one_whole_file(handler, spath, kwargs):
     if module.endswith("._csv") and _os.path.exists(spath):
         if not _os.access(spath, _os.W_OK):
             return False  # refused, as before
+    mode = str(kwargs.get("mode", "w"))
+    create_csv = module.endswith("._csv") and mode.startswith("x")
     return (
         not kwargs.get("append")
-        and str(kwargs.get("mode", "w")).startswith("w")
+        and (mode.startswith("w") or create_csv)
         and kwargs.get("include_plotlyjs") != "directory"  # a second file
     )
 
@@ -195,10 +211,9 @@ def _execute_save_handler(
     elif _writes_one_whole_file(handler, spath, kwargs):
         from ._path_modules._old_file import new_beside
 
-        # Readers and other savers of this file see the earlier or the new one,
-        # never a part. As before, only CSV is written through a link.
         is_csv = handler.__module__.endswith("._csv")
-        with new_beside(spath, follow_links=is_csv) as new:
+        exclusive = str(kwargs.get("mode", "w")).startswith("x")
+        with new_beside(spath, follow_links=is_csv, exclusive=exclusive) as new:
             handler(obj, new, **kwargs)
     else:
         handler(obj, spath, **kwargs)

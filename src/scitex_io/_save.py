@@ -45,10 +45,10 @@ from ._registry import get_saver  # noqa: F401
 from ._save_dispatch import (  # noqa: F401 — re-exported dispatch layer
     _IMAGE_EXTS,
     _execute_save_handler,
-    _writes_one_whole_file,
     _preflight_save_handler,
     _resolve_save_handler,
     _save,
+    _writes_one_whole_file,
 )
 from ._utils import clean, clean_path, color_text, getsize, readable_bytes
 
@@ -265,17 +265,15 @@ def save(
                 resolved = resolve_notebook()
                 notebook_path = resolved.get("path")
                 if notebook_path:
-                    notebook_base = _os.path.splitext(
-                        _os.path.basename(notebook_path)
-                    )[0]
+                    notebook_base = _os.path.splitext(_os.path.basename(notebook_path))[
+                        0
+                    ]
                     sdir = _os.path.join(
                         _os.path.dirname(notebook_path), f"{notebook_base}_out"
                     )
                 else:
                     sdir = _os.path.join(_os.getcwd(), "notebook_out")
-                    _warn_notebook_path_unresolved_once(
-                        sdir, resolved.get("reason")
-                    )
+                    _warn_notebook_path_unresolved_once(sdir, resolved.get("reason"))
                 spath = _os.path.join(sdir, specified_path)
 
             elif env_type == "script":
@@ -415,6 +413,9 @@ def save(
         # ``mode="a"`` only adds rows.
         is_csv = spath_final.lower().endswith(".csv")
         module = getattr(handler, "__module__", None)
+        exclusive_csv = module == "scitex_io._save_modules._csv" and str(
+            kwargs.get("mode", "w")
+        ).startswith("x")
         staged_recipe = False
         if handler is handle_image_with_csv:
             from ._save_modules._image import stages_recipe
@@ -434,6 +435,7 @@ def save(
                 and picture_is_one_file(obj, spath_final)
             )
             or (is_csv and str(kwargs.get("mode", "w")).startswith("a"))
+            or exclusive_csv
             or (is_zarr and is_zip)  # replaced when the new archive is whole
         ):
             earlier = nullcontext()
